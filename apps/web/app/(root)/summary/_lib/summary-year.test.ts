@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
   canCompleteGoalYear,
+  canShowAnnualSummaryLinks,
   canShowGoalsLinks,
+  getDefaultSummaryYear,
   getEditableGoalYear,
   isGoalYearClosed,
-  isSummaryYearPublished,
 } from "./summary-year";
 
 const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
-describe("isSummaryYearPublished", () => {
-  it("publishes past years and the current year from Dec 20", () => {
-    expect(isSummaryYearPublished(2025, at("2026-03-01"))).toBe(true);
-    expect(isSummaryYearPublished(2026, at("2026-12-19"))).toBe(false);
-    expect(isSummaryYearPublished(2026, at("2026-12-20"))).toBe(true);
-    expect(isSummaryYearPublished(2027, at("2026-12-31"))).toBe(false);
+describe("getDefaultSummaryYear", () => {
+  it("uses the current year once unlocked, otherwise the previous year", () => {
+    expect(getDefaultSummaryYear(at("2026-12-19"), false)).toBe(2025);
+    expect(getDefaultSummaryYear(at("2026-12-19"), true)).toBe(2026);
   });
 });
 
 describe("getEditableGoalYear", () => {
   it("opens next year's goals when the summary unlocks", () => {
-    expect(getEditableGoalYear(at("2026-12-19"))).toBeNull();
-    expect(getEditableGoalYear(at("2026-12-20"))).toBe(2027);
-    expect(getEditableGoalYear(at("2026-12-31"))).toBe(2027);
+    expect(getEditableGoalYear(at("2026-12-19"), false, false)).toBeNull();
+    expect(getEditableGoalYear(at("2026-12-19"), false, true)).toBe(2027);
+    expect(getEditableGoalYear(at("2026-12-31"), false, true)).toBe(2027);
   });
 
   it("keeps the current year's goals editable through January", () => {
@@ -33,8 +32,8 @@ describe("getEditableGoalYear", () => {
   });
 
   it("opens next year's goals early for a preview", () => {
-    expect(getEditableGoalYear(at("2026-11-10"), true)).toBe(2027);
-    expect(getEditableGoalYear(at("2027-01-15"), true)).toBe(2027);
+    expect(getEditableGoalYear(at("2026-11-10"), true, false)).toBe(2027);
+    expect(getEditableGoalYear(at("2027-01-15"), true, false)).toBe(2027);
   });
 });
 
@@ -47,10 +46,18 @@ describe("isGoalYearClosed", () => {
 
 describe("canShowGoalsLinks", () => {
   it("opens with the 2026 summaries and stays open afterwards", () => {
-    expect(canShowGoalsLinks(false, at("2026-12-19"))).toBe(false);
-    expect(canShowGoalsLinks(true, at("2026-12-19"))).toBe(true);
-    expect(canShowGoalsLinks(false, at("2026-12-20"))).toBe(true);
-    expect(canShowGoalsLinks(false, at("2027-06-01"))).toBe(true);
+    expect(canShowGoalsLinks(false, false, at("2026-12-19"))).toBe(false);
+    expect(canShowGoalsLinks(true, false, at("2026-12-19"))).toBe(true);
+    expect(canShowGoalsLinks(false, true, at("2026-12-19"))).toBe(true);
+    expect(canShowGoalsLinks(false, false, at("2027-06-01"))).toBe(true);
+  });
+});
+
+describe("canShowAnnualSummaryLinks", () => {
+  it("shows links once unlocked or for superadmins", () => {
+    expect(canShowAnnualSummaryLinks(false, false)).toBe(false);
+    expect(canShowAnnualSummaryLinks(true, false)).toBe(true);
+    expect(canShowAnnualSummaryLinks(false, true)).toBe(true);
   });
 });
 

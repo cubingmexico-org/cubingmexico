@@ -18,7 +18,7 @@ import {
   computeYearStaff,
   enhanceStatesWithFirstTime,
 } from "./summary-extra";
-import { isSummaryYearPublished } from "../../../_lib/summary-year";
+import { isSummaryYearPublished } from "../../../_lib/summary-year-complete";
 import { computeSharedCubers } from "./queries/cubers";
 import { computeYearPersonalBests } from "./queries/personal-bests";
 import {
@@ -189,7 +189,7 @@ export async function getAnnualSummary(
   wcaId: string,
   year: number,
 ): Promise<AnnualSummary | null> {
-  if (!isSummaryYearPublished(year)) {
+  if (!(await isSummaryYearPublished(year))) {
     return null;
   }
 

@@ -6,16 +6,51 @@ from datetime import UTC, datetime
 
 from common import SOCIAL_POSTS_ENABLED, get_connection, log, named_row
 from social.poster.shared import (
-    CURRENT_YEAR_SUMMARY_UNLOCK_DAY,
     POST_TYPE_SUMMARY_UNLOCK,
     _already_posted,
     _publish_image_to_platforms,
 )
 from social.summary_unlock_image import generate_summary_unlock_png
 
+# Mirror apps/web/app/(root)/summary/_lib/summary-year-complete.ts
+_MEXICAN_YEAR_RESULTS_COMPLETE_SQL = """
+    SELECT
+        count(*)::int AS total,
+        count(*) FILTER (
+            WHERE NOT EXISTS (
+                SELECT 1 FROM results r WHERE r.competition_id = c.id
+            )
+        )::int AS pending
+    FROM competitions c
+    WHERE c.country_id = 'Mexico'
+      AND c.cancelled = false
+      AND c.start_date >= %(year_start)s
+      AND c.start_date < %(year_end)s
+"""
+
+
+def are_mexican_year_results_complete(year: int, cur=None) -> bool:
+    """True when every non-cancelled MX competition starting in year has results."""
+    year_start = datetime(year, 1, 1, tzinfo=UTC)
+    year_end = datetime(year + 1, 1, 1, tzinfo=UTC)
+    params = {"year_start": year_start, "year_end": year_end}
+
+    if cur is not None:
+        cur.execute(_MEXICAN_YEAR_RESULTS_COMPLETE_SQL, params)
+        row = cur.fetchone()
+    else:
+        with get_connection() as conn:
+            with conn.cursor(row_factory=named_row) as local_cur:
+                local_cur.execute(_MEXICAN_YEAR_RESULTS_COMPLETE_SQL, params)
+                row = local_cur.fetchone()
+
+    total = int(getattr(row, "total", 0) or 0) if row is not None else 0
+    pending = int(getattr(row, "pending", 0) or 0) if row is not None else 0
+    return total > 0 and pending == 0
+
 
 def is_summary_year_published(year: int, now: datetime | None = None) -> bool:
-    """Past years always published; current year from Dec 20 UTC onward."""
+    """Past/current years unlock once Mexican results for that start-year are complete."""
     if now is None:
         now = datetime.now(UTC)
     elif now.tzinfo is None:
@@ -23,12 +58,9 @@ def is_summary_year_published(year: int, now: datetime | None = None) -> bool:
     else:
         now = now.astimezone(UTC)
 
-    current_year = now.year
-    if year < current_year:
-        return True
-    if year > current_year:
+    if year > now.year:
         return False
-    return now.month == 12 and now.day >= CURRENT_YEAR_SUMMARY_UNLOCK_DAY
+    return are_mexican_year_results_complete(year)
 
 
 def summary_unlock_year_if_due(now: datetime | None = None) -> int | None:
@@ -127,14 +159,14 @@ def post_summary_unlock(year: int) -> dict:
 
 
 def post_summary_unlock_if_due() -> dict | None:
-    """Auto-post current-year summary unlock when Dec 20+ UTC and not yet posted."""
+    """Auto-post current-year summary unlock when Mexican year results are complete."""
     if not SOCIAL_POSTS_ENABLED:
         log.info("Social posts disabled (SOCIAL_POSTS_ENABLED is not true). Skipping summary unlock.")
         return None
 
     year = summary_unlock_year_if_due()
     if year is None:
-        log.info("Summary unlock not due yet (before Dec %s UTC).", CURRENT_YEAR_SUMMARY_UNLOCK_DAY)
+        log.info("Summary unlock not due yet (Mexican year results incomplete).")
         return None
 
     try:

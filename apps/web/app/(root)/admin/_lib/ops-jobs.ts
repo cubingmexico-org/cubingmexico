@@ -57,7 +57,7 @@ export const ADMIN_OPS_JOBS = [
     path: "/post-summary-unlock",
     label: "Publicar resumen anual",
     description:
-      "Si ya es 20 dic UTC o después, publica el anuncio de resúmenes personales y de team (idempotente).",
+      "Si ya están los resultados de la última competencia mexicana del año, publica el anuncio de resúmenes personales y de team (idempotente).",
   },
   {
     path: "/post-weekly-digest",

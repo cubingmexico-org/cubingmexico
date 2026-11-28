@@ -4,7 +4,7 @@ import { db } from "@workspace/db";
 import { group, type GroupKind } from "@workspace/db/schema";
 import { and, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { isSummaryYearPublished } from "../../../../_lib/summary-year";
+import { isSummaryYearPublished } from "../../../../_lib/summary-year-complete";
 import { assembleCommunityAnnualSummary } from "./assemble";
 import { buildCommunitySummaryContext } from "./sections/context";
 import {
@@ -90,7 +90,7 @@ export async function getGroupAnnualSummary(
   year: number,
   kind: GroupKind,
 ): Promise<CommunityAnnualSummary | null> {
-  if (!isSummaryYearPublished(year)) {
+  if (!(await isSummaryYearPublished(year))) {
     return null;
   }
 

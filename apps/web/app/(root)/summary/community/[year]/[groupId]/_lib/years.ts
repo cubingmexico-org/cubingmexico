@@ -9,7 +9,7 @@ import {
 } from "@workspace/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { isSummaryYearPublished } from "../../../../_lib/summary-year";
+import { filterPublishedSummaryYears } from "../../../../_lib/summary-year-complete";
 
 export function yearBounds(year: number): { start: Date; end: Date } {
   return {
@@ -56,5 +56,5 @@ export async function getAvailableCommunitySummaryYears(
   groupId: string,
 ): Promise<number[]> {
   const years = await getCommunitySummaryYears(groupId);
-  return years.filter((year) => isSummaryYearPublished(year));
+  return filterPublishedSummaryYears(years);
 }

@@ -13,8 +13,8 @@ import {
   canCompleteGoalYear,
   GOALS_EDIT_DEADLINE_DAY,
   isGoalYearClosed,
-  isSummaryYearPublished,
 } from "../summary/_lib/summary-year";
+import { isSummaryYearPublished } from "../summary/_lib/summary-year-complete";
 import { GoalYearPanel } from "./_components/goal-year-panel";
 import { getPersonGoalYears } from "./_lib/queries";
 
@@ -45,9 +45,16 @@ export default async function Page() {
   ]
     .filter((year): year is number => year !== null)
     .sort((a, b) => b - a);
-  const pastYears = goalYears.filter(
-    (year) => !panelYears.includes(year) && isSummaryYearPublished(year, now),
+  const pastYearFlags = await Promise.all(
+    goalYears.map(async (year) => ({
+      year,
+      show:
+        !panelYears.includes(year) && (await isSummaryYearPublished(year, now)),
+    })),
   );
+  const pastYears = pastYearFlags
+    .filter((row) => row.show)
+    .map((row) => row.year);
 
   const panels = await Promise.all(
     panelYears.map(async (year) => ({
@@ -61,10 +68,11 @@ export default async function Page() {
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold">Mis metas</h1>
         <p className="text-sm text-muted-foreground">
-          Define hasta {MAX_GOALS_PER_YEAR} metas por año entre el 20 de
-          diciembre y el {GOALS_EDIT_DEADLINE_DAY} de enero. Se revisan
-          automáticamente con tus resultados oficiales de la WCA y aparecen en
-          tu resumen anual. Solo tú las ves, a menos que las hagas públicas.
+          Define hasta {MAX_GOALS_PER_YEAR} metas por año desde que se
+          desbloquean los resúmenes anuales hasta el {GOALS_EDIT_DEADLINE_DAY}{" "}
+          de enero. Se revisan automáticamente con tus resultados oficiales de
+          la WCA y aparecen en tu resumen anual. Solo tú las ves, a menos que
+          las hagas públicas.
         </p>
       </div>
 

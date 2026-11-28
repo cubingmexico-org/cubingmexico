@@ -4,7 +4,7 @@ import { db } from "@workspace/db";
 import { competition, person, result } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { isSummaryYearPublished } from "../../../../_lib/summary-year";
+import { filterPublishedSummaryYears } from "../../../../_lib/summary-year-complete";
 
 export function yearBounds(year: number): { start: Date; end: Date } {
   return {
@@ -53,5 +53,5 @@ export async function getAvailableTeamSummaryYears(
   stateId: string,
 ): Promise<number[]> {
   const years = await getTeamSummaryYears(stateId);
-  return years.filter((year) => isSummaryYearPublished(year));
+  return filterPublishedSummaryYears(years);
 }

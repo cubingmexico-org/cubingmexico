@@ -3,13 +3,16 @@ import { isSuperadmin } from "@/lib/superadmin";
 import {
   canShowGoalsLinks,
   getEditableGoalYear,
-  isAnnualSummaryPubliclyUnlocked,
+  GOALS_FIRST_YEAR,
 } from "./summary-year";
+import {
+  isAnnualSummaryPubliclyUnlocked,
+  isSummaryYearPublished,
+} from "./summary-year-complete";
 
 /**
  * Server-only gate for annual summary pages/links.
- * Public after current-year unlock (Dec 20 UTC); until then, superadmins only.
- * After public unlock, remove the superadmin branch — it becomes a no-op.
+ * Public once current-year Mexican results are complete; until then, superadmins only.
  *
  * Reads session (request data) before `new Date()` so Next.js prerender allows
  * current-time access — see next-prerender-current-time.
@@ -17,7 +20,7 @@ import {
 export async function canAccessAnnualSummary(now?: Date): Promise<boolean> {
   const wcaId = await getSessionUserId();
   const current = now ?? new Date();
-  if (isAnnualSummaryPubliclyUnlocked(current)) {
+  if (await isAnnualSummaryPubliclyUnlocked(current)) {
     return true;
   }
   return isSuperadmin(wcaId);
@@ -26,7 +29,16 @@ export async function canAccessAnnualSummary(now?: Date): Promise<boolean> {
 /** Server-only gate for the goals page and goal sections (see `canShowGoalsLinks`). */
 export async function canAccessGoals(now?: Date): Promise<boolean> {
   const wcaId = await getSessionUserId();
-  return canShowGoalsLinks(isSuperadmin(wcaId), now ?? new Date());
+  const current = now ?? new Date();
+  const goalsFirstSummaryYearUnlocked = await isSummaryYearPublished(
+    GOALS_FIRST_YEAR - 1,
+    current,
+  );
+  return canShowGoalsLinks(
+    isSuperadmin(wcaId),
+    goalsFirstSummaryYearUnlocked,
+    current,
+  );
 }
 
 /**
@@ -37,7 +49,12 @@ export async function getSessionEditableGoalYear(
   now?: Date,
 ): Promise<number | null> {
   const wcaId = await getSessionUserId();
-  return getEditableGoalYear(now ?? new Date(), isSuperadmin(wcaId));
+  const current = now ?? new Date();
+  const currentYearUnlocked = await isSummaryYearPublished(
+    current.getUTCFullYear(),
+    current,
+  );
+  return getEditableGoalYear(current, isSuperadmin(wcaId), currentYearUnlocked);
 }
 
 /** Server-only: whether the signed-in person can create or edit goals for `year`. */

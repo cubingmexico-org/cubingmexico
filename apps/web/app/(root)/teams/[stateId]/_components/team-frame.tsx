@@ -10,6 +10,7 @@ import {
   canShowAnnualSummaryLinks,
   getDefaultSummaryYear,
 } from "@/app/(root)/summary/_lib/summary-year";
+import { isAnnualSummaryPubliclyUnlocked } from "@/app/(root)/summary/_lib/summary-year-complete";
 
 export async function TeamFrame({
   params,
@@ -31,8 +32,13 @@ export async function TeamFrame({
 
   const wcaId = session?.user?.wcaId || "";
   const role = await getTeamRole(stateId, wcaId);
-  const summaryYear = canShowAnnualSummaryLinks(isSuperadmin(wcaId))
-    ? getDefaultSummaryYear()
+  const now = new Date();
+  const publiclyUnlocked = await isAnnualSummaryPubliclyUnlocked(now);
+  const summaryYear = canShowAnnualSummaryLinks(
+    isSuperadmin(wcaId),
+    publiclyUnlocked,
+  )
+    ? getDefaultSummaryYear(now, publiclyUnlocked)
     : null;
 
   return (

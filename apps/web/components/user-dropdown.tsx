@@ -17,11 +17,6 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { ORGANIZER_APP_URL } from "@/lib/constants";
 import {
-  canShowAnnualSummaryLinks,
-  canShowGoalsLinks,
-  getDefaultSummaryYear,
-} from "@/app/(root)/summary/_lib/summary-year";
-import {
   Avatar,
   AvatarImage,
   AvatarFallback,
@@ -44,6 +39,9 @@ export function UserDropdown({
   communities = [],
   sponsors = [],
   isSuperadmin = false,
+  summaryYear,
+  showAnnualSummary = false,
+  showGoals = false,
 }: {
   user: SessionUser;
   team: {
@@ -53,12 +51,12 @@ export function UserDropdown({
   communities?: Array<{ id: string; name: string }>;
   sponsors?: Array<{ id: string; name: string }>;
   isSuperadmin?: boolean;
+  summaryYear: number;
+  showAnnualSummary?: boolean;
+  showGoals?: boolean;
 }) {
   const isMobile = useIsMobile();
   const router = useRouter();
-  const summaryYear = getDefaultSummaryYear();
-  const showAnnualSummary = canShowAnnualSummaryLinks(isSuperadmin);
-  const showGoals = canShowGoalsLinks(isSuperadmin);
 
   return (
     <DropdownMenu>

@@ -4,7 +4,7 @@ import { db } from "@workspace/db";
 import { state, team } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { isSummaryYearPublished } from "../../../../_lib/summary-year";
+import { isSummaryYearPublished } from "../../../../_lib/summary-year-complete";
 import { computeTeamYearKinchSor } from "../../../../[year]/[wcaId]/_lib/summary-extra";
 import { assembleTeamAnnualSummary } from "./assemble";
 import { buildTeamSummaryContext } from "./sections/context";
@@ -82,7 +82,8 @@ async function getTeamAnnualSummaryCached(
   const yearRange = yearBounds(year);
   const prevYear = year - 1;
   const includePrevYear =
-    isSummaryYearPublished(prevYear) && activityYears.includes(prevYear);
+    (await isSummaryYearPublished(prevYear)) &&
+    activityYears.includes(prevYear);
 
   const ctx = buildTeamSummaryContext({
     stateId,
@@ -147,7 +148,7 @@ export async function getTeamAnnualSummary(
   stateId: string,
   year: number,
 ): Promise<TeamAnnualSummary | null> {
-  if (!isSummaryYearPublished(year)) {
+  if (!(await isSummaryYearPublished(year))) {
     return null;
   }
 

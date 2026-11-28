@@ -8,7 +8,7 @@ import {
 } from "@/lib/social-calendar-mx";
 import { db } from "@workspace/db";
 import { socialPost } from "@workspace/db/schema";
-import { isSummaryYearPublished } from "@/app/(root)/summary/_lib/summary-year";
+import { isSummaryYearPublished } from "@/app/(root)/summary/_lib/summary-year-complete";
 import { and, eq } from "drizzle-orm";
 
 export async function getPendingSummaryUnlockPosts(): Promise<
@@ -20,7 +20,7 @@ export async function getPendingSummaryUnlockPosts(): Promise<
   }>
 > {
   const year = new Date().getUTCFullYear();
-  if (!isSummaryYearPublished(year)) {
+  if (!(await isSummaryYearPublished(year))) {
     return [];
   }
 
