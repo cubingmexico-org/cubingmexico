@@ -22,6 +22,9 @@ describe("getHeaderContextAction", () => {
       communities: [],
       sponsors: [],
       isSuperadmin: false,
+      summaryYear: new Date().getUTCFullYear() - 1,
+      showAnnualSummary: false,
+      showGoals: false,
     });
 
     signIn(SUPERADMIN);
@@ -30,6 +33,9 @@ describe("getHeaderContextAction", () => {
       communities: [],
       sponsors: [],
       isSuperadmin: true,
+      summaryYear: new Date().getUTCFullYear() - 1,
+      showAnnualSummary: true,
+      showGoals: true,
     });
   });
 });
