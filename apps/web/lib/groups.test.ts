@@ -6,6 +6,8 @@ import {
   groupHref,
   groupIdFromName,
   groupKindLabel,
+  groupSummaryHref,
+  groupSummaryPath,
 } from "./groups";
 
 describe("groups helpers", () => {
@@ -14,6 +16,14 @@ describe("groups helpers", () => {
     expect(groupBasePath("sponsor")).toBe("/sponsors");
     expect(groupHref("community", "vallarta")).toBe("/communities/vallarta");
     expect(groupHref("sponsor", "cubos-dany")).toBe("/sponsors/cubos-dany");
+    expect(groupSummaryPath("community")).toBe("/summary/community");
+    expect(groupSummaryPath("sponsor")).toBe("/summary/sponsor");
+    expect(groupSummaryHref("community", 2025, "vallarta")).toBe(
+      "/summary/community/2025/vallarta",
+    );
+    expect(groupSummaryHref("sponsor", 2025, "cubos-dany")).toBe(
+      "/summary/sponsor/2025/cubos-dany",
+    );
     expect(groupKindLabel("community")).toBe("Comunidad");
     expect(groupKindLabel("sponsor")).toBe("Patrocinador");
   });

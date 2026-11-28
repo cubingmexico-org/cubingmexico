@@ -13,7 +13,7 @@ import { CalendarRange, MapPin, Settings, Swords, Users } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import type { GroupKind } from "@workspace/db/schema";
 import { buildCollectiveCompareHref } from "@/lib/collective-compare";
-import { groupBasePath, groupKindLabel } from "@/lib/groups";
+import { groupBasePath, groupKindLabel, groupSummaryHref } from "@/lib/groups";
 import { GroupTabsNav } from "./group-tabs-nav";
 
 type GroupShellProps = {
@@ -143,7 +143,7 @@ export function GroupShell({
                   Administrar
                 </Link>
               ) : null}
-              {kind === "community" && hasRoster && summaryYear !== null ? (
+              {hasRoster && summaryYear !== null ? (
                 <Link
                   className={cn(
                     buttonVariants({
@@ -152,7 +152,7 @@ export function GroupShell({
                     }),
                     "bg-black/20 text-white hover:bg-black/30 hover:text-white",
                   )}
-                  href={`/summary/community/${summaryYear}/${groupId}`}
+                  href={groupSummaryHref(kind, summaryYear, groupId)}
                   prefetch={false}
                 >
                   <CalendarRange /> Resumen anual

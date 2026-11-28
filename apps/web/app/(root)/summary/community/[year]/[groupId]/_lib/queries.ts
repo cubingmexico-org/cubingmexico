@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "@workspace/db";
-import { group } from "@workspace/db/schema";
+import { group, type GroupKind } from "@workspace/db/schema";
 import { and, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { isSummaryYearPublished } from "../../../../_lib/summary-year";
@@ -27,13 +27,14 @@ export type {
   CommunitySummaryPerson,
 } from "./types";
 
-async function getCommunityAnnualSummaryCached(
+async function getGroupAnnualSummaryCached(
   groupId: string,
   year: number,
+  kind: GroupKind,
 ): Promise<CommunityAnnualSummary | null> {
   "use cache";
   cacheLife("days");
-  cacheTag(`community-summary-v1-${year}-${groupId}`);
+  cacheTag(`group-summary-v1-${kind}-${year}-${groupId}`);
 
   const [groupRow] = await db
     .select({
@@ -45,7 +46,7 @@ async function getCommunityAnnualSummaryCached(
       isActive: group.isActive,
     })
     .from(group)
-    .where(and(eq(group.id, groupId), eq(group.kind, "community")))
+    .where(and(eq(group.id, groupId), eq(group.kind, kind)))
     .limit(1);
 
   if (!groupRow || !groupRow.isActive) {
@@ -71,11 +72,12 @@ async function getCommunityAnnualSummaryCached(
   ]);
 
   return assembleCommunityAnnualSummary({
-    community: {
+    group: {
       id: groupRow.id,
       name: groupRow.name,
       image: groupRow.image,
       regionLabel: groupRow.regionLabel,
+      kind: groupRow.kind,
     },
     year,
     rows: { season, travel, podiumsRecords, debuts },
@@ -83,15 +85,16 @@ async function getCommunityAnnualSummaryCached(
   });
 }
 
-export async function getCommunityAnnualSummary(
+export async function getGroupAnnualSummary(
   groupId: string,
   year: number,
+  kind: GroupKind,
 ): Promise<CommunityAnnualSummary | null> {
   if (!isSummaryYearPublished(year)) {
     return null;
   }
 
-  const summary = await getCommunityAnnualSummaryCached(groupId, year);
+  const summary = await getGroupAnnualSummaryCached(groupId, year, kind);
   if (!summary) {
     return null;
   }

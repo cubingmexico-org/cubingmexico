@@ -133,14 +133,14 @@ export async function computeTeammates(
   return sharedCubers.filter((c) => teammateSet.has(c.wcaId)).slice(0, 10);
 }
 
-/** Top shared cubers per active community the person belongs to. */
+/** Top shared cubers per active community/sponsor the person belongs to. */
 export async function computeCommunityCompanions(
   wcaId: string,
   sharedCubers: SharedCuber[],
 ): Promise<CommunityCompanions[]> {
   if (sharedCubers.length === 0) return [];
 
-  const communities = await db
+  const groups = await db
     .select({
       groupId: group.id,
       groupName: group.name,
@@ -150,15 +150,15 @@ export async function computeCommunityCompanions(
     .where(
       and(
         eq(groupMembership.personId, wcaId),
-        eq(group.kind, "community"),
+        inArray(group.kind, ["community", "sponsor"]),
         eq(group.isActive, true),
       ),
     )
     .orderBy(asc(group.name));
 
-  if (communities.length === 0) return [];
+  if (groups.length === 0) return [];
 
-  const groupIds = communities.map((c) => c.groupId);
+  const groupIds = groups.map((g) => g.groupId);
   const memberRows = await db
     .select({
       groupId: groupMembership.groupId,
@@ -181,16 +181,16 @@ export async function computeCommunityCompanions(
   }
 
   const result: CommunityCompanions[] = [];
-  for (const community of communities) {
-    const memberSet = membersByGroup.get(community.groupId);
+  for (const membership of groups) {
+    const memberSet = membersByGroup.get(membership.groupId);
     if (!memberSet || memberSet.size === 0) continue;
     const companions = sharedCubers
       .filter((c) => memberSet.has(c.wcaId))
       .slice(0, 10);
     if (companions.length === 0) continue;
     result.push({
-      groupId: community.groupId,
-      groupName: community.groupName,
+      groupId: membership.groupId,
+      groupName: membership.groupName,
       companions,
     });
   }

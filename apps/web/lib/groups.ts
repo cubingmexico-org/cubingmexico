@@ -8,6 +8,21 @@ export function groupHref(kind: GroupKind, groupId: string): string {
   return `${groupBasePath(kind)}/${groupId}`;
 }
 
+/** Annual summary URL path segment for a group kind. */
+export function groupSummaryPath(
+  kind: GroupKind,
+): "/summary/community" | "/summary/sponsor" {
+  return kind === "community" ? "/summary/community" : "/summary/sponsor";
+}
+
+export function groupSummaryHref(
+  kind: GroupKind,
+  year: number,
+  groupId: string,
+): string {
+  return `${groupSummaryPath(kind)}/${year}/${groupId}`;
+}
+
 /** Short location line for cards/shell: "Ciudad, Estado" or community region. */
 export function formatGroupLocationLine(input: {
   kind: GroupKind;

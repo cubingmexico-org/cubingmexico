@@ -24,12 +24,12 @@ const hasStateId = <T extends { stateId: string | null }>(
 ): row is T & { stateId: string } => row.stateId !== null;
 
 export function assembleCommunityAnnualSummary({
-  community,
+  group,
   year,
   rows,
   regionalRecords,
 }: {
-  community: CommunityAnnualSummary["community"];
+  group: CommunityAnnualSummary["group"];
   year: number;
   rows: CommunitySummarySectionRows;
   regionalRecords: CommunityAnnualSummary["records"]["regionalRecords"];
@@ -92,7 +92,7 @@ export function assembleCommunityAnnualSummary({
   );
 
   return {
-    community,
+    group,
     year,
     availableYears: [],
     season,

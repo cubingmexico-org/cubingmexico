@@ -51,7 +51,7 @@ async function getAnnualSummaryCached(
 ): Promise<AnnualSummary | null> {
   "use cache";
   cacheLife("days");
-  cacheTag(`person-summary-v8-${year}-${wcaId}`);
+  cacheTag(`person-summary-v10-${year}-${wcaId}`);
 
   const [personRow] = await db
     .select({

@@ -13,6 +13,7 @@ import { UserDropdown } from "./user-dropdown";
 const EMPTY_CONTEXT: HeaderContext = {
   team: null,
   communities: [],
+  sponsors: [],
   isSuperadmin: false,
 };
 
@@ -54,6 +55,7 @@ export function HeaderAuth() {
       user={session.user}
       team={context.team}
       communities={context.communities}
+      sponsors={context.sponsors}
       isSuperadmin={context.isSuperadmin}
     />
   );

@@ -27,7 +27,7 @@ export function CommunityAnnualSummaryView({
   summary: CommunityAnnualSummary;
 }) {
   const {
-    community,
+    group,
     year,
     season,
     biggestTurnout,
@@ -52,8 +52,8 @@ export function CommunityAnnualSummaryView({
           <p className="text-muted-foreground text-sm sm:text-base">
             En <Stat>{year}</Stat>, <Stat>{season.activeMembers}</Stat>{" "}
             {season.activeMembers === 1
-              ? "miembro de la comunidad compitió"
-              : "miembros de la comunidad compitieron"}{" "}
+              ? "miembro compitió"
+              : "miembros compitieron"}{" "}
             en <Stat>{season.competitionCount}</Stat>{" "}
             {season.competitionCount === 1 ? "competencia" : "competencias"} y{" "}
             <Stat>{season.roundCount}</Stat>{" "}
@@ -74,11 +74,9 @@ export function CommunityAnnualSummaryView({
 
       {biggestTurnout && (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">
-            Mayor reunión de la comunidad
-          </h2>
+          <h2 className="text-xl font-semibold">Mayor reunión</h2>
           <p className="text-muted-foreground text-sm sm:text-base">
-            La mayor reunión de {community.name} fue{" "}
+            La mayor reunión de {group.name} fue{" "}
             <Link
               href={`/competitions/${biggestTurnout.competitionId}`}
               prefetch={false}
@@ -96,7 +94,7 @@ export function CommunityAnnualSummaryView({
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Más activos</h2>
           <p className="text-muted-foreground text-sm sm:text-base">
-            Miembros de la comunidad con más competencias en {year}.
+            Miembros con más competencias en {year}.
           </p>
           <PersonCountTable rows={mostActive} />
         </section>
@@ -177,7 +175,7 @@ export function CommunityAnnualSummaryView({
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Eventos con más podios</h2>
           <p className="text-muted-foreground text-sm sm:text-base">
-            Eventos donde la comunidad acumuló más podios en {year}.
+            Eventos donde {group.name} acumuló más podios en {year}.
           </p>
           <div className="overflow-x-auto">
             <Table>
@@ -215,8 +213,7 @@ export function CommunityAnnualSummaryView({
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Podios</h2>
           <p className="text-muted-foreground text-sm sm:text-base">
-            Los miembros de la comunidad consiguieron{" "}
-            <Stat>{podiums.total}</Stat>{" "}
+            Los miembros consiguieron <Stat>{podiums.total}</Stat>{" "}
             {podiums.total === 1 ? "podio" : "podios"}:{" "}
             <MedalBreakdown
               gold={podiums.gold}

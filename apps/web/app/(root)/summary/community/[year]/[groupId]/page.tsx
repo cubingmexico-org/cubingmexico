@@ -6,7 +6,7 @@ import { GROUP_ID_REGEX } from "@/lib/groups";
 import { getGroupInfo } from "@/app/(root)/groups/_lib/queries";
 import { SummaryLoading } from "../../../_components/summary-loading";
 import { canAccessAnnualSummary } from "../../../_lib/summary-access";
-import { getCommunityAnnualSummary } from "./_lib/queries";
+import { getGroupAnnualSummary } from "./_lib/queries";
 import { CommunityAnnualSummaryView } from "./_components/community-annual-summary-view";
 
 type Props = {
@@ -57,9 +57,9 @@ async function CommunitySummaryPageContent({
 }) {
   "use cache";
   cacheLife("days");
-  cacheTag(`community-summary-page-${year}-${groupId}`);
+  cacheTag(`group-summary-page-community-${year}-${groupId}`);
 
-  const summary = await getCommunityAnnualSummary(groupId, year);
+  const summary = await getGroupAnnualSummary(groupId, year, "community");
   if (!summary) {
     notFound();
   }

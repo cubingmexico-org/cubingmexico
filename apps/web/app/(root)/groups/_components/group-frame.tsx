@@ -55,9 +55,7 @@ export async function GroupFrame({
     stateName: data.group.stateName,
   });
   const summaryYear =
-    data.group.kind === "community" &&
-    hasRoster &&
-    canShowAnnualSummaryLinks(isSuperadmin(userId ?? ""))
+    hasRoster && canShowAnnualSummaryLinks(isSuperadmin(userId ?? ""))
       ? getDefaultSummaryYear()
       : null;
 

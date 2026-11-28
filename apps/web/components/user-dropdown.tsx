@@ -42,6 +42,7 @@ export function UserDropdown({
   user,
   team,
   communities = [],
+  sponsors = [],
   isSuperadmin = false,
 }: {
   user: SessionUser;
@@ -50,6 +51,7 @@ export function UserDropdown({
     name: string;
   } | null;
   communities?: Array<{ id: string; name: string }>;
+  sponsors?: Array<{ id: string; name: string }>;
   isSuperadmin?: boolean;
 }) {
   const isMobile = useIsMobile();
@@ -139,6 +141,20 @@ export function UserDropdown({
                   className="w-full"
                 >
                   Resumen de {community.name}
+                </Link>
+              </DropdownMenuItem>
+            ))
+          : null}
+        {showAnnualSummary
+          ? sponsors.map((sponsor) => (
+              <DropdownMenuItem key={sponsor.id}>
+                <CalendarRange />
+                <Link
+                  href={`/summary/sponsor/${summaryYear}/${sponsor.id}`}
+                  prefetch={false}
+                  className="w-full"
+                >
+                  Resumen de {sponsor.name}
                 </Link>
               </DropdownMenuItem>
             ))

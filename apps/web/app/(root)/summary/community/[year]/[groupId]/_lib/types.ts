@@ -66,11 +66,12 @@ export type CommunitySummaryDominantEvent = {
 };
 
 export type CommunityAnnualSummary = {
-  community: {
+  group: {
     id: string;
     name: string;
     image: string | null;
     regionLabel: string | null;
+    kind: "community" | "sponsor";
   };
   year: number;
   availableYears: number[];

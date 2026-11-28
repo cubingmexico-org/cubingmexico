@@ -4,7 +4,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@workspace/ui/components/avatar";
-import { groupHref } from "@/lib/groups";
+import { groupHref, groupKindLabel, groupSummaryHref } from "@/lib/groups";
 import { Stat } from "../../../../_components/summary-stat";
 import { SummaryYearNav } from "../../../../_components/summary-year-nav";
 import { teamInitials } from "../../../../_lib/format";
@@ -15,8 +15,8 @@ export function CommunitySummaryHeader({
 }: {
   summary: CommunityAnnualSummary;
 }) {
-  const { community, year, availableYears } = summary;
-  const href = groupHref("community", community.id);
+  const { group, year, availableYears } = summary;
+  const href = groupHref(group.kind, group.id);
 
   return (
     <div className="min-w-0 space-y-3 text-center">
@@ -24,15 +24,12 @@ export function CommunitySummaryHeader({
         href={href}
         prefetch={false}
         className="mx-auto inline-flex"
-        aria-label={`Ver ${community.name}`}
+        aria-label={`Ver ${group.name}`}
       >
         <Avatar className="size-20 sm:size-24 border-2 border-border shadow-sm">
-          <AvatarImage
-            src={community.image ?? undefined}
-            alt={community.name}
-          />
+          <AvatarImage src={group.image ?? undefined} alt={group.name} />
           <AvatarFallback className="text-lg font-semibold">
-            {teamInitials(community.name, community.id.slice(0, 3))}
+            {teamInitials(group.name, group.id.slice(0, 3))}
           </AvatarFallback>
         </Avatar>
       </Link>
@@ -42,15 +39,15 @@ export function CommunitySummaryHeader({
           prefetch={false}
           className="text-link hover:text-link/80"
         >
-          {community.name}
+          {group.name}
         </Link>
         {` — Resumen anual `}
         <Stat>{year}</Stat>
       </h1>
       <p className="text-sm text-muted-foreground">
-        {community.regionLabel ? (
+        {group.regionLabel ? (
           <>
-            {community.regionLabel}
+            {group.regionLabel}
             {" · "}
           </>
         ) : null}
@@ -59,14 +56,14 @@ export function CommunitySummaryHeader({
           prefetch={false}
           className="text-primary hover:underline"
         >
-          Ver comunidad
+          Ver {groupKindLabel(group.kind).toLowerCase()}
         </Link>
       </p>
       <SummaryYearNav
         year={year}
         availableYears={availableYears}
         href={(availableYear) =>
-          `/summary/community/${availableYear}/${community.id}`
+          groupSummaryHref(group.kind, availableYear, group.id)
         }
       />
     </div>

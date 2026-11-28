@@ -20,6 +20,7 @@ describe("getHeaderContextAction", () => {
     expect(await getHeaderContextAction()).toEqual({
       team: { id: "JAL", name: "Team Jalisco" },
       communities: [],
+      sponsors: [],
       isSuperadmin: false,
     });
 
@@ -27,6 +28,7 @@ describe("getHeaderContextAction", () => {
     expect(await getHeaderContextAction()).toEqual({
       team: null,
       communities: [],
+      sponsors: [],
       isSuperadmin: true,
     });
   });
