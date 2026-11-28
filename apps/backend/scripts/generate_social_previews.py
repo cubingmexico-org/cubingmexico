@@ -630,9 +630,7 @@ def write_index(catalog: list[dict]) -> None:
             extra = f" · slides: `{', '.join(row['slides'])}`"
         if row.get("story_kind"):
             extra = f" · story=`{row['story_kind']}`" + extra
-        lines.append(
-            f"| {row['type']} | `{row['variant']}` | `{row['path']}` | {row['notes']}{extra} |"
-        )
+        lines.append(f"| {row['type']} | `{row['variant']}` | `{row['path']}` | {row['notes']}{extra} |")
     lines.append("")
     _write_text(ROOT / "INDEX.md", "\n".join(lines))
     _write_text(ROOT / "catalog.json", json.dumps(catalog, indent=2, ensure_ascii=False))

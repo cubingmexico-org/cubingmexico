@@ -70,7 +70,9 @@ def test_single_nr_without_breakers_skips_destacados():
         ],
         sr_breakers=[],
     )
-    assert weekly_cover_story(payload)["kind"] == "record"
+    story = weekly_cover_story(payload)
+    assert story is not None
+    assert story["kind"] == "record"
     assert _has_destacados(payload) is False
     ids, _ = _plan_ids(payload)
     assert "destacados" not in ids
