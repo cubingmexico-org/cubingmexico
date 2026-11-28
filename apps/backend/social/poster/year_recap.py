@@ -15,17 +15,39 @@ def get_year_recap_payload(year: int) -> dict:
             return fetch_year_recap_payload(cur, year)
 
 
+def _yoy_comp_phrase(payload: dict) -> str | None:
+    prev_comps = int(payload.get("prev_comp_count") or 0)
+    if prev_comps <= 0:
+        return None
+    prev_year = int(payload.get("prev_year") or int(payload["year"]) - 1)
+    delta = int(payload.get("comp_count") or 0) - prev_comps
+    if delta == 0:
+        return f"igual que {prev_year}"
+    sign = "+" if delta > 0 else ""
+    return f"{sign}{delta} vs {prev_year}"
+
+
 def build_year_recap_caption(payload: dict, *, include_link: bool = True) -> str:
     year = payload["year"]
     next_year = payload.get("next_year") or year + 1
     comp_count = int(payload.get("comp_count") or 0)
     state_count = int(payload.get("state_count") or 0)
+    competitor_count = int(payload.get("competitor_count") or 0)
+
+    comps_line = f"{comp_count} competencias en {state_count} estados, con {competitor_count:,} competidores."
+    yoy = _yoy_comp_phrase(payload)
+    if yoy:
+        comps_line = f"{comps_line} ({yoy})"
+
     parts: list[str] = [
         f"Así fue {year} en Cubing México.",
         "",
-        f"{comp_count} competencias en {state_count} estados, con "
-        f"{int(payload.get('competitor_count') or 0):,} competidores.",
+        comps_line,
     ]
+
+    championship = payload.get("mexican_championship")
+    if championship and championship.get("name"):
+        parts.append(f"Campeonato Nacional: {championship['name']}.")
 
     bits: list[str] = []
     debut_count = int(payload.get("debut_count") or 0)
@@ -43,11 +65,18 @@ def build_year_recap_caption(payload: dict, *, include_link: bool = True) -> str
         parts.append("En números: " + " · ".join(bits))
 
     highlights = payload.get("record_highlights") or []
-    if highlights:
+    sr_breakers = payload.get("sr_breakers") or []
+    if highlights or sr_breakers:
         parts.append("")
-        parts.append("Récords destacados:")
-        for h in highlights[:5]:
+        parts.append("Destacados:")
+        for h in highlights[:2]:
             parts.append(f"• {h['level']} {h['event_name']} — {h['person_name']}")
+        if sr_breakers:
+            top = sr_breakers[0]
+            parts.append(
+                f"• {int(top['count'])} SR — {top['person_name']}"
+                + (f" ({top['state_name']})" if top.get("state_name") else "")
+            )
 
     top_states = payload.get("top_states") or []
     if top_states:

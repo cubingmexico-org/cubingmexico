@@ -152,7 +152,7 @@ def weekly_cover_story(payload: dict) -> dict | None:
         }
 
     breakers = payload.get("sr_breakers") or []
-    if breakers and int(breakers[0].get("count") or 0) >= 3:
+    if breakers and int(breakers[0].get("count") or 0) >= 2:
         b = breakers[0]
         count = int(b.get("count") or 0)
         person = b.get("person_name") or ""
@@ -223,6 +223,24 @@ MAX_SLIDES = 5
 UPCOMING_FOOTER_MAX = 2
 
 
+def _has_destacados(payload: dict) -> bool:
+    """True when Destacados adds something beyond the cover lead story."""
+    highlights = payload.get("record_highlights") or []
+    breakers = payload.get("sr_breakers") or []
+    story = weekly_cover_story(payload)
+    kind = (story or {}).get("kind")
+
+    if len(highlights) > 1:
+        return True
+    if kind == "record":
+        return bool(breakers)
+    if highlights:
+        return True
+    if kind == "sr":
+        return False
+    return bool(breakers and int(breakers[0].get("count") or 0) >= 2)
+
+
 def _plan_ids(payload: dict) -> tuple[list[str], str | None]:
     """Return (slide ids, inner slide id that carries the PRÓXIMAS footer)."""
     if payload.get("is_empty"):
@@ -230,7 +248,8 @@ def _plan_ids(payload: dict) -> tuple[list[str], str | None]:
 
     upcoming = payload.get("upcoming_comps") or []
     if payload.get("is_thin"):
-        return (["cover", "proximas"] if upcoming else ["cover"]), None
+        # Cover already carries the quiet-week note + upcoming teaser.
+        return ["cover"], None
 
     inner: list[str] = []
     rows, _ = _comp_rows(payload)
@@ -241,7 +260,7 @@ def _plan_ids(payload: dict) -> tuple[list[str], str | None]:
         inner.append("numeros")
     if payload.get("debuts"):
         inner.append("debutantes")
-    if payload.get("record_highlights"):
+    if _has_destacados(payload):
         inner.append("destacados")
     inner = inner[: MAX_SLIDES - 1]
 

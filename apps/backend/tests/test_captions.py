@@ -35,12 +35,14 @@ WEEKLY_PAYLOAD = {
     "record_highlights": [
         {"level": "NAR", "event_name": "3x3x3", "kind": "single", "person_name": "Ana Pérez"},
     ],
+    "sr_breakers": [{"person_name": "Luis López", "state_name": "Jalisco", "count": 4}],
     "sr_by_state": [{"state_name": "Puebla", "count": 4}, {"state_name": "Jalisco", "count": 3}],
     "upcoming_comps": [{"id": "OaxacaOpen2026", "name": "Oaxaca Open 2026"}],
 }
 
 YEAR_RECAP_PAYLOAD = {
     "year": 2025,
+    "next_year": 2026,
     "comp_count": 80,
     "state_count": 25,
     "competitor_count": 4321,
@@ -49,7 +51,14 @@ YEAR_RECAP_PAYLOAD = {
     "sr_total": 2100,
     "podium_count": 3000,
     "record_highlights": [{"level": "WR", "event_name": "Pyraminx", "person_name": "Luis López"}],
+    "sr_breakers": [{"person_name": "Ana Pérez", "state_name": "Puebla", "count": 53}],
     "top_states": [{"state_name": "CDMX", "count": 20}, {"state_name": "Jalisco", "count": 10}],
+    "prev_year": 2024,
+    "prev_comp_count": 70,
+    "prev_state_count": 22,
+    "prev_competitor_count": 3800,
+    "prev_debut_count": 1200,
+    "mexican_championship": {"id": "MexicanChampionship2025", "name": "Mexican Championship 2025"},
 }
 
 STREAKS_PAYLOAD = {

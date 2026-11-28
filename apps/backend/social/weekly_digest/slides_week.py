@@ -87,15 +87,26 @@ def _slide_cover(payload: dict, *, index: int, total: int) -> bytes:
                 fill=BLACK,
             )
             y += text_height("Ay", label_font) + 28
-            # Preview first upcoming on cover.
-            first = upcoming[0]
-            name_font = load_font(34)
-            for line in _wrap_text(first.get("name") or "", name_font, CONTENT_WIDTH, max_lines=2) or ["—"]:
-                draw.text((CONTENT_LEFT, y), line, font=name_font, fill=BLACK)
-                y += text_height("Ay", name_font) + 4
-            meta = _comp_meta(first)
-            if meta:
-                draw.text((CONTENT_LEFT, y), meta, font=meta_font, fill=GREEN)
+            # Thin weeks are cover-only — list a few upcoming here (not a 2nd slide).
+            name_font = load_font(34 if n == 1 else 30)
+            show = upcoming[:3]
+            for i, comp in enumerate(show):
+                for line in _wrap_text(comp.get("name") or "", name_font, CONTENT_WIDTH, max_lines=2) or ["—"]:
+                    draw.text((CONTENT_LEFT, y), line, font=name_font, fill=BLACK)
+                    y += text_height("Ay", name_font) + 4
+                meta = _comp_meta(comp)
+                if meta:
+                    draw.text(
+                        (CONTENT_LEFT, y),
+                        _fit_ellipsis(meta, meta_font, CONTENT_WIDTH),
+                        font=meta_font,
+                        fill=GREEN,
+                    )
+                    y += text_height("Ay", meta_font) + (18 if i < len(show) - 1 else 0)
+            extra = n - len(show)
+            if extra > 0:
+                y += 16
+                draw.text((CONTENT_LEFT, y), f"+{extra} más", font=label_font, fill=RED)
         _draw_slide_index(draw, index=index, total=total)
         return _png_bytes(canvas)
 

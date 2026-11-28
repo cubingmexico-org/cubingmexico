@@ -96,6 +96,12 @@ def test_weekly_digest_rejects_invalid_week_keys(digest_data):
 
 
 def test_year_recap_counts_only_official_events(digest_data):
+    with digest_data.cursor() as cur:
+        cur.execute(
+            "INSERT INTO championships (id, competition_id, championship_type) VALUES (%s, %s, %s)",
+            ("mx-2024", "Primary2024", "MX"),
+        )
+
     payload = _payload(fetch_year_recap_payload, 2024)
 
     assert payload["comp_count"] == 2
@@ -108,6 +114,12 @@ def test_year_recap_counts_only_official_events(digest_data):
     assert payload["sr_breakers"] == [{"person_name": "Ana", "state_name": "Jalisco", "count": 1}]
     assert payload["podium_count"] == 2
     assert payload["busiest_competitor"] == {"person_name": "Ana", "state_name": "Jalisco", "count": 1}
+    assert payload["prev_year"] == 2023
+    assert payload["prev_comp_count"] == 1
+    assert payload["prev_state_count"] == 0
+    assert payload["prev_competitor_count"] == 1
+    assert payload["prev_debut_count"] == 1
+    assert payload["mexican_championship"] == {"id": "Primary2024", "name": "Primary2024"}
 
 
 def test_streaks_monthly_reads_the_official_scope(digest_data):
