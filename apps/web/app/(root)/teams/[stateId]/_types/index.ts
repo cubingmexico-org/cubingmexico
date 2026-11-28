@@ -12,6 +12,6 @@ export interface Member {
   stateRecords: number;
   /** Lifetime historical SR tags on results. */
   historicalStateRecords: number;
-  specialties: TeamMember["specialties"];
+  specialties: Person["specialties"];
   // achievements: TeamMember["achievements"];
 }

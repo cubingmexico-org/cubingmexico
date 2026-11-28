@@ -23,7 +23,10 @@ import {
   GROUP_ROSTER_REFRESH_PENDING,
   refreshGroupsAfterRosterChange,
 } from "@/lib/group-roster-refresh";
-import { invalidateGroupMemberTags } from "@/lib/cache-tags";
+import {
+  invalidateGroupMemberTags,
+  invalidateStateMemberTags,
+} from "@/lib/cache-tags";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { deleteUploadedFileIfUnused } from "@/lib/uploadthing-files";
 import { uploadThingFileKey } from "@/lib/uploadthing-key";
@@ -171,6 +174,8 @@ export async function addGroupMemberFormAction(
       groupIds: [data.groupId],
       personIds: [data.personId],
     });
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
 
     return {
       defaultValues: {
@@ -280,6 +285,17 @@ export async function updateGroupMember(
     });
 
     invalidateGroupMemberTags(data.groupId);
+    updateTag(`profile-person-${data.personId}`);
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
+    const [memberPerson] = await db
+      .select({ stateId: person.stateId })
+      .from(person)
+      .where(eq(person.wcaId, data.personId))
+      .limit(1);
+    if (memberPerson?.stateId) {
+      invalidateStateMemberTags(memberPerson.stateId);
+    }
 
     return {
       defaultValues: {

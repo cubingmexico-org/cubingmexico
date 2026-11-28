@@ -227,7 +227,7 @@ export async function getGroupMembers(groupId: string) {
       gender: person.gender,
       state: state.name,
       stateId: person.stateId,
-      specialties: groupMembership.specialties,
+      specialties: person.specialties,
       role: groupMembership.role,
       hideFromRoster: groupMembership.hideFromRoster,
     })

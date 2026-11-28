@@ -139,8 +139,7 @@
     "group_id",
     "hide_from_roster",
     "person_id",
-    "role",
-    "specialties"
+    "role"
   ],
   "group_ranks_average": [
     "best",
@@ -218,6 +217,7 @@
     "gender",
     "hide_from_roster",
     "name",
+    "specialties",
     "state_id",
     "wca_id"
   ],
@@ -305,8 +305,7 @@
   "team_members": [
     "achievements",
     "person_id",
-    "role",
-    "specialties"
+    "role"
   ],
   "teams": [
     "cover_image",

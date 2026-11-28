@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import {
   group,
   groupMembership,
+  person,
   type Group,
   type GroupMembership,
   type Person,
@@ -192,28 +193,33 @@ export async function addGroupMember({
 }: {
   groupId: Group["id"];
   personId: Person["wcaId"];
-  specialties: GroupMembership["specialties"];
+  specialties: Person["specialties"];
   achievements: GroupMembership["achievements"];
   /** When set, also writes the flag (insert + conflict). Omit on specialty-only edits. */
   hideFromRoster?: boolean;
 }) {
-  await db
-    .insert(groupMembership)
-    .values({
-      groupId,
-      personId,
-      specialties,
-      achievements,
-      hideFromRoster: hideFromRoster ?? false,
-    })
-    .onConflictDoUpdate({
-      target: [groupMembership.groupId, groupMembership.personId],
-      set: {
-        specialties,
+  await db.transaction(async (tx) => {
+    await tx
+      .update(person)
+      .set({ specialties })
+      .where(eq(person.wcaId, personId));
+
+    await tx
+      .insert(groupMembership)
+      .values({
+        groupId,
+        personId,
         achievements,
-        ...(hideFromRoster !== undefined ? { hideFromRoster } : {}),
-      },
-    });
+        hideFromRoster: hideFromRoster ?? false,
+      })
+      .onConflictDoUpdate({
+        target: [groupMembership.groupId, groupMembership.personId],
+        set: {
+          achievements,
+          ...(hideFromRoster !== undefined ? { hideFromRoster } : {}),
+        },
+      });
+  });
 }
 
 export async function removeGroupMembers({

@@ -45,7 +45,7 @@ export async function GroupMembers({
                 <TableHead>WCA ID</TableHead>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Estado</TableHead>
-                <TableHead>Especialidades</TableHead>
+                <TableHead>Categorías main</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

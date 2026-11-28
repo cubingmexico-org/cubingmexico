@@ -43,11 +43,19 @@ function memberForm(values: Record<string, string>): FormData {
 }
 
 async function roleOf(personId: string) {
-  const rows = await db
-    .select({ role: teamMember.role, specialties: teamMember.specialties })
+  const [member] = await db
+    .select({ role: teamMember.role })
     .from(teamMember)
     .where(eq(teamMember.personId, personId));
-  return rows[0];
+  const [profile] = await db
+    .select({ specialties: person.specialties })
+    .from(person)
+    .where(eq(person.wcaId, personId));
+  if (!member && !profile) return undefined;
+  return {
+    role: member?.role ?? null,
+    specialties: profile?.specialties ?? null,
+  };
 }
 
 async function stateOf(wcaId: string) {

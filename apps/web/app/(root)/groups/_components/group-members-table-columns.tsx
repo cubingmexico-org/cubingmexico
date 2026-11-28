@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { Switch } from "@workspace/ui/components/switch";
-import type { GroupMembership } from "@workspace/db/schema";
+import type { Person } from "@workspace/db/schema";
 import { StateLabel } from "@/components/state-flag";
 import type { GroupMember } from "../_types";
 import {
@@ -293,13 +293,13 @@ export function getGroupMemberColumns({
         <DataTableColumnHeader
           className="text-xs"
           column={column}
-          title="Especialidades"
+          title="Categorías main"
         />
       ),
       cell: ({ row }) => {
         const specialties = row.getValue(
           "specialties",
-        ) as GroupMembership["specialties"];
+        ) as Person["specialties"];
 
         return (
           <div className="flex w-72 space-x-2">
@@ -311,7 +311,7 @@ export function getGroupMemberColumns({
                 />
               ))
             ) : (
-              <span className="text-muted-foreground">Sin especialidades</span>
+              <span className="text-muted-foreground">Sin categorías main</span>
             )}
           </div>
         );
