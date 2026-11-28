@@ -104,7 +104,10 @@ describe("updateMember", () => {
     await expect(updateMember(null, form())).rejects.toMatchObject(
       UNAUTHORIZED,
     );
-    expect(await roleOf(MEMBER)).toBeUndefined();
+    expect(await roleOf(MEMBER)).toEqual({
+      role: null,
+      specialties: null,
+    });
   });
 
   it("rejects editors of another state's team", async () => {
@@ -132,7 +135,10 @@ describe("updateMemberRole", () => {
     await expect(
       updateMemberRole({ personId: MEMBER, stateId: "JAL", role: "admin" }),
     ).rejects.toMatchObject(UNAUTHORIZED);
-    expect(await roleOf(MEMBER)).toBeUndefined();
+    expect(await roleOf(MEMBER)).toEqual({
+      role: null,
+      specialties: null,
+    });
   });
 
   it("lets an admin change a member's role", async () => {
@@ -156,7 +162,10 @@ describe("updateMemberRole", () => {
     });
 
     expect(result.error).toBe("El miembro no pertenece a este team");
-    expect(await roleOf(OTHER_STATE_MEMBER)).toBeUndefined();
+    expect(await roleOf(OTHER_STATE_MEMBER)).toEqual({
+      role: null,
+      specialties: null,
+    });
   });
 });
 
@@ -195,7 +204,10 @@ describe("updateMember across teams", () => {
     );
 
     expect(result.success).toBe(false);
-    expect(await roleOf(OTHER_STATE_MEMBER)).toBeUndefined();
+    expect(await roleOf(OTHER_STATE_MEMBER)).toEqual({
+      role: null,
+      specialties: null,
+    });
   });
 });
 
