@@ -232,7 +232,7 @@ export function Profile({ user, person, states }: ProfileProps) {
                 Éxito
               </AlertTitle>
               <AlertDescription className="text-green-700 dark:text-green-300 inline">
-                Tus especialidades se han guardado correctamente.
+                Tus categorías main se han guardado correctamente.
               </AlertDescription>
             </Alert>
           ) : (
@@ -251,15 +251,10 @@ export function Profile({ user, person, states }: ProfileProps) {
             </>
           )}
 
-          {!person.stateId && (
-            <Alert className="bg-yellow-50 border-yellow-200 dark:border-yellow-300 dark:bg-yellow-900 mb-6">
-              <Info className="h-4 w-4" />
-              <AlertDescription className="inline text-black dark:text-white">
-                Selecciona un estado en la pestaña General antes de agregar
-                especialidades. Aparecerán en la vista de tu equipo estatal.
-              </AlertDescription>
-            </Alert>
-          )}
+          <p className="text-muted-foreground text-sm mb-6">
+            Tus categorías main se muestran en los equipos, comunidades y
+            patrocinadores donde apareces.
+          </p>
 
           <form action={prefsFormAction} className="space-y-6">
             <input
@@ -272,7 +267,7 @@ export function Profile({ user, person, states }: ProfileProps) {
             <EventsCheckboxes defaultValue={person.specialties ?? []} />
 
             <div>
-              <Button type="submit" disabled={!person.stateId || prefsPending}>
+              <Button type="submit" disabled={prefsPending}>
                 {prefsPending ? "Guardando..." : "Guardar"}
               </Button>
             </div>

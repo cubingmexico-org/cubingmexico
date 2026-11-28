@@ -9,6 +9,7 @@ from social.image_common import (
     RED,
     load_font,
     text_height,
+    text_width,
 )
 from social.weekly_digest.layout import (
     CONTENT_LEFT,
@@ -34,7 +35,7 @@ from social.weekly_digest.slide_parts import (
 )
 from social.weekly_digest.story import (
     KIND_ES,
-    _has_numeros,
+    weekly_cover_story,
 )
 
 
@@ -132,18 +133,22 @@ def _slide_destacados(payload: dict, *, index: int, total: int) -> bytes:
         fill=CREAM,
     )
 
-    highlights = list(payload.get("record_highlights") or [])
-    # Fill thin highlights with SR breakers as secondary callouts.
-    sr_breakers = payload.get("sr_breakers") or []
-    n = len(highlights)
-    if n <= 1:
+    all_highlights = list(payload.get("record_highlights") or [])
+    sr_breakers = list(payload.get("sr_breakers") or [])
+    story = weekly_cover_story(payload)
+    # Cover already featured the lead NR — only show extras on this slide.
+    show = all_highlights[1:5] if story and story.get("kind") == "record" else all_highlights[:5]
+    show_breakers = sr_breakers[:2] if sr_breakers else []
+
+    n_show = len(show)
+    if n_show <= 1:
         section_font, name_font, meta_font, badge_font = (
             load_font(32),
             load_font(40),
             load_font(28),
             load_font(26),
         )
-    elif n <= 3:
+    elif n_show <= 3:
         section_font, name_font, meta_font, badge_font = (
             load_font(28),
             load_font(34),
@@ -159,97 +164,126 @@ def _slide_destacados(payload: dict, *, index: int, total: int) -> bytes:
         )
 
     header_h = text_height("Ay", section_font) + 8 + 4 + 16
-    show = highlights[:5]
-    # Estimate highlight block only; SR breakers fill remaining space below.
-    content_h = 0
-    for h in show:
-        person_lines = _wrap_text(
-            h.get("person_name") or "",
-            name_font,
-            CONTENT_WIDTH - 70,
-            max_lines=2,
-        ) or ["—"]
-        content_h += len(person_lines) * (text_height("Ay", name_font) + 2)
-        content_h += text_height("Ay", meta_font) + 4  # event
-        if (h.get("competition_name") or "").strip():
-            content_h += text_height("Ay", meta_font) + 4
-    show_breakers = n <= 2 and bool(sr_breakers) and not _has_numeros(payload)
-
     bottom = _content_bottom(payload, "destacados")
-    y, gap = _distribute_start_and_gap(
-        panel_top=panel_top,
-        header_h=header_h,
-        content_h=content_h,
-        n_gaps=max(0, len(show) - 1),
-        min_gap=24,
-        max_gap=80,
-        top_pad=36,
-        bottom=bottom,
-    )
-    # Prefer highlights in the upper-mid band when breakers will follow.
-    if show_breakers:
-        y = min(y, panel_top + 48 + header_h)
+    y = panel_top + 40
 
-    record_label = f"{n} RÉCORD{'S' if n != 1 else ''} DE LA SEMANA"
-    y = _draw_section_label(draw, record_label, section_font, x=CONTENT_LEFT, y=y - header_h)
-
-    for i, h in enumerate(show):
-        if y > bottom - 60:
-            break
-        level = str(h.get("level") or "")
-        badge_right = _draw_level_badge(draw, level, badge_font, x=CONTENT_LEFT, cy=y + 16)
-        text_x = badge_right + 14
-        person_w = CONTENT_RIGHT - text_x
-        person_lines = _wrap_text(
-            h.get("person_name") or "",
-            name_font,
-            person_w,
-            max_lines=2,
-        ) or ["—"]
-        for line in person_lines:
-            draw.text((text_x, y), line, font=name_font, fill=BLACK)
-            y += text_height("Ay", name_font) + 2
-        kind = (h.get("kind") or "").strip()
-        kind = KIND_ES.get(kind, kind)
-        event = h.get("event_name") or ""
-        event_line = f"{event}" + (f" · {kind}" if kind else "")
-        draw.text(
-            (CONTENT_LEFT, y),
-            _fit_ellipsis(event_line, meta_font, CONTENT_WIDTH),
-            font=meta_font,
-            fill=GREEN,
+    if show:
+        content_h = 0
+        for h in show:
+            person_lines = _wrap_text(
+                h.get("person_name") or "",
+                name_font,
+                CONTENT_WIDTH - 70,
+                max_lines=2,
+            ) or ["—"]
+            content_h += len(person_lines) * (text_height("Ay", name_font) + 2)
+            content_h += text_height("Ay", meta_font) + 4
+            if (h.get("competition_name") or "").strip():
+                content_h += text_height("Ay", meta_font) + 4
+        sr_block = 0
+        if show_breakers:
+            sr_block = text_height("Ay", meta_font) + 14 + len(show_breakers) * (text_height("Ay", meta_font) + 16)
+        y, gap = _distribute_start_and_gap(
+            panel_top=panel_top,
+            header_h=header_h,
+            content_h=content_h,
+            n_gaps=max(0, len(show) - 1),
+            min_gap=24,
+            max_gap=80,
+            top_pad=36,
+            bottom=bottom - (sr_block if show_breakers else 0),
         )
-        y += text_height("Ay", meta_font) + 4
-        comp = (h.get("competition_name") or "").strip()
-        if comp:
+        if show_breakers:
+            y = min(y, panel_top + 48 + header_h)
+
+        total_records = len(all_highlights)
+        record_label = f"{total_records} RÉCORD{'S' if total_records != 1 else ''} DE LA SEMANA"
+        if story and story.get("kind") == "record":
+            record_label = "MÁS RÉCORDS" if show else record_label
+        y = _draw_section_label(draw, record_label, section_font, x=CONTENT_LEFT, y=y - header_h)
+
+        for i, h in enumerate(show):
+            if y > bottom - 60:
+                break
+            level = str(h.get("level") or "")
+            badge_right = _draw_level_badge(draw, level, badge_font, x=CONTENT_LEFT, cy=y + 16)
+            text_x = badge_right + 14
+            person_w = CONTENT_RIGHT - text_x
+            person_lines = _wrap_text(
+                h.get("person_name") or "",
+                name_font,
+                person_w,
+                max_lines=2,
+            ) or ["—"]
+            for line in person_lines:
+                draw.text((text_x, y), line, font=name_font, fill=BLACK)
+                y += text_height("Ay", name_font) + 2
+            kind = (h.get("kind") or "").strip()
+            kind = KIND_ES.get(kind, kind)
+            event = h.get("event_name") or ""
+            event_line = f"{event}" + (f" · {kind}" if kind else "")
             draw.text(
                 (CONTENT_LEFT, y),
-                _fit_ellipsis(comp, meta_font, CONTENT_WIDTH),
+                _fit_ellipsis(event_line, meta_font, CONTENT_WIDTH),
                 font=meta_font,
-                fill=BLACK,
+                fill=GREEN,
             )
             y += text_height("Ay", meta_font) + 4
-        if i < len(show) - 1:
-            y += gap
+            comp = (h.get("competition_name") or "").strip()
+            if comp:
+                draw.text(
+                    (CONTENT_LEFT, y),
+                    _fit_ellipsis(comp, meta_font, CONTENT_WIDTH),
+                    font=meta_font,
+                    fill=BLACK,
+                )
+                y += text_height("Ay", meta_font) + 4
+            if i < len(show) - 1:
+                y += gap
 
-    if show_breakers and y < bottom - 80:
-        breakers = sr_breakers[:4]
-        breaker_h = text_height("Ay", meta_font) + 14 + len(breakers) * (text_height("Ay", meta_font) + 16)
-        remaining = bottom - y - breaker_h
-        y += max(36, remaining // 2) if remaining > 36 else 28
-        draw.text((CONTENT_LEFT, y), "SR DESTACADOS", font=meta_font, fill=GREEN)
-        y += text_height("Ay", meta_font) + 14
-        for row in breakers:
-            if y > bottom - 28:
+        if show_breakers and y < bottom - 80:
+            y += 28
+            y = _draw_section_label(draw, "MÁS SR", section_font, x=CONTENT_LEFT, y=y)
+            for row in show_breakers:
+                if y > bottom - 28:
+                    break
+                line = f"{row.get('person_name') or ''} · {row.get('count')} SR · {row.get('state_name') or ''}"
+                draw.text(
+                    (CONTENT_LEFT, y),
+                    _fit_ellipsis(line, meta_font, CONTENT_WIDTH),
+                    font=meta_font,
+                    fill=BLACK,
+                )
+                y += text_height("Ay", meta_font) + 16
+    elif show_breakers:
+        # SR-only Destacados (cover already used the national record, or none).
+        big_font = load_font(56)
+        name_font = load_font(34)
+        meta_font = load_font(24)
+        row_h = 16 + text_height("0", big_font) + 24
+        block_h = header_h + len(show_breakers) * row_h
+        y = panel_top + 40 + max(0, (bottom - panel_top - 40 - block_h) // 2)
+        y = _draw_section_label(draw, "MÁS RÉCORDS ESTATALES", section_font, x=CONTENT_LEFT, y=y)
+        for row in show_breakers:
+            if y > bottom - row_h:
                 break
-            line = f"{row.get('person_name') or ''} · {row.get('count')} SR · {row.get('state_name') or ''}"
+            y += 16
+            count = str(row.get("count") or 0)
+            draw.text((CONTENT_LEFT, y), count, font=big_font, fill=GREEN)
+            text_x = CONTENT_LEFT + max(text_width("00", big_font), text_width(count, big_font)) + 28
             draw.text(
-                (CONTENT_LEFT, y),
-                _fit_ellipsis(line, meta_font, CONTENT_WIDTH),
-                font=meta_font,
+                (text_x, y + 4),
+                _fit_ellipsis(row.get("person_name") or "", name_font, CONTENT_RIGHT - text_x),
+                font=name_font,
                 fill=BLACK,
             )
-            y += text_height("Ay", meta_font) + 16
+            draw.text(
+                (text_x, y + text_height("Ay", name_font) + 16),
+                f"SR · {row.get('state_name') or ''}",
+                font=meta_font,
+                fill=GREEN,
+            )
+            y += text_height("0", big_font) + 24
 
     _draw_upcoming_footer(draw, payload, "destacados")
     _draw_slide_index(draw, index=index, total=total)

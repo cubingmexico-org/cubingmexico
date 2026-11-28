@@ -29,11 +29,34 @@ WEEKLY_DIGEST_OPENERS = (
 
 
 def _weekly_digest_opener(payload: dict) -> str:
+    if payload.get("is_thin"):
+        return "Semana tranquila en Cubing México — sin competencias con resultados."
     week_label = payload.get("competition_week_label") or payload.get("week_key")
     parsed = parse_iso_week_key(payload.get("week_key") or "")
     seed = parsed[1] if parsed else 0
     template = WEEKLY_DIGEST_OPENERS[seed % len(WEEKLY_DIGEST_OPENERS)]
     return template.format(label=week_label)
+
+
+def _caption_highlight_lines(payload: dict, story: dict | None) -> list[str]:
+    """National highlights beyond the cover lead, plus one SR king when present."""
+    highlights = list(payload.get("record_highlights") or [])
+    extras = highlights[1:] if story and story.get("kind") == "record" else highlights
+    lines: list[str] = []
+    for h in extras[:2]:
+        lines.append(f"• {h['level']} {h['event_name']} — {h['person_name']}")
+    # Cover already led with the SR king — don't repeat them in Destacados.
+    if story and story.get("kind") == "sr":
+        return lines
+    breakers = payload.get("sr_breakers") or []
+    if breakers:
+        top = breakers[0]
+        state = (top.get("state_name") or "").strip()
+        line = f"• {int(top.get('count') or 0)} SR — {top.get('person_name') or ''}"
+        if state and state != "Sin estado":
+            line += f" ({state})"
+        lines.append(line)
+    return lines
 
 
 def build_weekly_digest_caption(payload: dict, *, include_link: bool = True) -> str:
@@ -45,7 +68,8 @@ def build_weekly_digest_caption(payload: dict, *, include_link: bool = True) -> 
 
     primary = payload.get("primary_comps") or []
     late = payload.get("late_comps") or []
-    if primary:
+    # Single primary is already in the cover story / opener context.
+    if len(primary) > 1 or (primary and late):
         parts.append("")
         parts.append("Competencias:")
         for comp in primary[:8]:
@@ -57,42 +81,42 @@ def build_weekly_digest_caption(payload: dict, *, include_link: bool = True) -> 
         for comp in late[:6]:
             parts.append(f"• {comp['name']}")
 
-    records = payload.get("record_counts") or {}
-    wr = int(records.get("wr") or 0)
-    nar = int(records.get("nar") or 0)
-    nr = int(records.get("nr") or 0)
-    sr_total = int(payload.get("sr_total") or 0)
-    podium_count = int(payload.get("podium_count") or 0)
-    debut_count = int(payload.get("debut_count") or 0)
+    if not payload.get("is_thin"):
+        records = payload.get("record_counts") or {}
+        wr = int(records.get("wr") or 0)
+        nar = int(records.get("nar") or 0)
+        nr = int(records.get("nr") or 0)
+        sr_total = int(payload.get("sr_total") or 0)
+        podium_count = int(payload.get("podium_count") or 0)
+        debut_count = int(payload.get("debut_count") or 0)
 
-    stats_bits: list[str] = []
-    if wr:
-        stats_bits.append(f"{wr} WR")
-    if nar:
-        stats_bits.append(f"{nar} NAR")
-    if nr:
-        stats_bits.append(f"{nr} NR")
-    if sr_total:
-        stats_bits.append(f"{sr_total} SR")
-    if podium_count:
-        stats_bits.append(f"{podium_count} podios")
-    if debut_count:
-        stats_bits.append(f"{debut_count} debutantes")
-    if stats_bits:
-        parts.append("")
-        parts.append("En números: " + " · ".join(stats_bits))
+        stats_bits: list[str] = []
+        if wr:
+            stats_bits.append(f"{wr} WR")
+        if nar:
+            stats_bits.append(f"{nar} NAR")
+        if nr:
+            stats_bits.append(f"{nr} NR")
+        if sr_total:
+            stats_bits.append(f"{sr_total} SR")
+        if podium_count:
+            stats_bits.append(f"{podium_count} podios")
+        if debut_count:
+            stats_bits.append(f"{debut_count} debutantes")
+        if stats_bits:
+            parts.append("")
+            parts.append("En números: " + " · ".join(stats_bits))
 
-    highlights = payload.get("record_highlights") or []
-    if highlights:
-        parts.append("")
-        parts.append("Destacados:")
-        for h in highlights[:5]:
-            parts.append(f"• {h['level']} {h['event_name']} — {h['person_name']}")
+        highlight_lines = _caption_highlight_lines(payload, story)
+        if highlight_lines:
+            parts.append("")
+            parts.append("Destacados:")
+            parts.extend(highlight_lines)
 
-    sr_states = payload.get("sr_by_state") or []
-    if len(sr_states) >= 2:
-        parts.append("")
-        parts.append("SRs por estado: " + ", ".join(f"{r['state_name']} {r['count']}" for r in sr_states[:5]))
+        sr_states = payload.get("sr_by_state") or []
+        if len(sr_states) >= 2:
+            parts.append("")
+            parts.append("SRs por estado: " + ", ".join(f"{r['state_name']} {r['count']}" for r in sr_states[:5]))
 
     upcoming = payload.get("upcoming_comps") or []
     if upcoming:

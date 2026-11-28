@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { canAccessAnnualSummary } from "@/app/(root)/summary/_lib/summary-access";
 import { getDefaultSummaryYear } from "@/app/(root)/summary/_lib/summary-year";
+import { isAnnualSummaryPubliclyUnlocked } from "@/app/(root)/summary/_lib/summary-year-complete";
 import {
   getStatisticsPageData,
   getTeamCompetitionEventOptions,
@@ -68,11 +69,13 @@ export default async function Page(props: {
   const { deprecated, event } = searchParamsCache.parse(
     await props.searchParams,
   );
-  const [data, eventOptions, showAnnualSummary] = await Promise.all([
-    getStatisticsPageData(stateId, eventScopeFromDeprecated(deprecated)),
-    getTeamCompetitionEventOptions(stateId),
-    canAccessAnnualSummary(),
-  ]);
+  const [data, eventOptions, showAnnualSummary, publiclyUnlocked] =
+    await Promise.all([
+      getStatisticsPageData(stateId, eventScopeFromDeprecated(deprecated)),
+      getTeamCompetitionEventOptions(stateId),
+      canAccessAnnualSummary(),
+      isAnnualSummaryPubliclyUnlocked(),
+    ]);
 
   if (!data) {
     return notFound();
@@ -95,7 +98,7 @@ export default async function Page(props: {
     activeYears,
   } = data;
 
-  const summaryYear = getDefaultSummaryYear();
+  const summaryYear = getDefaultSummaryYear(new Date(), publiclyUnlocked);
   const stateName = team.state ?? "";
   const recordsAsOfYear = summaryYear - 1;
   const recordsAsOfDate = `${recordsAsOfYear}-12-31`;

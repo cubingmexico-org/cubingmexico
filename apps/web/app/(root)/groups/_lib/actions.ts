@@ -14,6 +14,7 @@ import {
   updateGroupCover,
   updateGroupIcon,
   updateGroupLogo,
+  updateGroupMemberHideFromRoster as setGroupMemberHideFromRoster,
   updateGroupMemberRole as setGroupMemberRole,
 } from "@/db/group-mutations";
 import { getErrorMessage } from "@/lib/handle-error";
@@ -22,7 +23,10 @@ import {
   GROUP_ROSTER_REFRESH_PENDING,
   refreshGroupsAfterRosterChange,
 } from "@/lib/group-roster-refresh";
-import { invalidateGroupMemberTags } from "@/lib/cache-tags";
+import {
+  invalidateGroupMemberTags,
+  invalidateStateMemberTags,
+} from "@/lib/cache-tags";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { deleteUploadedFileIfUnused } from "@/lib/uploadthing-files";
 import { uploadThingFileKey } from "@/lib/uploadthing-key";
@@ -70,6 +74,11 @@ export async function groupFormAction(_prevState: unknown, formData: FormData) {
       founded: new Date(data.founded || Date.now()),
       isActive: data.isActive === "on",
       regionLabel: data.regionLabel ?? null,
+      address: data.address ?? null,
+      city: data.city ?? null,
+      stateId: data.stateId,
+      latitude: data.latitude,
+      longitude: data.longitude,
       websiteUrl: data.websiteUrl || null,
       publicityBlurb: data.publicityBlurb ?? null,
     });
@@ -92,6 +101,11 @@ export async function groupFormAction(_prevState: unknown, formData: FormData) {
         founded: data.founded ?? "",
         isActive: data.isActive ?? "",
         regionLabel: data.regionLabel ?? "",
+        address: data.address ?? "",
+        city: data.city ?? "",
+        stateId: data.stateId ?? "",
+        latitude: data.latitude == null ? "" : String(data.latitude),
+        longitude: data.longitude == null ? "" : String(data.longitude),
         websiteUrl: data.websiteUrl ?? "",
         publicityBlurb: data.publicityBlurb ?? "",
       },
@@ -144,17 +158,24 @@ export async function addGroupMemberFormAction(
       };
     }
 
+    const hideFromRoster =
+      formData.get("hideFromRoster") === "on" ||
+      formData.get("hideFromRoster") === "true";
+
     await addGroupMember({
       groupId: data.groupId,
       personId: data.personId,
       specialties,
       achievements: null,
+      hideFromRoster,
     });
 
     const { ok } = await refreshGroupsAfterRosterChange({
       groupIds: [data.groupId],
       personIds: [data.personId],
     });
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
 
     return {
       defaultValues: {
@@ -264,6 +285,17 @@ export async function updateGroupMember(
     });
 
     invalidateGroupMemberTags(data.groupId);
+    updateTag(`profile-person-${data.personId}`);
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
+    const [memberPerson] = await db
+      .select({ stateId: person.stateId })
+      .from(person)
+      .where(eq(person.wcaId, data.personId))
+      .limit(1);
+    if (memberPerson?.stateId) {
+      invalidateStateMemberTags(memberPerson.stateId);
+    }
 
     return {
       defaultValues: {
@@ -328,6 +360,58 @@ export async function updateGroupMemberRole(input: {
     return {
       data: null,
       error: getErrorMessage(err),
+    };
+  }
+}
+
+export async function updateGroupMemberHideFromRoster(input: {
+  personId: string;
+  groupId: string;
+  hideFromRoster: boolean;
+}) {
+  try {
+    await requireGroupPermission(input.groupId, "group.members");
+
+    const [member] = await db
+      .select({ personId: groupMembership.personId })
+      .from(groupMembership)
+      .where(
+        and(
+          eq(groupMembership.groupId, input.groupId),
+          eq(groupMembership.personId, input.personId),
+        ),
+      )
+      .limit(1);
+
+    if (!member) {
+      return {
+        data: null,
+        error: "El miembro no pertenece a este grupo",
+        warning: null,
+      };
+    }
+
+    await setGroupMemberHideFromRoster({
+      groupId: input.groupId,
+      personId: input.personId,
+      hideFromRoster: input.hideFromRoster,
+    });
+
+    const { ok } = await refreshGroupsAfterRosterChange({
+      groupIds: [input.groupId],
+      personIds: [input.personId],
+    });
+
+    return {
+      data: null,
+      error: null,
+      warning: ok ? null : GROUP_ROSTER_REFRESH_PENDING,
+    };
+  } catch (err) {
+    return {
+      data: null,
+      error: getErrorMessage(err),
+      warning: null,
     };
   }
 }

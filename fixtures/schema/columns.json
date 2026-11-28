@@ -139,8 +139,7 @@
     "group_id",
     "hide_from_roster",
     "person_id",
-    "role",
-    "specialties"
+    "role"
   ],
   "group_ranks_average": [
     "best",
@@ -162,6 +161,8 @@
     "result_id"
   ],
   "groups": [
+    "address",
+    "city",
     "cover_image",
     "description",
     "founded",
@@ -170,6 +171,8 @@
     "image",
     "is_active",
     "kind",
+    "latitude",
+    "longitude",
     "name",
     "publicity_blurb",
     "publicity_enabled",
@@ -177,6 +180,7 @@
     "social_links",
     "sponsorship_expires_at",
     "sponsorship_status",
+    "state_id",
     "website_url"
   ],
   "job_runs": [
@@ -213,6 +217,7 @@
     "gender",
     "hide_from_roster",
     "name",
+    "specialties",
     "state_id",
     "wca_id"
   ],
@@ -300,8 +305,7 @@
   "team_members": [
     "achievements",
     "person_id",
-    "role",
-    "specialties"
+    "role"
   ],
   "teams": [
     "cover_image",

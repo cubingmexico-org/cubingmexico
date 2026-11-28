@@ -5,7 +5,7 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Member } from "../_types";
 import Link from "next/link";
-import { TeamMember } from "@workspace/db/schema";
+import type { Person } from "@workspace/db/schema";
 import { Badge } from "@workspace/ui/components/badge";
 import { eventNames, SPECIALTY_EVENT_IDS } from "@/lib/constants";
 
@@ -147,13 +147,13 @@ export function getColumns({
         <DataTableColumnHeader
           className="text-xs"
           column={column}
-          title="Especialidades"
+          title="Categorías main"
         />
       ),
       cell: ({ row }) => {
         const specialties = row.getValue(
           "specialties",
-        ) as TeamMember["specialties"];
+        ) as Person["specialties"];
 
         return (
           <div className="flex space-x-2 w-72">
@@ -167,13 +167,13 @@ export function getColumns({
                 ))}
               </>
             ) : (
-              <span className="text-muted-foreground">Sin especialidades</span>
+              <span className="text-muted-foreground">Sin categorías main</span>
             )}
           </div>
         );
       },
       meta: {
-        label: "Especialidades",
+        label: "Categorías main",
         variant: "multiSelect",
         options: SPECIALTY_EVENT_IDS.map((eventId) => ({
           label: eventNames[eventId] ?? eventId,

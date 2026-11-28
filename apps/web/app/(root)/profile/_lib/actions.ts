@@ -2,7 +2,10 @@
 
 import { saveProfile, saveProfileSpecialties } from "@/db/mutations";
 import { getErrorMessage } from "@/lib/handle-error";
-import { invalidateStateMemberTags } from "@/lib/cache-tags";
+import {
+  invalidateGroupMemberTags,
+  invalidateStateMemberTags,
+} from "@/lib/cache-tags";
 import { getSessionUserId } from "@/lib/team-auth";
 import {
   refreshStatesAfterRosterChange,
@@ -10,7 +13,7 @@ import {
 } from "@/lib/roster-refresh";
 import { preferencesFormSchema, profileFormSchema } from "@/lib/validations";
 import { db } from "@workspace/db";
-import { person } from "@workspace/db/schema";
+import { groupMembership, person } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { unauthorized } from "next/navigation";
@@ -110,23 +113,20 @@ export async function preferencesFormAction(
       unauthorized();
     }
 
-    const existing = await db
+    const [existing] = await db
       .select({ stateId: person.stateId })
       .from(person)
       .where(eq(person.wcaId, data.personId))
       .limit(1);
 
-    const stateId = existing[0]?.stateId ?? null;
-
-    if (!stateId) {
+    if (!existing) {
       return {
         defaultValues: {
           personId: data.personId,
           specialties: data.specialties ?? "",
         },
         success: false,
-        errors:
-          "Debes seleccionar un estado en General antes de guardar especialidades.",
+        errors: "No encontramos tu perfil de la WCA.",
       };
     }
 
@@ -140,7 +140,18 @@ export async function preferencesFormAction(
     });
 
     updateTag(`profile-person-${data.personId}`);
-    invalidateStateMemberTags(stateId);
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
+    if (existing.stateId) {
+      invalidateStateMemberTags(existing.stateId);
+    }
+    const memberships = await db
+      .select({ groupId: groupMembership.groupId })
+      .from(groupMembership)
+      .where(eq(groupMembership.personId, data.personId));
+    for (const membership of memberships) {
+      invalidateGroupMemberTags(membership.groupId);
+    }
 
     return {
       defaultValues: {

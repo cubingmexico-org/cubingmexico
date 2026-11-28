@@ -34,9 +34,6 @@ POST_TYPE_MOLLERZ = "mollerz"
 POST_TYPE_NEMESIS = "nemesis"
 POST_TYPE_YEAR_RECAP = "year_recap"
 
-# Mirror apps/web/app/(root)/summary/_lib/summary-year.ts
-CURRENT_YEAR_SUMMARY_UNLOCK_DAY = 20
-
 MX_COMPS_WITH_RESULTS_SQL = """
     SELECT DISTINCT r.competition_id
     FROM results r

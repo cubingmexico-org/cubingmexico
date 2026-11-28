@@ -100,20 +100,12 @@ export async function saveProfileSpecialties({
   specialties,
 }: {
   personId: Person["wcaId"];
-  specialties: TeamMember["specialties"];
+  specialties: Person["specialties"];
 }) {
   await db
-    .insert(teamMember)
-    .values({
-      personId,
-      specialties,
-    })
-    .onConflictDoUpdate({
-      target: [teamMember.personId],
-      set: {
-        specialties,
-      },
-    });
+    .update(person)
+    .set({ specialties })
+    .where(eq(person.wcaId, personId));
 }
 
 /** Sets (or clears, with null) the team logo and returns the previous one. */
@@ -265,7 +257,7 @@ export async function addMember({
 }: {
   stateId: State["id"];
   personId: Person["wcaId"];
-  specialties: TeamMember["specialties"];
+  specialties: Person["specialties"];
   achievements: TeamMember["achievements"];
 }) {
   await db.transaction(async (tx) => {
@@ -273,6 +265,7 @@ export async function addMember({
       .update(person)
       .set({
         stateId,
+        specialties,
       })
       .where(eq(person.wcaId, personId));
 
@@ -280,13 +273,11 @@ export async function addMember({
       .insert(teamMember)
       .values({
         personId,
-        specialties,
         achievements,
       })
       .onConflictDoUpdate({
         target: [teamMember.personId],
         set: {
-          specialties,
           achievements,
         },
       });

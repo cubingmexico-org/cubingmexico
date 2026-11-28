@@ -9,7 +9,7 @@ from routes.admin.blueprint import admin_bp
 @admin_bp.route("/post-summary-unlock", methods=["POST"])
 @require_cron_auth
 def post_summary_unlock_route():
-    """Publish current-year summary unlock posts if Dec 20+ UTC and not yet posted."""
+    """Publish current-year summary unlock posts when MX year results are complete."""
     try:
         from social.poster import post_summary_unlock_if_due
 

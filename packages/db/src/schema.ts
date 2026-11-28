@@ -176,6 +176,8 @@ export const person = pgTable(
       onDelete: "cascade",
     }),
     hideFromRoster: boolean("hide_from_roster").notNull().default(false),
+    /** Event specialties shown on team/community rosters (person-level). */
+    specialties: jsonb("specialties").$type<string[]>(),
   },
   (t) => [
     index("person_name_idx").on(t.name),
@@ -477,7 +479,6 @@ export const teamMember = pgTable("team_members", {
       onDelete: "cascade",
     })
     .primaryKey(),
-  specialties: jsonb("specialties").$type<string[]>(),
   achievements: jsonb("achievements").$type<string[]>(),
   role: varchar("role", { length: 20 }).$type<"admin" | "editor">(),
 });
@@ -661,6 +662,14 @@ export const group = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     /** Community region label, e.g. metro area spanning multiple states. */
     regionLabel: varchar("region_label", { length: 120 }),
+    /** Physical store / venue address (sponsors). */
+    address: varchar("address", { length: 200 }),
+    city: varchar("city", { length: 80 }),
+    stateId: varchar("state_id", { length: 3 }).references(() => state.id, {
+      onDelete: "set null",
+    }),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     websiteUrl: varchar("website_url", { length: 200 }),
     sponsorshipStatus: varchar("sponsorship_status", {
       length: 16,
@@ -675,6 +684,7 @@ export const group = pgTable(
   (t) => [
     index("groups_kind_idx").on(t.kind),
     index("groups_sponsorship_status_idx").on(t.sponsorshipStatus),
+    index("groups_state_idx").on(t.stateId),
   ],
 );
 
@@ -689,7 +699,6 @@ export const groupMembership = pgTable(
     personId: varchar("person_id", { length: 10 })
       .notNull()
       .references(() => person.wcaId, { onDelete: "cascade" }),
-    specialties: jsonb("specialties").$type<string[]>(),
     achievements: jsonb("achievements").$type<string[]>(),
     role: varchar("role", { length: 20 }).$type<"admin" | "editor">(),
     hideFromRoster: boolean("hide_from_roster").notNull().default(false),

@@ -8,5 +8,5 @@ export interface GroupMember {
   stateId: string | null;
   role: GroupMembership["role"];
   hideFromRoster: boolean;
-  specialties: GroupMembership["specialties"];
+  specialties: Person["specialties"];
 }

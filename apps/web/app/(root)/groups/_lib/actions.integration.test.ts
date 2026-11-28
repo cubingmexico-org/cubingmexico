@@ -181,14 +181,9 @@ describe("updateGroupMember", () => {
     expect(result.success).toBe(true);
 
     const [row] = await db
-      .select({ specialties: groupMembership.specialties })
-      .from(groupMembership)
-      .where(
-        and(
-          eq(groupMembership.groupId, "vallarta"),
-          eq(groupMembership.personId, MEMBER),
-        ),
-      );
+      .select({ specialties: person.specialties })
+      .from(person)
+      .where(eq(person.wcaId, MEMBER));
     expect(row?.specialties).toEqual(["333", "444"]);
   });
 });

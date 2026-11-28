@@ -1,0 +1,181 @@
+[
+  {
+    "type": "RESULTADOS",
+    "variant": "default",
+    "path": "01-resultados/resultados.png",
+    "notes": "Competition results available"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "NR single",
+    "path": "02-records/nr-single.png",
+    "notes": "NR · single"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "NR average",
+    "path": "02-records/nr-average.png",
+    "notes": "NR · average"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "NAR single",
+    "path": "02-records/nar-single.png",
+    "notes": "NAR · single"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "NAR average",
+    "path": "02-records/nar-average.png",
+    "notes": "NAR · average"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "WR single",
+    "path": "02-records/wr-single.png",
+    "notes": "WR · single"
+  },
+  {
+    "type": "RÉCORDS",
+    "variant": "WR average",
+    "path": "02-records/wr-average.png",
+    "notes": "WR · average"
+  },
+  {
+    "type": "PRÓXIMAS",
+    "variant": "single-day",
+    "path": "03-proximas/single-day.png",
+    "notes": "One-day competition"
+  },
+  {
+    "type": "PRÓXIMAS",
+    "variant": "multi-day",
+    "path": "03-proximas/multi-day.png",
+    "notes": "Multi-day competition"
+  },
+  {
+    "type": "RESUMEN",
+    "variant": "year-unlock",
+    "path": "04-resumen/resumen-2025.png",
+    "notes": "Annual summaries unlocked"
+  },
+  {
+    "type": "SEMANA",
+    "variant": "full-record",
+    "path": "05-semana/full-record/",
+    "notes": "Cover leads with NR; multi-comp carousel",
+    "story_kind": "record",
+    "slides": ["cover", "competencias", "numeros", "debutantes", "destacados"]
+  },
+  {
+    "type": "SEMANA",
+    "variant": "single-sr",
+    "path": "05-semana/single-sr/",
+    "notes": "1 competition; cover leads with SR king",
+    "story_kind": "sr",
+    "slides": ["cover", "numeros", "debutantes"]
+  },
+  {
+    "type": "SEMANA",
+    "variant": "single-debut",
+    "path": "05-semana/single-debut/",
+    "notes": "1 competition; cover leads with debuts",
+    "story_kind": "debut",
+    "slides": ["cover", "numeros", "debutantes"]
+  },
+  {
+    "type": "SEMANA",
+    "variant": "single-comp",
+    "path": "05-semana/single-comp/",
+    "notes": "1 competition; cover is the competition itself",
+    "story_kind": "comp",
+    "slides": ["cover"]
+  },
+  {
+    "type": "SEMANA",
+    "variant": "thin",
+    "path": "05-semana/thin/",
+    "notes": "0 results comps; cover-only quiet week + upcoming",
+    "story_kind": null,
+    "slides": ["cover"]
+  },
+  {
+    "type": "RACHAS",
+    "variant": "monthly",
+    "path": "06-rachas/rachas.png",
+    "notes": "Monthly PR streak leaderboard"
+  },
+  {
+    "type": "AÑO",
+    "variant": "year-recap",
+    "path": "07-ano/",
+    "notes": "Year carousel with YoY + championship + mixed Destacados",
+    "slides": ["cover", "numeros", "destacados", "estados", "feliz"]
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-bronce",
+    "path": "08-mollerz/new-bronce.png",
+    "notes": "New member · Bronce"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-plata",
+    "path": "08-mollerz/new-plata.png",
+    "notes": "New member · Plata"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-oro",
+    "path": "08-mollerz/new-oro.png",
+    "notes": "New member · Oro"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-platino",
+    "path": "08-mollerz/new-platino.png",
+    "notes": "New member · Platino"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-opalo",
+    "path": "08-mollerz/new-opalo.png",
+    "notes": "New member · Ópalo"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "new-diamante",
+    "path": "08-mollerz/new-diamante.png",
+    "notes": "New member · Diamante"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "tier-up-plata",
+    "path": "08-mollerz/tier-up-plata.png",
+    "notes": "Tier upgrade · Plata"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "tier-up-oro",
+    "path": "08-mollerz/tier-up-oro.png",
+    "notes": "Tier upgrade · Oro"
+  },
+  {
+    "type": "MOLLERZ",
+    "variant": "tier-up-diamante",
+    "path": "08-mollerz/tier-up-diamante.png",
+    "notes": "Tier upgrade · Diamante"
+  },
+  {
+    "type": "NÉMESIS",
+    "variant": "full",
+    "path": "09-nemesis/full.png",
+    "notes": "Nemesis-free · many events + followers"
+  },
+  {
+    "type": "NÉMESIS",
+    "variant": "minimal",
+    "path": "09-nemesis/minimal.png",
+    "notes": "Nemesis-free · minimum events, no state"
+  }
+]

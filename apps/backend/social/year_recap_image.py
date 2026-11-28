@@ -64,12 +64,24 @@ def plan_year_recap_slides(payload: dict) -> list[dict]:
     if payload.get("is_empty"):
         return []
     ids = ["cover", "numeros"]
-    if payload.get("record_highlights") or payload.get("sr_breakers"):
+    if payload.get("record_highlights") or payload.get("sr_breakers") or payload.get("mexican_championship"):
         ids.append("destacados")
     if payload.get("top_states"):
         ids.append("estados")
     ids.append("feliz")
     return [{"id": slide_id, "title": SLIDE_TITLES[slide_id]} for slide_id in ids]
+
+
+def _yoy_comp_delta_label(payload: dict) -> str | None:
+    prev_comps = int(payload.get("prev_comp_count") or 0)
+    if prev_comps <= 0:
+        return None
+    prev_year = int(payload.get("prev_year") or int(payload["year"]) - 1)
+    delta = int(payload.get("comp_count") or 0) - prev_comps
+    if delta == 0:
+        return f"igual que {prev_year}"
+    sign = "+" if delta > 0 else ""
+    return f"{sign}{delta} vs {prev_year}"
 
 
 def generate_year_recap_slides(*, payload: dict) -> list[dict]:
@@ -114,14 +126,18 @@ def _slide_cover(payload: dict, *, index: int, total: int) -> bytes:
         (_fmt(int(payload.get("comp_count") or 0)), "Competencias"),
         (_fmt(int(payload.get("competitor_count") or 0)), "Competidores"),
     ]
-    records = _national_records(payload)
-    if records:
-        tiles.append((_fmt(records), "Récords"))
-    elif payload.get("sr_total"):
+    if int(payload.get("sr_total") or 0):
         tiles.append((_fmt(int(payload["sr_total"])), "SR"))
+    else:
+        records = _national_records(payload)
+        if records:
+            tiles.append((_fmt(records), "Récords"))
 
     state_count = int(payload.get("state_count") or 0)
     sub = f"Competencias en {state_count} estado{'s' if state_count != 1 else ''}"
+    yoy = _yoy_comp_delta_label(payload)
+    if yoy:
+        sub = f"{sub} · {yoy}"
 
     header_h = text_height("Ay", section_font) + 28
     line_h = text_height("Ay", headline_font) + 12
@@ -135,7 +151,12 @@ def _slide_cover(payload: dict, *, index: int, total: int) -> bytes:
         draw.text((CONTENT_LEFT, y), line, font=headline_font, fill=BLACK)
         y += line_h
     y += 12
-    draw.text((CONTENT_LEFT, y), sub, font=sub_font, fill=GREEN)
+    draw.text(
+        (CONTENT_LEFT, y),
+        _fit_ellipsis(sub, sub_font, CONTENT_WIDTH),
+        font=sub_font,
+        fill=GREEN,
+    )
     y += text_height("Ay", sub_font) + 60
     _draw_stat_tiles(draw, tiles, x0=CONTENT_LEFT, x1=CONTENT_RIGHT, y=y, tile_h=tile_h, num_size=60)
 
@@ -177,6 +198,82 @@ def _slide_numeros(payload: dict, *, index: int, total: int) -> bytes:
     return _png_bytes(canvas)
 
 
+def _draw_record_highlight_rows(
+    draw: ImageDraw.ImageDraw,
+    highlights: list[dict],
+    *,
+    y: int,
+    bottom: int,
+    name_font,
+    meta_font,
+    badge_font,
+    gap: int,
+) -> int:
+    entry_h = text_height("Ay", name_font) + 10 + 2 * (text_height("Ay", meta_font) + 4)
+    for h in highlights:
+        if y > bottom - entry_h:
+            break
+        badge_right = _draw_level_badge(draw, str(h.get("level") or ""), badge_font, x=CONTENT_LEFT, cy=y + 18)
+        text_x = badge_right + 14
+        draw.text(
+            (text_x, y),
+            _fit_ellipsis(h.get("person_name") or "", name_font, CONTENT_RIGHT - text_x),
+            font=name_font,
+            fill=BLACK,
+        )
+        y += text_height("Ay", name_font) + 10
+        kind = KIND_ES.get(h.get("kind") or "", h.get("kind") or "")
+        draw.text(
+            (CONTENT_LEFT, y),
+            _fit_ellipsis(f"{h.get('event_name') or ''} · {kind}", meta_font, CONTENT_WIDTH),
+            font=meta_font,
+            fill=GREEN,
+        )
+        y += text_height("Ay", meta_font) + 4
+        draw.text(
+            (CONTENT_LEFT, y),
+            _fit_ellipsis(h.get("competition_name") or "", meta_font, CONTENT_WIDTH),
+            font=meta_font,
+            fill=BLACK,
+        )
+        y += text_height("Ay", meta_font) + gap
+    return y
+
+
+def _draw_sr_breaker_rows(
+    draw: ImageDraw.ImageDraw,
+    breakers: list[dict],
+    *,
+    y: int,
+    bottom: int,
+    name_font,
+    meta_font,
+    big_font,
+) -> int:
+    for b in breakers:
+        row_h = 24 + text_height("0", big_font) + 24
+        if y > bottom - row_h:
+            break
+        y += 16
+        count = str(b.get("count") or 0)
+        draw.text((CONTENT_LEFT, y), count, font=big_font, fill=GREEN)
+        text_x = CONTENT_LEFT + max(text_width("00", big_font), text_width(count, big_font)) + 28
+        draw.text(
+            (text_x, y + 4),
+            _fit_ellipsis(b.get("person_name") or "", name_font, CONTENT_RIGHT - text_x),
+            font=name_font,
+            fill=BLACK,
+        )
+        draw.text(
+            (text_x, y + text_height("Ay", name_font) + 16),
+            f"SR · {b.get('state_name') or ''}",
+            font=meta_font,
+            fill=GREEN,
+        )
+        y += text_height("0", big_font) + 24
+    return y
+
+
 def _slide_destacados(payload: dict, *, index: int, total: int) -> bytes:
     canvas, draw = _new_canvas()
     panel_top = _draw_compact_header(canvas, draw, "DESTACADOS", title=f"AÑO {payload['year']}")
@@ -186,75 +283,80 @@ def _slide_destacados(payload: dict, *, index: int, total: int) -> bytes:
     name_font = load_font(34)
     meta_font = load_font(24)
     badge_font = load_font(24)
+    champ_font = load_font(32)
+    big_font = load_font(56)
     bottom = _panel_bottom_y()
+    area_top = panel_top + 40
+    y = area_top
 
-    highlights = payload.get("record_highlights") or []
+    championship = payload.get("mexican_championship")
+    if championship and championship.get("name"):
+        y = _draw_section_label(draw, "CAMPEONATO NACIONAL", section_font, x=CONTENT_LEFT, y=y)
+        for line in _wrap_text(str(championship["name"]), champ_font, CONTENT_WIDTH, max_lines=2):
+            draw.text((CONTENT_LEFT, y), line, font=champ_font, fill=BLACK)
+            y += text_height("Ay", champ_font) + 6
+        y += 20
+
+    highlights = (payload.get("record_highlights") or [])[:3]
+    breakers = payload.get("sr_breakers") or []
+
     if highlights:
         records = _national_records(payload)
         label = f"{records} RÉCORD{'S' if records != 1 else ''} DEL AÑO"
-        entry_h = text_height("Ay", name_font) + 10 + 2 * (text_height("Ay", meta_font) + 4)
-        show = highlights[:5]
-        header_h = text_height("Ay", section_font) + 28
-        area_top = panel_top + 40
-        free = bottom - area_top - header_h - len(show) * entry_h
-        gap = max(20, min(64, free // max(1, len(show))))
-        block_h = header_h + len(show) * entry_h + (len(show) - 1) * gap
-        y = area_top + max(0, (bottom - area_top - block_h) // 2)
         y = _draw_section_label(draw, label, section_font, x=CONTENT_LEFT, y=y)
-        for h in show:
-            if y > bottom - entry_h:
-                break
-            badge_right = _draw_level_badge(draw, str(h.get("level") or ""), badge_font, x=CONTENT_LEFT, cy=y + 18)
-            text_x = badge_right + 14
-            draw.text(
-                (text_x, y),
-                _fit_ellipsis(h.get("person_name") or "", name_font, CONTENT_RIGHT - text_x),
-                font=name_font,
-                fill=BLACK,
+        show_breakers = breakers[:2]
+        entry_h = text_height("Ay", name_font) + 10 + 2 * (text_height("Ay", meta_font) + 4)
+        sr_block = 0
+        if show_breakers:
+            sr_block = (
+                text_height("Ay", section_font) + 28 + len(show_breakers) * (16 + text_height("0", big_font) + 24)
             )
-            y += text_height("Ay", name_font) + 10
-            kind = KIND_ES.get(h.get("kind") or "", h.get("kind") or "")
-            draw.text(
-                (CONTENT_LEFT, y),
-                _fit_ellipsis(f"{h.get('event_name') or ''} · {kind}", meta_font, CONTENT_WIDTH),
-                font=meta_font,
-                fill=GREEN,
+        free = bottom - y - len(highlights) * entry_h - sr_block
+        gap = max(12, min(36, free // max(1, len(highlights))))
+        y = _draw_record_highlight_rows(
+            draw,
+            highlights,
+            y=y,
+            bottom=bottom - (sr_block if show_breakers else 0),
+            name_font=name_font,
+            meta_font=meta_font,
+            badge_font=badge_font,
+            gap=gap,
+        )
+        if show_breakers and y < bottom - 80:
+            y += 8
+            y = _draw_section_label(draw, "MÁS SR", section_font, x=CONTENT_LEFT, y=y)
+            y = _draw_sr_breaker_rows(
+                draw,
+                show_breakers,
+                y=y,
+                bottom=bottom,
+                name_font=name_font,
+                meta_font=meta_font,
+                big_font=big_font,
             )
-            y += text_height("Ay", meta_font) + 4
-            draw.text(
-                (CONTENT_LEFT, y),
-                _fit_ellipsis(h.get("competition_name") or "", meta_font, CONTENT_WIDTH),
-                font=meta_font,
-                fill=BLACK,
-            )
-            y += text_height("Ay", meta_font) + gap
     else:
-        breakers = (payload.get("sr_breakers") or [])[:3]
-        big_font = load_font(72)
-        row_h = 24 + text_height("0", big_font) + 40
-        header_h = text_height("Ay", section_font) + 28
-        area_top = panel_top + 40
-        block_h = header_h + len(breakers) * row_h
-        y = area_top + max(0, (bottom - area_top - block_h) // 2)
-        y = _draw_section_label(draw, "MÁS RÉCORDS ESTATALES", section_font, x=CONTENT_LEFT, y=y)
-        for b in breakers:
-            y += 24
-            count = str(b.get("count") or 0)
-            draw.text((CONTENT_LEFT, y), count, font=big_font, fill=GREEN)
-            text_x = CONTENT_LEFT + max(text_width("00", big_font), text_width(count, big_font)) + 28
-            draw.text(
-                (text_x, y + 4),
-                _fit_ellipsis(b.get("person_name") or "", name_font, CONTENT_RIGHT - text_x),
-                font=name_font,
-                fill=BLACK,
+        show_breakers = breakers[:3]
+        if show_breakers:
+            if y == area_top:
+                # Center SR-only layout when there is no championship header.
+                row_h = 16 + text_height("0", big_font) + 24
+                header_h = text_height("Ay", section_font) + 28
+                block_h = header_h + len(show_breakers) * row_h
+                y = area_top + max(0, (bottom - area_top - block_h) // 2)
+            y = _draw_section_label(draw, "MÁS RÉCORDS ESTATALES", section_font, x=CONTENT_LEFT, y=y)
+            y = _draw_sr_breaker_rows(
+                draw,
+                show_breakers,
+                y=y,
+                bottom=bottom,
+                name_font=name_font,
+                meta_font=meta_font,
+                big_font=big_font,
             )
-            draw.text(
-                (text_x, y + text_height("Ay", name_font) + 16),
-                f"SR · {b.get('state_name') or ''}",
-                font=meta_font,
-                fill=GREEN,
-            )
-            y += text_height("0", big_font) + 40
+        elif championship and championship.get("name"):
+            # Championship-only slide already rendered above.
+            pass
 
     _draw_slide_index(draw, index=index, total=total)
     return _png_bytes(canvas)

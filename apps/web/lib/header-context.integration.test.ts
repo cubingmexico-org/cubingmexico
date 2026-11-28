@@ -19,13 +19,23 @@ describe("getHeaderContextAction", () => {
     signIn(EDITOR);
     expect(await getHeaderContextAction()).toEqual({
       team: { id: "JAL", name: "Team Jalisco" },
+      communities: [],
+      sponsors: [],
       isSuperadmin: false,
+      summaryYear: new Date().getUTCFullYear() - 1,
+      showAnnualSummary: false,
+      showGoals: false,
     });
 
     signIn(SUPERADMIN);
     expect(await getHeaderContextAction()).toEqual({
       team: null,
+      communities: [],
+      sponsors: [],
       isSuperadmin: true,
+      summaryYear: new Date().getUTCFullYear() - 1,
+      showAnnualSummary: true,
+      showGoals: true,
     });
   });
 });

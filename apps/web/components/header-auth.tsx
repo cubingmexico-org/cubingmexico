@@ -10,7 +10,15 @@ import { authClient } from "@/lib/auth-client";
 import { UserAuthForm } from "./user-auth-form";
 import { UserDropdown } from "./user-dropdown";
 
-const EMPTY_CONTEXT: HeaderContext = { team: null, isSuperadmin: false };
+const EMPTY_CONTEXT: HeaderContext = {
+  team: null,
+  communities: [],
+  sponsors: [],
+  isSuperadmin: false,
+  summaryYear: new Date().getUTCFullYear() - 1,
+  showAnnualSummary: false,
+  showGoals: false,
+};
 
 export function HeaderAuth() {
   const { data: session, isPending } = authClient.useSession();
@@ -49,7 +57,12 @@ export function HeaderAuth() {
     <UserDropdown
       user={session.user}
       team={context.team}
+      communities={context.communities}
+      sponsors={context.sponsors}
       isSuperadmin={context.isSuperadmin}
+      summaryYear={context.summaryYear}
+      showAnnualSummary={context.showAnnualSummary}
+      showGoals={context.showGoals}
     />
   );
 }

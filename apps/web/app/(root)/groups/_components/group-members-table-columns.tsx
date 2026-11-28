@@ -24,10 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import type { GroupMembership } from "@workspace/db/schema";
+import { Switch } from "@workspace/ui/components/switch";
+import type { Person } from "@workspace/db/schema";
 import { StateLabel } from "@/components/state-flag";
 import type { GroupMember } from "../_types";
-import { updateGroupMemberRole } from "../_lib/actions";
+import {
+  updateGroupMemberHideFromRoster,
+  updateGroupMemberRole,
+} from "../_lib/actions";
 
 interface GetColumnsProps {
   genderCounts: Record<string, number>;
@@ -95,6 +99,47 @@ function RoleCell({
   );
 }
 
+function HideFromRosterCell({
+  member,
+  groupId,
+}: {
+  member: GroupMember;
+  groupId: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = React.useTransition();
+
+  return (
+    <Switch
+      checked={member.hideFromRoster}
+      disabled={pending}
+      onCheckedChange={(checked) => {
+        startTransition(async () => {
+          const { error, warning } = await updateGroupMemberHideFromRoster({
+            personId: member.wcaId,
+            groupId,
+            hideFromRoster: checked,
+          });
+
+          if (error) {
+            toast.error(error);
+            return;
+          }
+
+          toast.success(
+            checked
+              ? "Oculto de rankings y registros"
+              : "Visible en rankings y registros",
+          );
+          if (warning) toast.warning(warning);
+          router.refresh();
+        });
+      }}
+      aria-label={`Ocultar a ${member.name ?? member.wcaId} de rankings y registros`}
+    />
+  );
+}
+
 export function getGroupMemberColumns({
   genderCounts,
   setRowAction,
@@ -159,7 +204,7 @@ export function getGroupMemberColumns({
           </Link>
           {row.original.hideFromRoster ? (
             <Badge variant="outline" className="text-muted-foreground">
-              Oculto del directorio
+              Oculto de rankings
             </Badge>
           ) : null}
         </div>
@@ -186,6 +231,18 @@ export function getGroupMemberColumns({
         />
       ),
       enableHiding: false,
+    },
+    {
+      id: "hideFromRoster",
+      accessorKey: "hideFromRoster",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Ocultar" />
+      ),
+      cell: ({ row }) => (
+        <HideFromRosterCell member={row.original} groupId={groupId} />
+      ),
+      enableHiding: false,
+      enableSorting: false,
     },
     {
       id: "state",
@@ -236,13 +293,13 @@ export function getGroupMemberColumns({
         <DataTableColumnHeader
           className="text-xs"
           column={column}
-          title="Especialidades"
+          title="Categorías main"
         />
       ),
       cell: ({ row }) => {
         const specialties = row.getValue(
           "specialties",
-        ) as GroupMembership["specialties"];
+        ) as Person["specialties"];
 
         return (
           <div className="flex w-72 space-x-2">
@@ -254,7 +311,7 @@ export function getGroupMemberColumns({
                 />
               ))
             ) : (
-              <span className="text-muted-foreground">Sin especialidades</span>
+              <span className="text-muted-foreground">Sin categorías main</span>
             )}
           </div>
         );

@@ -13,7 +13,10 @@ import {
   updateTeamLogo,
 } from "@/db/mutations";
 import { getErrorMessage } from "@/lib/handle-error";
-import { invalidateStateMemberTags } from "@/lib/cache-tags";
+import {
+  invalidateGroupMemberTags,
+  invalidateStateMemberTags,
+} from "@/lib/cache-tags";
 import { requireTeamPermission } from "@/lib/team-auth";
 import {
   refreshStatesAfterRosterChange,
@@ -22,7 +25,7 @@ import {
 import { requireSuperadmin } from "@/lib/superadmin";
 import { deleteUploadedFileIfUnused } from "@/lib/uploadthing-files";
 import { uploadThingFileKey } from "@/lib/uploadthing-key";
-import { person, teamMember } from "@workspace/db/schema";
+import { groupMembership, person, teamMember } from "@workspace/db/schema";
 import { redirect } from "next/navigation";
 
 import { addMemberFormSchema, teamFormSchema } from "@/lib/validations";
@@ -151,6 +154,8 @@ export async function addMemberFormAction(
       stateIds: [data.stateId],
       personIds: [data.personId],
     });
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
 
     return {
       defaultValues: {
@@ -282,21 +287,34 @@ export async function updateMember(_prevState: unknown, formData: FormData) {
     }
 
     await db
+      .update(person)
+      .set({ specialties })
+      .where(eq(person.wcaId, data.personId));
+
+    await db
       .insert(teamMember)
       .values({
         personId: data.personId,
-        specialties: specialties,
         achievements: null,
       })
       .onConflictDoUpdate({
         target: [teamMember.personId],
         set: {
-          specialties: specialties,
           achievements: null,
         },
       });
 
     updateTag(`members-list-${data.stateId}`);
+    updateTag(`profile-person-${data.personId}`);
+    updateTag(`person-page-${data.personId}`);
+    updateTag(`person-data-${data.personId}`);
+    const memberships = await db
+      .select({ groupId: groupMembership.groupId })
+      .from(groupMembership)
+      .where(eq(groupMembership.personId, data.personId));
+    for (const membership of memberships) {
+      invalidateGroupMemberTags(membership.groupId);
+    }
 
     return {
       defaultValues: {

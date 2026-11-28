@@ -17,15 +17,6 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { ORGANIZER_APP_URL } from "@/lib/constants";
 import {
-  canShowAnnualSummaryLinks,
-  canShowGoalsLinks,
-  getDefaultSummaryYear,
-} from "@/app/(root)/summary/_lib/summary-year";
-import {
-  COMMUNITIES_PUBLICLY_RELEASED,
-  SPONSORS_PUBLICLY_RELEASED,
-} from "@/lib/groups";
-import {
   Avatar,
   AvatarImage,
   AvatarFallback,
@@ -45,20 +36,27 @@ type SessionUser = NonNullable<
 export function UserDropdown({
   user,
   team,
+  communities = [],
+  sponsors = [],
   isSuperadmin = false,
+  summaryYear,
+  showAnnualSummary = false,
+  showGoals = false,
 }: {
   user: SessionUser;
   team: {
     id: string;
     name: string;
   } | null;
+  communities?: Array<{ id: string; name: string }>;
+  sponsors?: Array<{ id: string; name: string }>;
   isSuperadmin?: boolean;
+  summaryYear: number;
+  showAnnualSummary?: boolean;
+  showGoals?: boolean;
 }) {
   const isMobile = useIsMobile();
   const router = useRouter();
-  const summaryYear = getDefaultSummaryYear();
-  const showAnnualSummary = canShowAnnualSummaryLinks(isSuperadmin);
-  const showGoals = canShowGoalsLinks(isSuperadmin);
 
   return (
     <DropdownMenu>
@@ -131,34 +129,40 @@ export function UserDropdown({
             </Link>
           </DropdownMenuItem>
         ) : null}
+        {showAnnualSummary
+          ? communities.map((community) => (
+              <DropdownMenuItem key={community.id}>
+                <CalendarRange />
+                <Link
+                  href={`/summary/community/${summaryYear}/${community.id}`}
+                  prefetch={false}
+                  className="w-full"
+                >
+                  Resumen de {community.name}
+                </Link>
+              </DropdownMenuItem>
+            ))
+          : null}
+        {showAnnualSummary
+          ? sponsors.map((sponsor) => (
+              <DropdownMenuItem key={sponsor.id}>
+                <CalendarRange />
+                <Link
+                  href={`/summary/sponsor/${summaryYear}/${sponsor.id}`}
+                  prefetch={false}
+                  className="w-full"
+                >
+                  Resumen de {sponsor.name}
+                </Link>
+              </DropdownMenuItem>
+            ))
+          : null}
         <DropdownMenuItem>
           <Award />
           <a href={ORGANIZER_APP_URL} className="w-full">
             Organización
           </a>
         </DropdownMenuItem>
-        {isSuperadmin &&
-        (!COMMUNITIES_PUBLICLY_RELEASED || !SPONSORS_PUBLICLY_RELEASED) ? (
-          <>
-            <DropdownMenuSeparator />
-            {!COMMUNITIES_PUBLICLY_RELEASED ? (
-              <DropdownMenuItem>
-                <Users />
-                <Link href="/communities" className="w-full" prefetch={false}>
-                  Comunidades locales
-                </Link>
-              </DropdownMenuItem>
-            ) : null}
-            {!SPONSORS_PUBLICLY_RELEASED ? (
-              <DropdownMenuItem>
-                <Award />
-                <Link href="/sponsors" className="w-full" prefetch={false}>
-                  Patrocinadores
-                </Link>
-              </DropdownMenuItem>
-            ) : null}
-          </>
-        ) : null}
         {isSuperadmin ? (
           <>
             <DropdownMenuSeparator />

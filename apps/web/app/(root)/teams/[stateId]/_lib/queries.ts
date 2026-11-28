@@ -371,7 +371,7 @@ export async function getMembers(
     input.name ? accentInsensitiveContains(person.name, input.name) : undefined,
     input.gender.length > 0 ? inArray(person.gender, input.gender) : undefined,
     input.specialties.length > 0
-      ? sql`${teamMember.specialties} ?| array[${sql.join(
+      ? sql`${person.specialties} ?| array[${sql.join(
           input.specialties.map((specialty) => sql`${specialty}`),
           sql`, `,
         )}]::text[]`
@@ -443,7 +443,7 @@ export async function getMembers(
               FROM results
               WHERE person_id = ${person.wcaId}
             )`.as("historical_state_records"),
-        specialties: teamMember.specialties,
+        specialties: person.specialties,
       })
       .from(person)
       .leftJoin(teamMember, eq(person.wcaId, teamMember.personId))
@@ -457,7 +457,7 @@ export async function getMembers(
         person.gender,
         teamMember.role,
         person.hideFromRoster,
-        teamMember.specialties,
+        person.specialties,
       )
       .orderBy(...orderBy);
 

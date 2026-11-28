@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { goal } from "@workspace/db/schema";
-import { insertEvent, insertPerson } from "@/test/factories";
+import {
+  insertCompetition,
+  insertEvent,
+  insertPerson,
+  insertResult,
+} from "@/test/factories";
 import { signIn } from "@/test/session";
 import { MAX_GOALS_PER_YEAR } from "@/lib/goals/types";
 import {
@@ -36,6 +41,14 @@ async function createOwnGoal(target: object = SUB_10, year = 2027) {
   return rows[rows.length - 1]!;
 }
 
+/** Keeps 2026 summaries locked by adding a Mexican competition without results. */
+async function lock2026Summaries() {
+  await insertCompetition({
+    id: "PendingMexico2026",
+    startDate: new Date("2026-12-28T00:00:00Z"),
+  });
+}
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   setNow("2026-12-21T12:00:00Z");
@@ -45,6 +58,19 @@ beforeEach(async () => {
   await insertPerson({ wcaId: ANA });
   await insertPerson({ wcaId: BETO });
   await insertPerson({ wcaId: ADMIN });
+  // Complete Mexican 2026 results so Dec-21 tests see summaries unlocked.
+  await insertCompetition({
+    id: "MexicoOpen2026",
+    startDate: new Date("2026-06-01T00:00:00Z"),
+  });
+  await insertResult({
+    id: "unlock-2026",
+    competitionId: "MexicoOpen2026",
+    eventId: "333",
+    personId: ANA,
+    best: 1000,
+    average: 1200,
+  });
 });
 
 afterEach(() => {
@@ -78,6 +104,7 @@ describe("createGoalAction", () => {
     expect(await createGoalAction(2026, SUB_10)).toMatchObject({ ok: false });
     expect(await createGoalAction(2028, SUB_10)).toMatchObject({ ok: false });
 
+    await lock2026Summaries();
     setNow("2026-12-19T12:00:00Z");
     expect(await createGoalAction(2027, SUB_10)).toMatchObject({ ok: false });
 
@@ -91,6 +118,7 @@ describe("createGoalAction", () => {
 
   it("lets superadmins set next year's goals before the unlock", async () => {
     vi.stubEnv("SUPERADMIN_WCA_IDS", ADMIN);
+    await lock2026Summaries();
     setNow("2026-11-10T12:00:00Z");
 
     signIn(ADMIN);

@@ -73,6 +73,7 @@ export async function getPersonData(
     gender: string | null;
     delegateStatus: DelegateStatus;
     state: string | null;
+    specialties: string[] | null;
   };
   team: {
     id: string;
@@ -95,6 +96,7 @@ export async function getPersonData(
       name: person.name,
       gender: person.gender,
       wcaId: person.wcaId,
+      specialties: person.specialties,
       state: state.name,
       stateId: person.stateId,
       teamName: team.name,
@@ -250,6 +252,7 @@ export async function getPersonData(
       gender: personDataRow.gender,
       delegateStatus: delegateRow?.level ?? null,
       state: personDataRow.state ?? null,
+      specialties: personDataRow.specialties ?? null,
     },
     team:
       personDataRow.stateId && personDataRow.teamName

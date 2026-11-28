@@ -18,7 +18,7 @@ export function EventsCheckboxes({
 
   return (
     <div className="space-y-4">
-      <h4 className="text-sm font-semibold">Especialidades</h4>
+      <h4 className="text-sm font-semibold">Categorías main</h4>
       <div className="grid grid-cols-2 gap-2">
         <input
           type="text"

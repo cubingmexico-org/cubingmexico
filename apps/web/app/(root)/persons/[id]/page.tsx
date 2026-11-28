@@ -222,6 +222,19 @@ async function PersonPageContent({
           </TableRow>
         </TableBody>
       </Table>
+      {person.specialties && person.specialties.length > 0 ? (
+        <div className="flex flex-col items-center gap-2 my-4">
+          <p className="text-sm font-semibold">Categorías main</p>
+          <div className="flex flex-wrap justify-center gap-2 text-2xl">
+            {person.specialties.map((specialty) => (
+              <span
+                className={`cubing-icon event-${specialty}`}
+                key={specialty}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
       <h2 className="text-center text-lg font-semibold my-4">
         Récords personales actuales
       </h2>

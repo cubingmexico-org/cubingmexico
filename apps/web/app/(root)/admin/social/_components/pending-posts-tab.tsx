@@ -249,7 +249,7 @@ export function PendingPostsTab({
       <PendingPostsCard
         {...cardProps}
         title="Pendientes · RESUMEN"
-        description="Anuncio de desbloqueo de resúmenes anuales personales y de team (desde el 20 de diciembre UTC)."
+        description="Anuncio de desbloqueo de resúmenes anuales personales y de team (cuando ya están los resultados de la última competencia mexicana del año)."
         emptyMessage="No hay RESUMEN pendiente (aún no desbloqueado o ya publicado)."
         subjectHeader="Año"
         rows={pendingSummaryUnlock}

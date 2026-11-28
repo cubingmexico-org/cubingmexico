@@ -46,7 +46,6 @@ from social.poster.resultados import (
     post_new_mexican_results,
 )
 from social.poster.shared import (
-    CURRENT_YEAR_SUMMARY_UNLOCK_DAY,
     MX_COMPS_WITH_RESULTS_SQL,
     POST_TYPE_MOLLERZ,
     POST_TYPE_NEMESIS,
@@ -79,6 +78,7 @@ from social.poster.streaks_monthly import (
     post_streaks_monthly_if_due,
 )
 from social.poster.summary_unlock import (
+    are_mexican_year_results_complete,
     build_summary_unlock_caption,
     generate_summary_unlock_png_for_year,
     get_summary_unlock_captions,
@@ -121,7 +121,6 @@ from social.poster.year_recap import (
 )
 
 __all__ = [
-    "CURRENT_YEAR_SUMMARY_UNLOCK_DAY",
     "MX_COMPS_WITH_RESULTS_SQL",
     "POST_TYPE_MOLLERZ",
     "POST_TYPE_NEMESIS",
@@ -156,6 +155,7 @@ __all__ = [
     "_upcoming_captions",
     "_weekly_digest_opener",
     "_year",
+    "are_mexican_year_results_complete",
     "build_mollerz_caption",
     "build_nemesis_caption",
     "build_record_caption",
