@@ -1,19 +1,39 @@
 """Competition round schedules from public WCIF."""
 
+import time
+
 import requests
 
 from common import execute_values, get_connection, job_response, log, named_row, require_cron_auth
 from routes.admin.blueprint import admin_bp
 from utils import extract_round_end_dates_from_wcif
 
+_WCIF_TIMEOUT_SECONDS = 30
+_WCIF_MAX_RETRIES = 3
+_WCIF_REQUEST_GAP_SECONDS = 0.35
+
 
 def _fetch_public_wcif(competition_id: str):
+    """Fetch public WCIF; returns None on 404 or request failure (soft-fail)."""
     url = f"https://www.worldcubeassociation.org/api/v0/competitions/{competition_id}/wcif/latest"
-    response = requests.get(url, timeout=30)
-    if response.status_code == 404:
-        return None
-    response.raise_for_status()
-    return response.json()
+    for attempt in range(_WCIF_MAX_RETRIES):
+        try:
+            response = requests.get(url, timeout=_WCIF_TIMEOUT_SECONDS)
+            if response.status_code == 404:
+                return None
+            if response.status_code == 429:
+                retry_after = float(response.headers.get("Retry-After") or (2**attempt))
+                time.sleep(min(retry_after, 30))
+                continue
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException as exc:
+            if attempt + 1 >= _WCIF_MAX_RETRIES:
+                log.warning("Failed to fetch WCIF for %s: %s", competition_id, exc)
+                return None
+            time.sleep(2**attempt)
+    log.warning("Failed to fetch WCIF for %s after retries", competition_id)
+    return None
 
 
 def _upsert_round_dates(cur, competition_id: str, rows: list[dict], source: str):
@@ -79,7 +99,9 @@ def run_update_competition_schedules():
                 SCHEDULE_IMPORT_BATCH_SIZE,
             )
 
-            for competition_id in candidates:
+            for index, competition_id in enumerate(candidates):
+                if index:
+                    time.sleep(_WCIF_REQUEST_GAP_SECONDS)
                 try:
                     wcif = _fetch_public_wcif(competition_id)
                     if wcif is None:

@@ -25,21 +25,28 @@ function bustWcifCache(competitionId: string): void {
 export async function revalidateWCIF(
   competitionId: string,
 ): Promise<ActionResult> {
-  const user = await requireSessionUser();
-  if (!user) {
-    return { ok: false, error: "Debes iniciar sesión." };
-  }
+  try {
+    const user = await requireSessionUser();
+    if (!user) {
+      return { ok: false, error: "Debes iniciar sesión." };
+    }
 
-  const access = await assertManagesCompetition(user.id, competitionId);
-  if (!access.ok) {
+    const access = await assertManagesCompetition(user.id, competitionId);
+    if (!access.ok) {
+      return {
+        ok: false,
+        error: "No tienes permiso para administrar esta competencia.",
+      };
+    }
+
+    bustWcifCache(competitionId);
+    return { ok: true };
+  } catch (e) {
     return {
       ok: false,
-      error: "No tienes permiso para administrar esta competencia.",
+      error: e instanceof Error ? e.message : "Error al actualizar WCIF",
     };
   }
-
-  bustWcifCache(competitionId);
-  return { ok: true };
 }
 
 export async function pushGroupsWcif(

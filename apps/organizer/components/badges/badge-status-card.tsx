@@ -24,6 +24,7 @@ export function BadgeStatusCard({
   personCount: number;
 }) {
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   return (
     <Card className="md:col-span-2">
@@ -62,18 +63,30 @@ export function BadgeStatusCard({
               variant="outline"
               size="sm"
               className="gap-2 transition-all"
+              disabled={isRefreshing}
               onClick={async () => {
-                const result = await revalidateWCIF(competitionId);
-                if (!result.ok) {
+                setIsRefreshing(true);
+                try {
+                  const result = await revalidateWCIF(competitionId);
+                  if (!result.ok) {
+                    toast.error("No se pudo actualizar", {
+                      description: result.error,
+                    });
+                    return;
+                  }
+                  setLastUpdate(new Date());
+                } catch {
                   toast.error("No se pudo actualizar", {
-                    description: result.error,
+                    description: "Respuesta inesperada del servidor.",
                   });
-                  return;
+                } finally {
+                  setIsRefreshing(false);
                 }
-                setLastUpdate(new Date());
               }}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw
+                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+              />
               Actualizar
             </Button>
           </div>
