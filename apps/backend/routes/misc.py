@@ -49,20 +49,20 @@ def get_states():
 
 
 RANK_TABLES = {"single": "ranks_single", "average": "ranks_average"}
+DEFAULT_RANK_PAGE_SIZE = 100
 MAX_RANK_PAGE_SIZE = 1000
 
 
 def _rank_query_params():
     """(scope, page, size) from the query string. Raises ValueError on an invalid `deprecated`.
 
-    Without `page` and `size`, size is None and the route returns every rank: third-party
-    clients that predate pagination rely on getting the full list.
+    Always paginates: `page` defaults to 1 and `size` to 100 (capped at 1000).
     """
     scope = "all" if parse_bool_query_param("deprecated") else "official"
-    if "page" not in request.args and "size" not in request.args:
-        return scope, 1, None
     page = parse_int_query_param_or_default("page", 1, min_value=1)
-    size = parse_int_query_param_or_default("size", MAX_RANK_PAGE_SIZE, min_value=1, max_value=MAX_RANK_PAGE_SIZE)
+    size = parse_int_query_param_or_default(
+        "size", DEFAULT_RANK_PAGE_SIZE, min_value=1, max_value=MAX_RANK_PAGE_SIZE
+    )
     return scope, page, size
 
 
@@ -99,7 +99,6 @@ def _ranks_response(cur, *, where, params, order_by, rank_type, page, size, with
     if total == 0:
         return jsonify({"success": False, "message": "Ranks not found"}), 404
 
-    # Postgres reads LIMIT NULL as no limit.
     cur.execute(
         f"""
         SELECT rs.person_id, p.name, p.state_id, rs.event_id, rs.best,
@@ -108,7 +107,7 @@ def _ranks_response(cur, *, where, params, order_by, rank_type, page, size, with
         ORDER BY {order_by}
         LIMIT %s OFFSET %s
         """,
-        (*params, size, 0 if size is None else (page - 1) * size),
+        (*params, size, (page - 1) * size),
     )
     response = jsonify([_rank_entry(rank, rank_type, with_state) for rank in cur.fetchall()])
     response.headers["X-Total-Count"] = str(total)

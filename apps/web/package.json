@@ -26,7 +26,6 @@
     "@tanstack/react-table": "^8.21.3",
     "@uploadthing/react": "^7.3.3",
     "@vercel/analytics": "catalog:",
-    "@vercel/speed-insights": "^1.2.0",
     "@workspace/auth": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/icons": "workspace:*",

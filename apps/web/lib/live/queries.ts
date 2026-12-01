@@ -3,7 +3,7 @@ import "server-only";
 import { db } from "@workspace/db";
 import { competition, state } from "@workspace/db/schema";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 
 export type InProgressLiveCompetition = {
   id: string;
@@ -27,7 +27,9 @@ const inProgressMexicoWhere = and(
 export async function getInProgressLiveCompetitions(): Promise<
   InProgressLiveCompetition[]
 > {
-  await connection();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("live-in-progress");
 
   return db
     .select({
@@ -47,7 +49,9 @@ export async function getInProgressLiveCompetitions(): Promise<
 
 /** Count of Mexican competitions currently in progress. */
 export async function getInProgressLiveCompetitionsCount(): Promise<number> {
-  await connection();
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("live-in-progress");
 
   const [row] = await db
     .select({ count: sql<number>`count(*)::int`.mapWith(Number) })

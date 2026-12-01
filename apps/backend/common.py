@@ -168,7 +168,7 @@ def _get_pool() -> ConnectionPool:
                 # Opened lazily so each gunicorn worker starts its pool threads after forking.
                 _pool = ConnectionPool(
                     DB_URL,
-                    min_size=1,
+                    min_size=0,
                     max_size=DB_POOL_MAX,
                     kwargs=DB_CONNECT_KWARGS,
                     check=ConnectionPool.check_connection,
