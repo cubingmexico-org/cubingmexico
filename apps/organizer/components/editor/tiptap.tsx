@@ -147,9 +147,9 @@ export default function Tiptap({
         class: cn(
           "shadow bg-white text-black focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 overflow-y-clip",
           {
-            "w-[612pt] h-[792pt]":
+            "w-204 h-264":
               pageSize === "LETTER" && pageOrientation === "portrait",
-            "w-[792pt] h-[612pt]":
+            "w-264 h-204":
               pageSize === "LETTER" && pageOrientation === "landscape",
             "w-[595pt] h-[842pt]":
               pageSize === "A4" && pageOrientation === "portrait",

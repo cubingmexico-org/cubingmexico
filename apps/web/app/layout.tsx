@@ -5,7 +5,6 @@ import { Providers } from "@/components/providers";
 import { PreviewBanner } from "@/components/preview-banner";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
@@ -75,7 +74,6 @@ export default function RootLayout({
           {children}
         </Providers>
         <Analytics />
-        <SpeedInsights />
         <Toaster />
       </body>
     </html>

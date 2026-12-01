@@ -42,7 +42,11 @@ def get_competitions():
 
         cur.execute(
             f"""
-            SELECT c.*, s.name AS state_name
+            SELECT c.id, c.name, c.external_website, c.venue, c.city_name,
+                   c.country_id, c.venue_address, c.venue_details, c.cell_name,
+                   c.cancelled, c.start_date, c.end_date,
+                   c.latitude_microdegrees, c.longitude_microdegrees,
+                   c.state_id, c.logo, s.name AS state_name
             FROM competitions c
             LEFT JOIN states s ON s.id = c.state_id
             WHERE {where_sql}
