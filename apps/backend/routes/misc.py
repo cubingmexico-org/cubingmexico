@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify
 
 from common import OFFICIAL_EVENTS_SUBQUERY, cursor, events_subquery, log
 from utils import (
