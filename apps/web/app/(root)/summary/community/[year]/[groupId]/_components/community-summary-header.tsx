@@ -33,7 +33,7 @@ export function CommunitySummaryHeader({
           </AvatarFallback>
         </Avatar>
       </Link>
-      <h1 className="text-2xl font-bold break-words sm:text-3xl">
+      <h1 className="text-2xl font-bold wrap-break-word sm:text-3xl">
         <Link
           href={href}
           prefetch={false}

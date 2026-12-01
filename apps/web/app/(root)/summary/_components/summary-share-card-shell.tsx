@@ -88,7 +88,7 @@ export const SummaryShareCardShell = forwardRef<HTMLDivElement, Props>(
           <header className="flex shrink-0 items-center gap-5">
             <CubingMexico className="size-28 shrink-0 text-black" />
             <div className="min-w-0">
-              <p className="text-[40px] font-semibold uppercase tracking-[0.1em] text-neutral-900">
+              <p className="text-[40px] font-semibold uppercase tracking-widest text-neutral-900">
                 Cubing México
               </p>
               <p className="text-[32px] text-neutral-500">{subtitle}</p>
