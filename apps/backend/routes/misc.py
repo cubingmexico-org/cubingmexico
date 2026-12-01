@@ -60,9 +60,7 @@ def _rank_query_params():
     """
     scope = "all" if parse_bool_query_param("deprecated") else "official"
     page = parse_int_query_param_or_default("page", 1, min_value=1)
-    size = parse_int_query_param_or_default(
-        "size", DEFAULT_RANK_PAGE_SIZE, min_value=1, max_value=MAX_RANK_PAGE_SIZE
-    )
+    size = parse_int_query_param_or_default("size", DEFAULT_RANK_PAGE_SIZE, min_value=1, max_value=MAX_RANK_PAGE_SIZE)
     return scope, page, size
 
 
