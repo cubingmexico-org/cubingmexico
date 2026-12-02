@@ -9,6 +9,7 @@ import {
 import { AccentCell, Stat } from "../../../_components/summary-stat";
 import { prevYearLabel } from "../_lib/format";
 import type { AnnualSummary } from "../_lib/queries";
+import { SectionHeading } from "./section-heading";
 
 export function MollerzSection({
   year,
@@ -23,7 +24,21 @@ export function MollerzSection({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Sistema Mollerz</h2>
+      <SectionHeading
+        title="Sistema Mollerz"
+        payload={{
+          kind: "mollerz",
+          tierBefore: mollerz.tierBefore,
+          tierAfter: mollerz.tierAfter,
+          speedAveragesAfter:
+            mollerz.conditionsAfter.numberOfSpeedsolvingAverages,
+          bldFmcMeansAfter: mollerz.conditionsAfter.numberOfBLDFMCMeans,
+          eventsWonAfter: mollerz.conditionsAfter.eventsWon,
+          hasWorldRecord: mollerz.conditionsAfter.hasWorldRecord,
+          hasWorldChampionshipPodium:
+            mollerz.conditionsAfter.hasWorldChampionshipPodium,
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         Nivel {beforeLabel}: <Stat>{mollerz.tierBefore ?? "—"}</Stat>
         {" → "}

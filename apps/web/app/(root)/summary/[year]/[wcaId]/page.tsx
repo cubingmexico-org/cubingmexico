@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { cacheLife, cacheTag } from "next/cache";
-import { getPerson } from "@/db/queries";
+import type { GeoJSONProps } from "react-leaflet";
+import { getPerson, getStatesGeoJSON } from "@/db/queries";
 import { getPersonAvatarFromWCA } from "@/app/(root)/persons/[id]/_lib/queries";
 import { SummaryLoading } from "../../_components/summary-loading";
 import { canAccessAnnualSummary } from "../../_lib/summary-access";
 import { getAnnualSummary } from "./_lib/queries";
+import { getShareGoalsForPerson } from "./_lib/share-goals";
 import { getPersonYearUnofficial } from "./_lib/unofficial";
 import { AnnualSummaryView } from "./_components/annual-summary-view";
 import { GoalsSection } from "./_components/goals-section";
+import { SummaryShareProviders } from "./_components/summary-share-providers";
 
 type Props = {
   params: Promise<{ year: string; wcaId: string }>;
@@ -52,18 +55,21 @@ async function SummaryPageContent({
   year,
   wcaId,
   avatarUrl,
+  goals,
 }: {
   year: number;
   wcaId: string;
   avatarUrl: string | null;
+  goals: { achieved: number; total: number } | null;
 }) {
   "use cache";
   cacheLife("days");
   cacheTag(`person-summary-page-${year}-${wcaId}`);
 
-  const [summary, unofficial] = await Promise.all([
+  const [summary, unofficial, statesData] = await Promise.all([
     getAnnualSummary(wcaId, year),
     getPersonYearUnofficial(wcaId, year),
+    getStatesGeoJSON(),
   ]);
   if (!summary) {
     notFound();
@@ -74,6 +80,8 @@ async function SummaryPageContent({
       summary={summary}
       unofficial={unofficial}
       avatarUrl={avatarUrl}
+      statesData={statesData as GeoJSONProps["data"] | null}
+      goals={goals}
     />
   );
 }
@@ -90,18 +98,38 @@ async function SummaryPage({ params }: Props) {
     notFound();
   }
 
-  // Fetched outside SummaryPageContent so a failed WCA request isn't cached for days.
-  const wcaData = await getPersonAvatarFromWCA(wcaId);
+  // Avatar + goals stay outside the cached page body (WCA / session).
+  const [wcaData, goals, person] = await Promise.all([
+    getPersonAvatarFromWCA(wcaId),
+    getShareGoalsForPerson(wcaId, year),
+    getPerson(wcaId),
+  ]);
   const avatar = wcaData?.person.avatar;
   const avatarUrl = avatar && !avatar.is_default ? avatar.thumb_url : null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <SummaryPageContent year={year} wcaId={wcaId} avatarUrl={avatarUrl} />
-      <Suspense fallback={null}>
-        <GoalsSection year={year} wcaId={wcaId} />
-      </Suspense>
-    </div>
+    <SummaryShareProviders
+      person={{
+        name: person?.name ?? wcaId,
+        wcaId,
+        year,
+        avatarUrl,
+      }}
+    >
+      <div className="flex min-w-0 flex-col gap-8">
+        <SummaryPageContent
+          year={year}
+          wcaId={wcaId}
+          avatarUrl={avatarUrl}
+          goals={goals}
+        />
+        <div className="mx-auto w-full min-w-0 max-w-4xl">
+          <Suspense fallback={null}>
+            <GoalsSection year={year} wcaId={wcaId} />
+          </Suspense>
+        </div>
+      </div>
+    </SummaryShareProviders>
   );
 }
 

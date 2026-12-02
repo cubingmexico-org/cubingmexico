@@ -8,6 +8,7 @@ import { StateLabel } from "@/components/state-flag";
 import { Stat } from "../../../../_components/summary-stat";
 import { SummaryYearNav } from "../../../../_components/summary-year-nav";
 import { teamInitials } from "../../../../_lib/format";
+import { toShareImageSrc } from "../../../../_lib/share-image";
 import type { TeamAnnualSummary } from "../_lib/queries";
 import { getTeamShareHighlights } from "../_lib/share-highlights";
 import { TeamSummaryShareButton } from "./team-summary-share-button";
@@ -19,7 +20,7 @@ export function TeamSummaryHeader({ summary }: { summary: TeamAnnualSummary }) {
     name: team.name,
     stateName: team.stateName,
     stateId: team.stateId,
-    image: team.image,
+    image: toShareImageSrc(team.image),
     year,
     highlights: getTeamShareHighlights(summary),
   };

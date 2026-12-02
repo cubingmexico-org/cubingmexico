@@ -14,6 +14,8 @@ import {
   prevYearLabel,
 } from "../_lib/format";
 import type { AnnualSummary, PrImprovement } from "../_lib/queries";
+import { pickBestPrImprovement } from "../_lib/share-highlights";
+import { SectionHeading } from "./section-heading";
 
 function ImprovementTable({
   title,
@@ -82,10 +84,73 @@ export function PersonalBestsSection({
 }) {
   if (personalBests.totalBreaks <= 0) return null;
 
+  const bestImprovement = pickBestPrImprovement({
+    singleImprovements: personalBests.singleImprovements,
+    averageImprovements: personalBests.averageImprovements,
+  });
+
+  const topImprovements = [
+    ...personalBests.singleImprovements
+      .filter(
+        (row) =>
+          row.improvement != null &&
+          row.improvement > 0 &&
+          row.improvementPercent != null &&
+          row.improvementPercent > 0,
+      )
+      .map((row) => ({
+        eventId: row.eventId,
+        eventName: row.eventName,
+        type: "single" as const,
+        improvement: row.improvement!,
+        improvementPercent: row.improvementPercent!,
+      })),
+    ...personalBests.averageImprovements
+      .filter(
+        (row) =>
+          row.improvement != null &&
+          row.improvement > 0 &&
+          row.improvementPercent != null &&
+          row.improvementPercent > 0,
+      )
+      .map((row) => ({
+        eventId: row.eventId,
+        eventName: row.eventName,
+        type: "average" as const,
+        improvement: row.improvement!,
+        improvementPercent: row.improvementPercent!,
+      })),
+  ]
+    .sort(
+      (a, b) =>
+        b.improvementPercent - a.improvementPercent ||
+        b.improvement - a.improvement,
+    )
+    .slice(0, 4);
+
   return (
     <section className="space-y-4">
       <div className="space-y-3">
-        <h2 className="text-xl font-semibold">Récords personales</h2>
+        <SectionHeading
+          title="Récords personales"
+          payload={{
+            kind: "prs",
+            totalBreaks: personalBests.totalBreaks,
+            events: personalBests.events,
+            singleBreaks: personalBests.singleBreaks,
+            averageBreaks: personalBests.averageBreaks,
+            bestImprovement,
+            topEvents: [...personalBests.byEvent]
+              .sort((a, b) => b.times - a.times)
+              .slice(0, 5)
+              .map((row) => ({
+                eventId: row.eventId,
+                name: row.eventName,
+                count: row.times,
+              })),
+            topImprovements,
+          }}
+        />
         <p className="text-muted-foreground text-sm sm:text-base">
           {pronoun} mejoró sus récords personales{" "}
           <Stat>{personalBests.totalBreaks}</Stat>{" "}

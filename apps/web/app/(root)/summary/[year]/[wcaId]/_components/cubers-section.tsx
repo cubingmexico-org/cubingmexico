@@ -10,6 +10,7 @@ import { AccentCell, Stat } from "../../../_components/summary-stat";
 import { PersonLink } from "../../../_components/summary-table-cells";
 import { objectPronoun } from "../_lib/format";
 import type { AnnualSummary, SharedCuber } from "../_lib/queries";
+import { SectionHeading } from "./section-heading";
 
 function SharedCubersTable({ rows }: { rows: SharedCuber[] }) {
   return (
@@ -51,7 +52,18 @@ export function CubersSection({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Cuberos</h2>
+      <SectionHeading
+        title="Cuberos"
+        payload={{
+          kind: "cubers",
+          total: cubers.total,
+          repeated: cubers.repeated,
+          companions: cubers.topShared.slice(0, 6).map((row) => ({
+            name: row.name ?? row.wcaId,
+            count: row.sharedCompetitions,
+          })),
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} coincidió con <Stat>{cubers.total}</Stat>{" "}
         {cubers.total === 1 ? "cubero mexicano" : "cuberos mexicanos"},{" "}

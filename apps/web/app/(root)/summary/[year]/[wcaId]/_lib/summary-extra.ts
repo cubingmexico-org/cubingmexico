@@ -17,6 +17,9 @@ export type {
   MollerzConditions,
   YearMollerz,
   YearKinchSor,
+  YearNemesis,
+  YearFirsts,
+  YearMapLocation,
 } from "./summary-extra/types";
 export {
   computeYearRecords,
@@ -44,3 +47,8 @@ export {
   computeYearKinchSor,
   computeTeamYearKinchSor,
 } from "./summary-extra/kinch-sor";
+export {
+  computeYearNemesis,
+  computeYearFirsts,
+  computeYearMapLocations,
+} from "./summary-extra/year-extras";

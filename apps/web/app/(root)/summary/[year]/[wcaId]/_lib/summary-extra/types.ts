@@ -115,3 +115,25 @@ export type YearKinchSor = {
   sorAverageBefore: number;
   sorAverageAfter: number;
 };
+
+export type YearNemesis = {
+  /** Null when the person had no official PB slots at that point. */
+  before: number | null;
+  after: number | null;
+  slotCountBefore: number;
+  slotCountAfter: number;
+};
+
+export type YearFirsts = {
+  isDebutYear: boolean;
+  isFirstPodiumYear: boolean;
+};
+
+export type YearMapLocation = {
+  id: string;
+  name: string;
+  stateId: string | null;
+  stateName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};

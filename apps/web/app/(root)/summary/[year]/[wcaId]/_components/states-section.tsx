@@ -9,19 +9,42 @@ import {
 import { StateLabel } from "@/components/state-flag";
 import { AccentCell, Stat } from "../../../_components/summary-stat";
 import type { AnnualSummary } from "../_lib/queries";
+import { SectionHeading } from "./section-heading";
 
 export function StatesSection({
   pronoun,
   states,
+  travelKm,
 }: {
   pronoun: string;
   states: AnnualSummary["states"];
+  travelKm?: AnnualSummary["travelKm"];
 }) {
   if (states.visits.length === 0) return null;
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Estados</h2>
+      <SectionHeading
+        title="Estados"
+        payload={{
+          kind: "travel",
+          stateCount: states.visits.length,
+          firstTimeStates: states.firstTime.length,
+          travelKm: travelKm ?? null,
+          topStates: [...states.visits]
+            .sort((a, b) => b.times - a.times)
+            .slice(0, 6)
+            .map((row) => ({
+              stateId: row.stateId,
+              name: row.stateName,
+              count: row.times,
+            })),
+          firstTime: states.firstTime.slice(0, 8).map((row) => ({
+            stateId: row.stateId,
+            stateName: row.stateName,
+          })),
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} compitió en <Stat>{states.visits.length}</Stat>{" "}
         {states.visits.length === 1 ? "estado" : "estados"}
@@ -77,16 +100,36 @@ export function TravelKmSection({
   pronoun,
   year,
   travelKm,
+  stateCount = 0,
+  firstTimeStates = 0,
+  shareWhenNoStates = false,
 }: {
   pronoun: string;
   year: number;
   travelKm: AnnualSummary["travelKm"];
+  stateCount?: number;
+  firstTimeStates?: number;
+  shareWhenNoStates?: boolean;
 }) {
   if (!(travelKm !== null && travelKm > 0)) return null;
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Kilómetros</h2>
+      <SectionHeading
+        title="Kilómetros"
+        payload={
+          shareWhenNoStates
+            ? {
+                kind: "travel",
+                stateCount,
+                firstTimeStates,
+                travelKm,
+                topStates: [],
+                firstTime: [],
+              }
+            : null
+        }
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         Entre competencias consecutivas de {year}, {pronoun.toLowerCase()}{" "}
         recorrió aproximadamente <Stat>{travelKm.toLocaleString("es-MX")}</Stat>{" "}

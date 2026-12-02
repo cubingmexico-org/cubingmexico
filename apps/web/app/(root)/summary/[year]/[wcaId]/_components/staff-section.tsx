@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatCityState } from "@/lib/format";
 import { Stat } from "../../../_components/summary-stat";
 import type { AnnualSummary } from "../_lib/queries";
+import { SectionHeading } from "./section-heading";
 
 type Staff = AnnualSummary["staff"];
 
@@ -46,9 +47,30 @@ export function StaffSection({
 
   if (staffTotal <= 0) return null;
 
+  const competitions = [
+    ...staff.organized.map((comp) => ({
+      name: comp.name,
+      role: "organizador" as const,
+      stateName: comp.stateName,
+    })),
+    ...staff.delegated.map((comp) => ({
+      name: comp.name,
+      role: "delegado" as const,
+      stateName: comp.stateName,
+    })),
+  ];
+
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Organización</h2>
+      <SectionHeading
+        title="Organización"
+        payload={{
+          kind: "staff",
+          organized: staff.organized.length,
+          delegated: staff.delegated.length,
+          competitions,
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} organizó <Stat>{staff.organized.length}</Stat>{" "}
         {staff.organized.length === 1 ? "competencia" : "competencias"} y delegó{" "}
