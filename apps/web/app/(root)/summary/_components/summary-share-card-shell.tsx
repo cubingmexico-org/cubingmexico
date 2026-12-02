@@ -6,11 +6,6 @@ import { cn } from "@workspace/ui/lib/utils";
 import { SHARE_CARD_SIZE } from "../_lib/share-types";
 import { SHARE_THEME, type ShareThemeTokens } from "../_lib/share-themes";
 
-/** @deprecated Prefer SHARE_CARD_SIZE */
-export const CARD_WIDTH = SHARE_CARD_SIZE.width;
-/** @deprecated Prefer SHARE_CARD_SIZE */
-export const CARD_HEIGHT = SHARE_CARD_SIZE.height;
-
 export function shareValueColor(
   tokens: ShareThemeTokens,
   tone: "default" | "gold" | "silver" | "bronze" | undefined,

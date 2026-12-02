@@ -1,6 +1,7 @@
 import { SrByEventTable } from "../../../_components/sr-by-event-table";
 import { Stat } from "../../../_components/summary-stat";
 import type { AnnualSummary } from "../_lib/queries";
+import { takeTopNamedCounts } from "../_lib/section-share";
 import { SectionHeading } from "./section-heading";
 
 export function RecordsSection({
@@ -24,15 +25,14 @@ export function RecordsSection({
           nar: records.nar,
           nr: records.nr,
           sr: records.sr,
-          topSrEvents: records.byEventSr
-            .map((row) => ({
+          topSrEvents: takeTopNamedCounts(
+            records.byEventSr.map((row) => ({
               eventId: row.eventId,
               name: row.eventName,
               count: row.single + row.average,
-            }))
-            .filter((row) => row.count > 0)
-            .sort((a, b) => b.count - a.count)
-            .slice(0, 6),
+            })),
+            6,
+          ),
         }}
       />
       <p className="text-muted-foreground text-sm sm:text-base">

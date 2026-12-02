@@ -14,6 +14,7 @@ import {
   prevYearLabel,
 } from "../_lib/format";
 import type { AnnualSummary, PrImprovement } from "../_lib/queries";
+import { takeTopNamedCounts } from "../_lib/section-share";
 import { pickBestPrImprovement } from "../_lib/share-highlights";
 import { SectionHeading } from "./section-heading";
 
@@ -140,14 +141,13 @@ export function PersonalBestsSection({
             singleBreaks: personalBests.singleBreaks,
             averageBreaks: personalBests.averageBreaks,
             bestImprovement,
-            topEvents: [...personalBests.byEvent]
-              .sort((a, b) => b.times - a.times)
-              .slice(0, 5)
-              .map((row) => ({
+            topEvents: takeTopNamedCounts(
+              personalBests.byEvent.map((row) => ({
                 eventId: row.eventId,
                 name: row.eventName,
                 count: row.times,
               })),
+            ),
             topImprovements,
           }}
         />

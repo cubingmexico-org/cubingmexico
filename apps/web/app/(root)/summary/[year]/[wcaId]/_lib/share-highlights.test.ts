@@ -4,6 +4,7 @@ import {
   formatCuberDetail,
   formatMedalLine,
   sectionShareFilename,
+  takeTopNamedCounts,
   takeTopPodiumEvents,
 } from "./section-share";
 import {
@@ -126,6 +127,20 @@ describe("section share helpers", () => {
         2,
       ).map((row) => row.eventName),
     ).toEqual(["3x3", "2x2"]);
+  });
+
+  it("ranks named counts and drops empties", () => {
+    expect(
+      takeTopNamedCounts(
+        [
+          { name: "3x3", count: 4, eventId: "333" },
+          { name: "", count: 9 },
+          { name: "2x2", count: 0, eventId: "222" },
+          { name: "4x4", count: 7, eventId: "444" },
+        ],
+        2,
+      ).map((row) => row.name),
+    ).toEqual(["4x4", "3x3"]);
   });
 });
 

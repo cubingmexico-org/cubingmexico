@@ -9,6 +9,7 @@ import {
 import { StateLabel } from "@/components/state-flag";
 import { AccentCell, Stat } from "../../../_components/summary-stat";
 import type { AnnualSummary } from "../_lib/queries";
+import { takeTopNamedCounts } from "../_lib/section-share";
 import { SectionHeading } from "./section-heading";
 
 export function StatesSection({
@@ -31,14 +32,14 @@ export function StatesSection({
           stateCount: states.visits.length,
           firstTimeStates: states.firstTime.length,
           travelKm: travelKm ?? null,
-          topStates: [...states.visits]
-            .sort((a, b) => b.times - a.times)
-            .slice(0, 6)
-            .map((row) => ({
+          topStates: takeTopNamedCounts(
+            states.visits.map((row) => ({
               stateId: row.stateId,
               name: row.stateName,
               count: row.times,
             })),
+            6,
+          ),
           firstTime: states.firstTime.slice(0, 8).map((row) => ({
             stateId: row.stateId,
             stateName: row.stateName,

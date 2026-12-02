@@ -11,6 +11,7 @@ import { AccentCell, Stat } from "../../../_components/summary-stat";
 import { EventNameCell } from "../../../_components/summary-table-cells";
 import { formatSummaryDate } from "../../../_lib/format";
 import type { AnnualSummary } from "../_lib/queries";
+import { takeTopNamedCounts } from "../_lib/section-share";
 import { SectionHeading } from "./section-heading";
 
 export function PrStreakSection({
@@ -89,14 +90,14 @@ export function SolvesSection({
                 kind: "solves",
                 totalSolves: solves.totalSolves,
                 totalAttempts: solves.totalAttempts,
-                topEvents: [...solves.byEvent]
-                  .sort((a, b) => b.solves - a.solves)
-                  .slice(0, 6)
-                  .map((row) => ({
+                topEvents: takeTopNamedCounts(
+                  solves.byEvent.map((row) => ({
                     eventId: row.eventId,
                     name: row.eventName,
                     count: row.solves,
                   })),
+                  6,
+                ),
               }
             : null
         }

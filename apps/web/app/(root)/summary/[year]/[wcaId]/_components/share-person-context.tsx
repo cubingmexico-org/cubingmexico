@@ -19,14 +19,6 @@ export function SharePersonProvider({
   );
 }
 
-export function useSharePerson(): SectionSharePerson {
-  const ctx = useContext(SharePersonContext);
-  if (!ctx) {
-    throw new Error("useSharePerson must be used within SharePersonProvider");
-  }
-  return ctx;
-}
-
 export function useOptionalSharePerson(): SectionSharePerson | null {
   return useContext(SharePersonContext);
 }
