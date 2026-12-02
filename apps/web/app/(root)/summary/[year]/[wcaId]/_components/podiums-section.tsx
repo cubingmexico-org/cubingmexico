@@ -15,19 +15,41 @@ import {
 } from "../../../_components/summary-table-cells";
 import { championshipLabel } from "../../../_lib/format";
 import type { AnnualSummary } from "../_lib/queries";
+import { takeTopPodiumEvents } from "../_lib/section-share";
+import { SectionHeading } from "./section-heading";
 
 export function PodiumsSection({
   pronoun,
   podiums,
+  championship,
 }: {
   pronoun: string;
   podiums: AnnualSummary["podiums"];
+  championship?: AnnualSummary["championshipPodiums"] | null;
 }) {
   if (podiums.total <= 0) return null;
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Podios</h2>
+      <SectionHeading
+        title="Podios"
+        payload={{
+          kind: "podiums",
+          total: podiums.total,
+          events: podiums.events,
+          gold: podiums.gold,
+          silver: podiums.silver,
+          bronze: podiums.bronze,
+          championshipTotal:
+            championship && championship.total > 0
+              ? championship.total
+              : undefined,
+          championshipMx: championship?.mx,
+          championshipNac: championship?.nac,
+          championshipWorld: championship?.world,
+          topEvents: takeTopPodiumEvents(podiums.byEvent),
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} estuvo en el podio <Stat>{podiums.total}</Stat>{" "}
         {podiums.total === 1 ? "vez" : "veces"} en <Stat>{podiums.events}</Stat>{" "}
@@ -37,6 +59,13 @@ export function PodiumsSection({
           silver={podiums.silver}
           bronze={podiums.bronze}
         />
+        {podiums.gold > 0 && (
+          <>
+            {" "}
+            (<Stat>{podiums.gold}</Stat>{" "}
+            {podiums.gold === 1 ? "primer lugar" : "primeros lugares"})
+          </>
+        )}
         .
       </p>
       <div className="overflow-x-auto">
@@ -81,7 +110,23 @@ export function ChampionshipPodiumsSection({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Podios en campeonatos</h2>
+      <SectionHeading
+        title="Podios en campeonatos"
+        payload={{
+          kind: "championship",
+          total: championshipPodiums.total,
+          mx: championshipPodiums.mx,
+          nac: championshipPodiums.nac,
+          world: championshipPodiums.world,
+          rows: championshipPodiums.rows.map((row) => ({
+            eventId: row.eventId,
+            eventName: row.eventName,
+            championshipType: row.championshipType,
+            competitionName: row.competitionName,
+            position: row.position,
+          })),
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} subió al podio <Stat>{championshipPodiums.total}</Stat>{" "}
         {championshipPodiums.total === 1 ? "vez" : "veces"} en campeonatos:

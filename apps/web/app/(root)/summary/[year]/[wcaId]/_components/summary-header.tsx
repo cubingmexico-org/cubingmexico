@@ -4,19 +4,26 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@workspace/ui/components/avatar";
+import type { CcYearSummary } from "@/lib/cubing-contests";
 import { Stat } from "../../../_components/summary-stat";
 import { SummaryYearNav } from "../../../_components/summary-year-nav";
 import { formatSummaryDate, personInitials } from "../../../_lib/format";
+import { toShareImageSrc } from "../../../_lib/share-image";
+import { buildShareHighlightSource } from "../_lib/build-share-source";
 import type { AnnualSummary } from "../_lib/queries";
-import { getShareHighlights } from "../_lib/share-highlights";
+import { buildShareCardData } from "../_lib/share-highlights";
 import { SummaryShareButton } from "./summary-share-button";
 
 export function SummaryHeader({
   summary,
   avatarUrl,
+  unofficial,
+  goals,
 }: {
   summary: AnnualSummary;
   avatarUrl?: string | null;
+  unofficial?: CcYearSummary | null;
+  goals?: { achieved: number; total: number } | null;
 }) {
   const {
     person,
@@ -30,12 +37,17 @@ export function SummaryHeader({
   } = summary;
 
   const displayName = person.name ?? person.wcaId;
-  const shareData = {
+
+  const shareData = buildShareCardData({
     name: displayName,
     wcaId: person.wcaId,
     year,
-    highlights: getShareHighlights(summary),
-  };
+    avatarUrl: toShareImageSrc(avatarUrl),
+    source: buildShareHighlightSource(summary, {
+      unofficial,
+      goals: goals ?? null,
+    }),
+  });
 
   return (
     <div className="min-w-0 space-y-3 text-center">

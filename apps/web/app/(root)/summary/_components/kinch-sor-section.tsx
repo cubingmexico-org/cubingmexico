@@ -9,6 +9,8 @@ import {
 } from "@workspace/ui/components/table";
 import type { AnnualSummary } from "../[year]/[wcaId]/_lib/queries";
 import type { TeamAnnualSummary } from "../team/[year]/[stateId]/_lib/queries";
+import { SectionHeading } from "../[year]/[wcaId]/_components/section-heading";
+import type { SectionSharePayload } from "../[year]/[wcaId]/_lib/section-share";
 import { AccentCell } from "./summary-stat";
 
 export function KinchSorSection({
@@ -16,6 +18,7 @@ export function KinchSorSection({
   beforeLabel,
   year,
   kinchSor,
+  sharePayload = null,
 }: {
   description: ReactNode;
   beforeLabel: ReactNode;
@@ -23,10 +26,11 @@ export function KinchSorSection({
   kinchSor:
     | AnnualSummary["kinchSor"]
     | TeamAnnualSummary["members"]["kinchSor"];
+  sharePayload?: SectionSharePayload | null;
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Kinch y Sum of Ranks</h2>
+      <SectionHeading title="Kinch y Sum of Ranks" payload={sharePayload} />
       <p className="text-muted-foreground text-sm sm:text-base">
         {description}
       </p>

@@ -11,6 +11,8 @@ import { AccentCell, Stat } from "../../../_components/summary-stat";
 import { EventNameCell } from "../../../_components/summary-table-cells";
 import { formatSummaryDate } from "../../../_lib/format";
 import type { AnnualSummary } from "../_lib/queries";
+import { takeTopNamedCounts } from "../_lib/section-share";
+import { SectionHeading } from "./section-heading";
 
 export function PrStreakSection({
   year,
@@ -23,7 +25,17 @@ export function PrStreakSection({
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Racha de PRs</h2>
+      <SectionHeading
+        title="Racha de PRs"
+        payload={{
+          kind: "streak",
+          length: prStreak.length,
+          competitions: prStreak.competitions.map((comp) => ({
+            name: comp.competitionName,
+            date: formatSummaryDate(comp.startDate),
+          })),
+        }}
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         La racha más larga de competencias consecutivas con PR en {year} fue de{" "}
         <Stat>{prStreak.length}</Stat>{" "}
@@ -70,7 +82,26 @@ export function SolvesSection({
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-semibold">Resoluciones / Intentos</h2>
+      <SectionHeading
+        title="Resoluciones / Intentos"
+        payload={
+          solves.totalSolves > 0
+            ? {
+                kind: "solves",
+                totalSolves: solves.totalSolves,
+                totalAttempts: solves.totalAttempts,
+                topEvents: takeTopNamedCounts(
+                  solves.byEvent.map((row) => ({
+                    eventId: row.eventId,
+                    name: row.eventName,
+                    count: row.solves,
+                  })),
+                  6,
+                ),
+              }
+            : null
+        }
+      />
       <p className="text-muted-foreground text-sm sm:text-base">
         {pronoun} intentó <Stat>{solves.totalAttempts}</Stat>{" "}
         {solves.totalAttempts === 1 ? "resolución" : "resoluciones"} y completó{" "}

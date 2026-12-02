@@ -5,8 +5,11 @@ import type {
   RankProgressRow,
   SharedCuber,
   YearChampionshipPodiums,
+  YearFirsts,
   YearKinchSor,
+  YearMapLocation,
   YearMollerz,
+  YearNemesis,
   YearPrStreak,
   YearRecords,
   YearStaff,
@@ -111,6 +114,9 @@ export type AnnualSummary = {
   };
   states: YearStates;
   travelKm: number | null;
+  mapLocations: YearMapLocation[];
+  firsts: YearFirsts;
+  nemesis: YearNemesis;
   rankProgress: RankProgressRow[];
   kinchSor: YearKinchSor;
   mollerz: YearMollerz;

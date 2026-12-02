@@ -11,8 +11,11 @@ import {
   computeTeammates,
   computeTravelKm,
   computeYearChampionshipPodiums,
+  computeYearFirsts,
   computeYearKinchSor,
+  computeYearMapLocations,
   computeYearMollerz,
+  computeYearNemesis,
   computeYearPrStreak,
   computeYearRecords,
   computeYearStaff,
@@ -51,7 +54,7 @@ async function getAnnualSummaryCached(
 ): Promise<AnnualSummary | null> {
   "use cache";
   cacheLife("days");
-  cacheTag(`person-summary-v10-${year}-${wcaId}`);
+  cacheTag(`person-summary-v12-${year}-${wcaId}`);
 
   const [personRow] = await db
     .select({
@@ -135,6 +138,9 @@ async function getAnnualSummaryCached(
     mollerz,
     kinchSor,
     staff,
+    mapLocations,
+    firsts,
+    nemesis,
   ] = await Promise.all([
     computeYearRecords(wcaId, yearStart, yearEnd),
     computeYearChampionshipPodiums(wcaId, yearStart, yearEnd),
@@ -146,6 +152,9 @@ async function getAnnualSummaryCached(
     computeYearMollerz(wcaId, yearStart, yearEnd),
     computeYearKinchSor(wcaId, yearStart, yearEnd),
     computeYearStaff(wcaId, yearStart, yearEnd),
+    computeYearMapLocations(wcaId, yearStart, yearEnd),
+    computeYearFirsts(wcaId, year, yearStart, yearEnd),
+    computeYearNemesis(wcaId, yearStart, yearEnd),
   ]);
 
   return {
@@ -178,6 +187,9 @@ async function getAnnualSummaryCached(
     },
     states: statesEnhanced,
     travelKm,
+    mapLocations,
+    firsts,
+    nemesis,
     rankProgress,
     kinchSor,
     mollerz,

@@ -11,6 +11,8 @@ type Props = {
 export function TeamSummaryShareButton({ data }: Props) {
   const summaryUrl = `https://www.cubingmexico.net/summary/team/${data.year}/${data.stateId}`;
 
+  if (data.highlights.length === 0) return null;
+
   return (
     <SharedSummaryShareButton
       filename={`resumen-team-${data.year}-${data.stateId}.png`}

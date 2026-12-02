@@ -130,4 +130,18 @@ describe("getAnnualSummary", () => {
     expect(summary!.eventCount).toBe(1);
     expect(summary!.podiums.silver).toBe(0);
   });
+
+  it("exposes map locations, firsts and nemesis snapshots", async () => {
+    const summary = await getAnnualSummary(WCA_ID, 2019);
+
+    expect(summary!.mapLocations.map((row) => row.id)).toContain("Open2019");
+    expect(summary!.firsts.isDebutYear).toBe(false);
+    expect(summary!.firsts.isFirstPodiumYear).toBe(true);
+    expect(summary!.nemesis).toEqual(
+      expect.objectContaining({
+        slotCountAfter: expect.any(Number),
+        slotCountBefore: expect.any(Number),
+      }),
+    );
+  });
 });

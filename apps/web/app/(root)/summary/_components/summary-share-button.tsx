@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
 import { toBlob } from "html-to-image";
-import { Share2, Loader2 } from "lucide-react";
+import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { reportError } from "@/lib/report-error";
@@ -12,10 +12,10 @@ type Props = {
   shareUrl: string;
   shareText: string;
   shareTitle: string;
-  renderCard: (ref: RefObject<HTMLDivElement | null>) => ReactNode;
+  renderCard: (ref: Ref<HTMLDivElement>) => ReactNode;
 };
 
-function canShareFiles(file: File): boolean {
+function canShareFile(file: File): boolean {
   return (
     typeof navigator !== "undefined" &&
     typeof navigator.share === "function" &&
@@ -35,6 +35,73 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+function normalizeCaptureError(error: unknown): Error {
+  if (error instanceof Error) return error;
+  if (typeof Event !== "undefined" && error instanceof Event) {
+    const target = error.target;
+    const detail =
+      target instanceof HTMLImageElement
+        ? `image ${target.currentSrc || target.src}`
+        : error.type;
+    return new Error(`No se pudo generar la imagen (${detail})`);
+  }
+  return new Error("No se pudo generar la imagen");
+}
+
+async function waitForImages(node: HTMLElement): Promise<void> {
+  const images = Array.from(node.querySelectorAll("img"));
+  await Promise.all(
+    images.map(async (img) => {
+      if (img.complete && img.naturalWidth > 0) return;
+      await new Promise<void>((resolve) => {
+        const done = () => resolve();
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      });
+    }),
+  );
+}
+
+async function waitForShareAssets(node: HTMLElement): Promise<void> {
+  try {
+    await document.fonts.ready;
+  } catch {
+    // ignore
+  }
+
+  const deadline = Date.now() + 2000;
+  while (Date.now() < deadline) {
+    if (
+      node.querySelectorAll('[data-share-event-icon="pending"]').length === 0
+    ) {
+      break;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+  }
+
+  await waitForImages(node);
+}
+
+async function captureNode(node: HTMLElement): Promise<Blob> {
+  await waitForShareAssets(node);
+
+  try {
+    const blob = await toBlob(node, {
+      pixelRatio: 2,
+      cacheBust: false,
+      style: {
+        colorScheme: "light",
+      },
+    });
+    if (!blob) {
+      throw new Error("No se pudo generar la imagen");
+    }
+    return blob;
+  } catch (error) {
+    throw normalizeCaptureError(error);
+  }
+}
+
 export function SummaryShareButton({
   filename,
   shareUrl,
@@ -45,33 +112,20 @@ export function SummaryShareButton({
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
 
+  const textWithUrl = shareText.includes(shareUrl)
+    ? shareText
+    : `${shareText}\n\n${shareUrl}`;
+
   async function handleShare() {
     const node = cardRef.current;
     if (!node || busy) return;
 
     setBusy(true);
     try {
-      const blob = await toBlob(node, {
-        pixelRatio: 2,
-        cacheBust: true,
-        // Force light colors so dark-mode page theme doesn't leak into the PNG.
-        style: {
-          colorScheme: "light",
-        },
-      });
-
-      if (!blob) {
-        throw new Error("No se pudo generar la imagen");
-      }
-
+      const blob = await captureNode(node);
       const file = new File([blob], filename, { type: "image/png" });
-      // Put the URL in the text body on its own paragraph. Passing `url`
-      // separately often concatenates it onto the same line (WhatsApp, etc.).
-      const textWithUrl = shareText.includes(shareUrl)
-        ? shareText
-        : `${shareText}\n\n${shareUrl}`;
 
-      if (canShareFiles(file)) {
+      if (canShareFile(file)) {
         try {
           await navigator.share({
             files: [file],
@@ -80,18 +134,16 @@ export function SummaryShareButton({
           });
           return;
         } catch (error) {
-          // User cancelled the share sheet — don't fall through to download.
           if (error instanceof DOMException && error.name === "AbortError") {
             return;
           }
-          // canShare lied or share failed; fall back to download.
         }
       }
 
       downloadBlob(blob, filename);
       toast.success("Imagen descargada");
     } catch (error) {
-      reportError(error);
+      reportError(normalizeCaptureError(error));
       toast.error("No se pudo generar la imagen para compartir");
     } finally {
       setBusy(false);
@@ -100,29 +152,29 @@ export function SummaryShareButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handleShare}
-        disabled={busy}
-        aria-busy={busy}
-      >
-        {busy ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Share2 className="size-4" />
-        )}
-        Compartir
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void handleShare()}
+          disabled={busy}
+          aria-busy={busy}
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Share2 className="size-4" />
+          )}
+          Compartir
+        </Button>
+      </div>
 
-      {/* Off-screen card kept at real size so html-to-image captures correctly.
-          size-0 + overflow-hidden keeps the 1080px card out of document scroll. */}
       <div
         aria-hidden
-        className="pointer-events-none fixed top-0 left-0 z-[-1] size-0 overflow-hidden"
+        className="pointer-events-none fixed top-0 -left-[12000px] z-[-1]"
       >
-        <div className="absolute top-0 left-0">{renderCard(cardRef)}</div>
+        {renderCard(cardRef)}
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 import {
   formatInt,
-  MAX_HIGHLIGHTS,
+  MAX_OVERVIEW_HIGHLIGHTS,
   type ShareHighlight,
 } from "../../../../_lib/share-types";
 
@@ -88,7 +88,7 @@ export function getTeamShareHighlights(
   const highlights: ShareHighlight[] = [];
 
   const push = (h: ShareHighlight) => {
-    if (highlights.length < MAX_HIGHLIGHTS) highlights.push(h);
+    if (highlights.length < MAX_OVERVIEW_HIGHLIGHTS) highlights.push(h);
   };
 
   if (source.hosted.competitionCount > 0) {

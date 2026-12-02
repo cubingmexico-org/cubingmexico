@@ -12,6 +12,7 @@ import {
   getSessionEditableGoalYear,
 } from "../../../_lib/summary-access";
 import { isGoalYearClosed } from "../../../_lib/summary-year";
+import { SectionHeading } from "./section-heading";
 
 /**
  * Reads the session, so it renders outside the cached summary: the owner sees
@@ -40,10 +41,21 @@ export async function GoalsSection({
   const achieved = goals.filter((g) => g.achieved).length;
 
   return (
-    <section className="space-y-3 max-w-4xl mx-auto w-full">
+    <section className="space-y-3 w-full">
       {goals.length > 0 && (
         <>
-          <h2 className="text-xl font-semibold">Metas {year}</h2>
+          <SectionHeading
+            title={`Metas ${year}`}
+            payload={{
+              kind: "goals",
+              achieved,
+              total: goals.length,
+              items: goals.map((goal) => ({
+                label: goal.label,
+                achieved: goal.achieved,
+              })),
+            }}
+          />
           <p className="text-muted-foreground text-sm sm:text-base">
             {achieved} de {goals.length}{" "}
             {goals.length === 1 ? "meta cumplida" : "metas cumplidas"}
