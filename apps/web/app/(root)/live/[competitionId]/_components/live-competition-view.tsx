@@ -47,6 +47,7 @@ export function LiveCompetitionView({
 }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const dayGroups = useMemo(
     () => groupRoundsByScheduleDay(data.rounds),
@@ -90,6 +91,7 @@ export function LiveCompetitionView({
       };
       if (json.success && json.data) {
         setData(json.data);
+        setNowMs(Date.now());
         setError(null);
       }
     } catch {
@@ -193,6 +195,7 @@ export function LiveCompetitionView({
               title="Rondas en curso"
               competitionId={competitionId}
               rounds={openRounds}
+              nowMs={nowMs}
             />
           ) : null}
 
@@ -238,6 +241,7 @@ export function LiveCompetitionView({
                   <RoundGrid
                     competitionId={competitionId}
                     rounds={activeDayGroup.rounds}
+                    nowMs={nowMs}
                   />
                 </div>
               ) : null}
@@ -255,6 +259,7 @@ export function LiveCompetitionView({
               }
               competitionId={competitionId}
               rounds={unscheduledGroup.rounds}
+              nowMs={nowMs}
             />
           ) : null}
         </div>
@@ -281,15 +286,17 @@ function RoundSection({
   title,
   competitionId,
   rounds,
+  nowMs,
 }: {
   title: string;
   competitionId: string;
   rounds: ScheduledLiveRound[];
+  nowMs: number;
 }) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{title}</h2>
-      <RoundGrid competitionId={competitionId} rounds={rounds} />
+      <RoundGrid competitionId={competitionId} rounds={rounds} nowMs={nowMs} />
     </section>
   );
 }
@@ -297,9 +304,11 @@ function RoundSection({
 function RoundGrid({
   competitionId,
   rounds,
+  nowMs,
 }: {
   competitionId: string;
   rounds: ScheduledLiveRound[];
+  nowMs: number;
 }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -318,8 +327,7 @@ function RoundGrid({
             : null;
         const inProgress = isLiveRoundInProgress(round);
         const isFuture =
-          schedule != null &&
-          new Date(schedule.startTime).getTime() > Date.now();
+          schedule != null && new Date(schedule.startTime).getTime() > nowMs;
 
         return (
           <li key={round.id}>
