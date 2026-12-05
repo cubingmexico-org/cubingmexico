@@ -16,6 +16,7 @@ import { getCompetitionCcEvents } from "./results/unofficial/_lib/queries";
 import { CompetitionHeader } from "./_components/competition-header";
 import { CompetitionStatCards } from "./_components/competition-stat-cards";
 import { CompetitionActions } from "./_components/competition-actions";
+import { CompetitionLiveBanner } from "./_components/competition-live-banner";
 import { MainEventPodium } from "./_components/main-event-podium";
 import { InfoTab } from "./_components/info-tab";
 import { EventsTab } from "./_components/events-tab";
@@ -47,6 +48,7 @@ export default async function Page({
     <main className="grow container mx-auto px-4 py-8">
       <div className="mb-8">
         <CompetitionHeader competition={competitionData} logo={logo} />
+        <CompetitionLiveBanner competition={competitionData} />
         <CompetitionStatCards
           competition={competitionData}
           hasResults={hasResults}

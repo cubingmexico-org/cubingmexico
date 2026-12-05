@@ -63,21 +63,28 @@ export function liveRoundCompletedCount(round: LiveRoundCountFields): number {
 
 /**
  * WCA `open` means the round was opened for scoretaking and is not locked —
- * finals often stay `open` forever after N/N. For spectators, only incomplete
- * open rounds count as actively in progress.
+ * finals often stay `open` forever after N/N, and organizers commonly open
+ * future rounds early at 0/N. For spectators, only open rounds that have
+ * started receiving results and are not finished count as in progress.
  */
 export function isLiveRoundInProgress(round: LiveRoundCountFields): boolean {
   if (round.state !== "open") return false;
   const total = round.total_competitors ?? 0;
   if (total <= 0) return false;
-  return liveRoundCompletedCount(round) < total;
+  const completed = liveRoundCompletedCount(round);
+  return completed > 0 && completed < total;
 }
 
 /** Spectator-facing badge label (not raw WCA lifecycle state). */
 export function liveRoundSpectatorLabel(round: LiveRoundCountFields): string {
   if (isLiveRoundInProgress(round)) return "En curso";
   if (round.state === "locked") return "Cerrada";
-  if (round.state === "open") return "Completada";
+  if (round.state === "open") {
+    const completed = liveRoundCompletedCount(round);
+    const total = round.total_competitors ?? 0;
+    if (total > 0 && completed >= total) return "Completada";
+    return "Abierta";
+  }
   return liveRoundStateLabel(round.state);
 }
 
