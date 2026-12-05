@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Radio } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -14,7 +14,6 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
-import { eventNames } from "@/lib/constants";
 import {
   isLiveRoundInProgress,
   liveRoundCompletedCount,
@@ -22,12 +21,20 @@ import {
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
-import type { LiveCompetitionMeta, LiveRoundSummary } from "@/lib/live/types";
+import {
+  formatScheduleDayHeading,
+  formatScheduleTimeRange,
+  groupRoundsByScheduleDay,
+  pickInitialScheduleDayKey,
+  sortRoundsBySchedule,
+  type ScheduledLiveRound,
+} from "@/lib/live/schedule";
+import type { LiveCompetitionMeta } from "@/lib/live/types";
 import { useVisiblePoll } from "../../_components/use-visible-poll";
 
 type LiveRoundsPayload = {
   competition: LiveCompetitionMeta;
-  rounds: LiveRoundSummary[];
+  rounds: ScheduledLiveRound[];
   officialLiveUrl: string;
 };
 
@@ -40,6 +47,34 @@ export function LiveCompetitionView({
 }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const dayGroups = useMemo(
+    () => groupRoundsByScheduleDay(data.rounds),
+    [data.rounds],
+  );
+  const datedGroups = useMemo(
+    () => dayGroups.filter((g) => g.dayKey != null),
+    [dayGroups],
+  );
+  const unscheduledGroup = useMemo(
+    () => dayGroups.find((g) => g.dayKey == null) ?? null,
+    [dayGroups],
+  );
+
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(() =>
+    pickInitialScheduleDayKey(dayGroups),
+  );
+
+  const activeDayKey =
+    selectedDayKey && datedGroups.some((g) => g.dayKey === selectedDayKey)
+      ? selectedDayKey
+      : pickInitialScheduleDayKey(dayGroups);
+
+  const activeDayGroup =
+    datedGroups.find((g) => g.dayKey === activeDayKey) ??
+    datedGroups[0] ??
+    null;
 
   const poll = useCallback(async () => {
     try {
@@ -56,6 +91,7 @@ export function LiveCompetitionView({
       };
       if (json.success && json.data) {
         setData(json.data);
+        setNowMs(Date.now());
         setError(null);
       }
     } catch {
@@ -65,8 +101,9 @@ export function LiveCompetitionView({
 
   useVisiblePoll(poll);
 
-  const openRounds = data.rounds.filter(isLiveRoundInProgress);
-  const otherRounds = data.rounds.filter((r) => !isLiveRoundInProgress(r));
+  const openRounds = sortRoundsBySchedule(
+    data.rounds.filter(isLiveRoundInProgress),
+  );
 
   return (
     <div className="space-y-6">
@@ -158,15 +195,71 @@ export function LiveCompetitionView({
               title="Rondas en curso"
               competitionId={competitionId}
               rounds={openRounds}
+              nowMs={nowMs}
             />
           ) : null}
-          {otherRounds.length > 0 ? (
+
+          {datedGroups.length > 0 ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 className="text-lg font-semibold">Programa</h2>
+                {datedGroups.length > 1 ? (
+                  <div
+                    role="tablist"
+                    aria-label="Días del programa"
+                    className="flex flex-wrap gap-1 rounded-lg border p-1"
+                  >
+                    {datedGroups.map((group) => {
+                      const selected = group.dayKey === activeDayKey;
+                      return (
+                        <button
+                          key={group.dayKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setSelectedDayKey(group.dayKey)}
+                          className={cn(
+                            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                            selected
+                              ? "bg-brand text-white"
+                              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                          )}
+                        >
+                          {formatDayTabLabel(group.dayKey!)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+
+              {activeDayGroup ? (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-medium capitalize text-muted-foreground">
+                    {formatScheduleDayHeading(activeDayGroup.dayKey!)}
+                  </h3>
+                  <RoundGrid
+                    competitionId={competitionId}
+                    rounds={activeDayGroup.rounds}
+                    nowMs={nowMs}
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {unscheduledGroup && unscheduledGroup.rounds.length > 0 ? (
             <RoundSection
               title={
-                openRounds.length > 0 ? "Otras rondas" : "Todas las rondas"
+                datedGroups.length > 0
+                  ? "Sin horario en el programa"
+                  : openRounds.length > 0
+                    ? "Otras rondas"
+                    : "Todas las rondas"
               }
               competitionId={competitionId}
-              rounds={openRounds.length > 0 ? otherRounds : data.rounds}
+              rounds={unscheduledGroup.rounds}
+              nowMs={nowMs}
             />
           ) : null}
         </div>
@@ -175,55 +268,103 @@ export function LiveCompetitionView({
   );
 }
 
+function formatDayTabLabel(dayKey: string): string {
+  const date = new Date(`${dayKey}T12:00:00.000Z`);
+  try {
+    return new Intl.DateTimeFormat("es-MX", {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  } catch {
+    return dayKey;
+  }
+}
+
 function RoundSection({
   title,
   competitionId,
   rounds,
+  nowMs,
 }: {
   title: string;
   competitionId: string;
-  rounds: LiveRoundSummary[];
+  rounds: ScheduledLiveRound[];
+  nowMs: number;
 }) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{title}</h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {rounds.map((round) => {
-          const eventId = liveRoundEventId(round.id);
-          const completed = liveRoundCompletedCount(round);
-          const total = round.total_competitors ?? 0;
-          return (
-            <li key={round.id}>
-              <Link
-                href={`/live/${competitionId}/rounds/${encodeURIComponent(round.id)}`}
-                prefetch={false}
-                className="flex items-center gap-3 rounded-xl border p-4 hover:bg-accent/40 transition-colors"
-              >
-                <span
-                  className={`cubing-icon event-${eventId} text-2xl shrink-0`}
-                  aria-hidden
-                />
-                <div className="min-w-0 grow space-y-1">
-                  <p className="font-medium leading-snug">
-                    {liveRoundLabel(round.id)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {eventNames[eventId] ?? eventId}
-                    {total > 0 ? ` · ${completed}/${total} resultados` : null}
-                  </p>
-                </div>
-                <Badge
-                  variant={
-                    isLiveRoundInProgress(round) ? "default" : "secondary"
-                  }
-                >
-                  {liveRoundSpectatorLabel(round)}
-                </Badge>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <RoundGrid competitionId={competitionId} rounds={rounds} nowMs={nowMs} />
     </section>
+  );
+}
+
+function RoundGrid({
+  competitionId,
+  rounds,
+  nowMs,
+}: {
+  competitionId: string;
+  rounds: ScheduledLiveRound[];
+  nowMs: number;
+}) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {rounds.map((round) => {
+        const eventId = liveRoundEventId(round.id);
+        const completed = liveRoundCompletedCount(round);
+        const total = round.total_competitors ?? 0;
+        const schedule = round.schedule;
+        const timeRange =
+          schedule != null
+            ? formatScheduleTimeRange(
+                schedule.startTime,
+                schedule.endTime,
+                schedule.timeZone,
+              )
+            : null;
+        const inProgress = isLiveRoundInProgress(round);
+        const isFuture =
+          schedule != null && new Date(schedule.startTime).getTime() > nowMs;
+
+        return (
+          <li key={round.id}>
+            <Link
+              href={`/live/${competitionId}/rounds/${encodeURIComponent(round.id)}`}
+              prefetch={false}
+              className={cn(
+                "flex items-center gap-3 rounded-xl border p-4 transition-colors hover:bg-accent/40",
+                isFuture && !inProgress && "opacity-70",
+              )}
+            >
+              <span
+                className={`cubing-icon event-${eventId} text-2xl shrink-0`}
+                aria-hidden
+              />
+              <div className="min-w-0 grow space-y-1">
+                <p className="font-medium leading-snug">
+                  {liveRoundLabel(round.id)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {timeRange
+                    ? timeRange
+                    : total > 0
+                      ? `${completed}/${total} resultados`
+                      : null}
+                  {timeRange && total > 0
+                    ? ` · ${completed}/${total} resultados`
+                    : null}
+                </p>
+              </div>
+              <Badge variant={inProgress ? "default" : "secondary"}>
+                {liveRoundSpectatorLabel(round)}
+              </Badge>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

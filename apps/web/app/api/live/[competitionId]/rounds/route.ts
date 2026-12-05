@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { reportError } from "@/lib/report-error";
-import { fetchLiveCompetitionMeta, fetchLiveRounds } from "@/lib/live/wca";
+import { buildLiveRoundsPayload } from "@/lib/live/build-rounds-payload";
+import { fetchLiveCompetitionMeta } from "@/lib/live/wca";
 import { officialLiveUrl, usesClassicWcaLive } from "@/lib/live/urls";
 
 const CACHE_HEADERS = {
@@ -56,19 +57,12 @@ export async function GET(
       );
     }
 
-    const rounds = await fetchLiveRounds(competitionId);
+    const data = await buildLiveRoundsPayload(competitionId, meta);
 
     return NextResponse.json(
       {
         success: true,
-        data: {
-          competition: meta,
-          rounds: rounds.rounds,
-          officialLiveUrl: officialLiveUrl(
-            competitionId,
-            meta.scoretakingSoftware,
-          ),
-        },
+        data,
       },
       { headers: CACHE_HEADERS },
     );

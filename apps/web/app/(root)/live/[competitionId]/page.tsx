@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { fetchLiveCompetitionMeta, fetchLiveRounds } from "@/lib/live/wca";
+import { buildLiveRoundsPayload } from "@/lib/live/build-rounds-payload";
+import { fetchLiveCompetitionMeta } from "@/lib/live/wca";
 import { officialLiveUrl, usesClassicWcaLive } from "@/lib/live/urls";
 import { WcaLiveUnsupported } from "../_components/wca-live-unsupported";
 import { LiveCompetitionView } from "./_components/live-competition-view";
@@ -56,23 +57,16 @@ export default async function LiveCompetitionPage({ params }: Props) {
     );
   }
 
-  let rounds;
+  let payload;
   try {
-    rounds = await fetchLiveRounds(competitionId);
+    payload = await buildLiveRoundsPayload(competitionId, meta);
   } catch {
     notFound();
   }
 
   return (
     <main className="grow container mx-auto px-4 py-8">
-      <LiveCompetitionView
-        competitionId={competitionId}
-        initial={{
-          competition: meta,
-          rounds: rounds.rounds,
-          officialLiveUrl: officialUrl,
-        }}
-      />
+      <LiveCompetitionView competitionId={competitionId} initial={payload} />
     </main>
   );
 }

@@ -1,8 +1,11 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const fetchLiveCompetitionMeta = vi.hoisted(() => vi.fn());
 const fetchLiveRounds = vi.hoisted(() => vi.fn());
+const getPublicWcif = vi.hoisted(() => vi.fn());
 
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -12,6 +15,10 @@ vi.mock("next/server", async (importOriginal) => ({
 vi.mock("@/lib/live/wca", () => ({
   fetchLiveCompetitionMeta,
   fetchLiveRounds,
+}));
+
+vi.mock("@/app/(root)/competitions/[id]/_lib/queries", () => ({
+  getPublicWcif,
 }));
 
 import { GET } from "./route";
@@ -24,11 +31,13 @@ function request(competitionId: string) {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  getPublicWcif.mockResolvedValue(null);
 });
 
 afterEach(() => {
   fetchLiveCompetitionMeta.mockReset();
   fetchLiveRounds.mockReset();
+  getPublicWcif.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -71,7 +80,57 @@ describe("GET /api/live/[competitionId]/rounds", () => {
     );
     expect(body.success).toBe(true);
     expect(body.data.rounds).toHaveLength(1);
+    expect(body.data.rounds[0]).toMatchObject({
+      id: "333-r1",
+      schedule: null,
+    });
     expect(body.data.officialLiveUrl).toContain("/competitions/Foo2026/live");
+    expect(getPublicWcif).toHaveBeenCalledWith("Foo2026");
+  });
+
+  it("attaches WCIF schedule windows when available", async () => {
+    fetchLiveCompetitionMeta.mockResolvedValue({
+      id: "Foo2026",
+      name: "Foo 2026",
+      scoretakingSoftware: "internal",
+      startDate: "2026-01-01",
+      endDate: "2026-01-02",
+      city: "CDMX",
+      venue: "Venue",
+    });
+    fetchLiveRounds.mockResolvedValue({
+      rounds: [{ id: "333-r1", format: "a", state: "open" }],
+    });
+    getPublicWcif.mockResolvedValue({
+      schedule: {
+        venues: [
+          {
+            timezone: "America/Mexico_City",
+            rooms: [
+              {
+                activities: [
+                  {
+                    activityCode: "333-r1",
+                    startTime: "2026-01-01T20:00:00Z",
+                    endTime: "2026-01-01T21:00:00Z",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const response = await request("Foo2026");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.rounds[0].schedule).toMatchObject({
+      startTime: "2026-01-01T20:00:00Z",
+      endTime: "2026-01-01T21:00:00Z",
+      timeZone: "America/Mexico_City",
+    });
   });
 
   it("returns 502 when upstream fails", async () => {
