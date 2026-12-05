@@ -84,7 +84,7 @@ describe("live format helpers", () => {
     ).toBe(44);
   });
 
-  it("treats only incomplete open rounds as in progress", () => {
+  it("treats only started incomplete open rounds as in progress", () => {
     expect(
       isLiveRoundInProgress({
         state: "open",
@@ -92,6 +92,13 @@ describe("live format helpers", () => {
         total_competitors: 65,
       }),
     ).toBe(true);
+    expect(
+      isLiveRoundInProgress({
+        state: "open",
+        completed_competitors: 0,
+        total_competitors: 27,
+      }),
+    ).toBe(false);
     expect(
       isLiveRoundInProgress({
         state: "open",
@@ -113,6 +120,13 @@ describe("live format helpers", () => {
         total_competitors: 65,
       }),
     ).toBe("En curso");
+    expect(
+      liveRoundSpectatorLabel({
+        state: "open",
+        completed_competitors: 0,
+        total_competitors: 27,
+      }),
+    ).toBe("Abierta");
     expect(
       liveRoundSpectatorLabel({
         state: "open",
