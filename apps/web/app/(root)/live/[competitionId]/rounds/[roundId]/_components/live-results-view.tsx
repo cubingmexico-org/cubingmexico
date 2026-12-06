@@ -288,7 +288,7 @@ export function LiveResultsView({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-14">#</TableHead>
+                <TableHead className="w-14 text-center">#</TableHead>
                 <TableHead>Competidor</TableHead>
                 <TableHead>Región</TableHead>
                 {Array.from({ length: attemptCount }, (_, i) => (
@@ -296,8 +296,8 @@ export function LiveResultsView({
                     {i + 1}
                   </TableHead>
                 ))}
-                <TableHead className="text-right">Average</TableHead>
-                <TableHead className="text-right">Single</TableHead>
+                <TableHead className="pr-3 text-right">Average</TableHead>
+                <TableHead className="pr-3 text-right">Single</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -382,7 +382,7 @@ function ResultRow({
           </TableCell>
         );
       })}
-      <TableCell className="text-right">
+      <TableCell className="whitespace-nowrap pr-3 text-right">
         <RecordValue
           regional={result.average_record_tag}
           state={result.stateAverageRecord}
@@ -390,7 +390,7 @@ function ResultRow({
           {formatLiveResultValue(eventId, result.average, "average")}
         </RecordValue>
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="whitespace-nowrap pr-3 text-right">
         <RecordValue
           regional={result.single_record_tag}
           state={result.stateSingleRecord}
