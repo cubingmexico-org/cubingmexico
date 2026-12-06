@@ -3,6 +3,8 @@ import {
   formatLiveResultValue,
   formatRecordTag,
   isLiveRoundInProgress,
+  liveAdvancementSummary,
+  liveResultAdvancementStatus,
   liveRoundCompletedCount,
   liveRoundEventId,
   liveRoundLabel,
@@ -140,5 +142,40 @@ describe("live format helpers", () => {
         total_competitors: 78,
       }),
     ).toBe("Cerrada");
+  });
+
+  it("maps WCA advancing flags to spectator status", () => {
+    expect(
+      liveResultAdvancementStatus({
+        advancing: false,
+        advancing_questionable: true,
+      }),
+    ).toBe("provisional");
+    expect(
+      liveResultAdvancementStatus({
+        advancing: true,
+        advancing_questionable: false,
+      }),
+    ).toBe("confirmed");
+    expect(
+      liveResultAdvancementStatus({
+        advancing: false,
+        advancing_questionable: false,
+      }),
+    ).toBeNull();
+
+    expect(
+      liveAdvancementSummary([
+        { advancing: false, advancing_questionable: true },
+        { advancing: false, advancing_questionable: true },
+        { advancing: false, advancing_questionable: false },
+      ]),
+    ).toEqual({ count: 2, provisional: true });
+    expect(
+      liveAdvancementSummary([
+        { advancing: true, advancing_questionable: false },
+        { advancing: true, advancing_questionable: false },
+      ]),
+    ).toEqual({ count: 2, provisional: false });
   });
 });

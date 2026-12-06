@@ -18,17 +18,23 @@ import { RecordBadges } from "@/components/record-badges";
 import {
   formatLiveResultValue,
   isLiveRoundInProgress,
+  liveAdvancementSummary,
+  liveResultAdvancementStatus,
   liveRoundEventId,
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
 import { formatLiveResultPlace } from "@/lib/utils";
+import type { ScheduledLiveRound } from "@/lib/live/schedule";
 import type {
   EnrichedLiveCompetitor,
   EnrichedLiveResult,
   EnrichedLiveRoundDetails,
-  LiveRoundSummary,
 } from "@/lib/live/types";
+import {
+  LiveAdvancementNote,
+  livePlaceCellClassName,
+} from "../../../../_components/live-place-cell";
 import { LiveRegion } from "../../../../_components/live-region";
 import { useVisiblePoll } from "../../../../_components/use-visible-poll";
 import { LiveProjector } from "./live-projector";
@@ -48,7 +54,7 @@ export function LiveResultsView({
 }) {
   const [activeRoundId, setActiveRoundId] = useState(initialRoundId);
   const [data, setData] = useState(initial);
-  const [rounds, setRounds] = useState<LiveRoundSummary[]>([]);
+  const [rounds, setRounds] = useState<ScheduledLiveRound[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [projectorOpen, setProjectorOpen] = useState(false);
   const [roundLoading, setRoundLoading] = useState(false);
@@ -103,7 +109,7 @@ export function LiveResultsView({
         if (!response.ok) return;
         const json = (await response.json()) as {
           success: boolean;
-          data?: { rounds: LiveRoundSummary[] };
+          data?: { rounds: ScheduledLiveRound[] };
         };
         if (!cancelled && json.success && json.data) {
           setRounds(json.data.rounds);
@@ -157,6 +163,7 @@ export function LiveResultsView({
   const eventId = sortedResults[0]?.event_id ?? liveRoundEventId(activeRoundId);
   const title = liveRoundLabel(activeRoundId);
   const competitionName = data.competitionName ?? competitionId;
+  const advancement = liveAdvancementSummary(sortedResults);
 
   if (projectorOpen) {
     return (
@@ -229,6 +236,12 @@ export function LiveResultsView({
                   "single",
                 )}
               </span>
+            ) : null}
+            {advancement ? (
+              <LiveAdvancementNote
+                count={advancement.count}
+                provisional={advancement.provisional}
+              />
             ) : null}
           </div>
         </div>
@@ -321,10 +334,15 @@ function ResultRow({
   const placeLabel = formatLiveResultPlace(result.local_pos, result.global_pos);
   const name = competitor?.name ?? `Registrant ${result.registration_id}`;
   const wcaId = competitor?.wca_id;
+  const advancementStatus = liveResultAdvancementStatus(result);
 
   return (
     <TableRow>
-      <TableCell className="tabular-nums font-medium">{placeLabel}</TableCell>
+      <TableCell>
+        <span className={livePlaceCellClassName(advancementStatus)}>
+          {placeLabel}
+        </span>
+      </TableCell>
       <TableCell>
         {wcaId ? (
           <Link
