@@ -1,21 +1,22 @@
-import { Badge } from "@workspace/ui/components/badge";
+import type { ReactNode } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 
+/** Solid WCA Live–style chips (PR blue superscript, not muted outline pills). */
 export function recordBadgeClass(type: string | null | undefined): string {
   if (type === "WR") {
-    return "bg-amber-500/15 text-amber-700 border-amber-500/30 dark:text-amber-400";
+    return "bg-red-600 text-white";
   }
   if (type === "NAR") {
-    return "bg-blue-500/15 text-blue-700 border-blue-500/30 dark:text-blue-400";
+    return "bg-orange-500 text-white";
   }
   if (type === "NR") {
-    return "bg-green-500/15 text-green-700 border-green-500/30 dark:text-green-400";
+    return "bg-green-600 text-white";
   }
   if (type === "SR") {
-    return "bg-violet-500/15 text-violet-700 border-violet-500/30 dark:text-violet-400";
+    return "bg-violet-600 text-white";
   }
   if (type === "PR") {
-    return "bg-muted text-muted-foreground border-border";
+    return "bg-sky-600 text-white";
   }
   return "";
 }
@@ -36,12 +37,14 @@ export function visibleRecordTags(
 
 function BadgeChip({ tag }: { tag: string }) {
   return (
-    <Badge
-      variant="outline"
-      className={cn("text-xs px-1 py-0 h-5", recordBadgeClass(tag))}
+    <span
+      className={cn(
+        "rounded-sm px-0.5 text-[0.625rem] font-bold leading-none tracking-wide",
+        recordBadgeClass(tag),
+      )}
     >
       {tag}
-    </Badge>
+    </span>
   );
 }
 
@@ -50,19 +53,57 @@ export function RecordBadges({
   regional,
   state,
   className,
+  placement = "inline",
 }: {
   regional?: string | null;
   state?: string | null;
   className?: string;
+  /** `corner` = WCA Live superscript on the result value. */
+  placement?: "inline" | "corner";
 }) {
   const tags = visibleRecordTags(regional, state);
   if (tags.length === 0) return null;
 
   return (
-    <span className={cn("inline-flex items-center gap-1", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5",
+        placement === "corner" &&
+          "pointer-events-none absolute top-0 left-full z-10 ml-0.5 -translate-y-1/3",
+        className,
+      )}
+    >
       {tags.map((tag) => (
         <BadgeChip key={tag} tag={tag} />
       ))}
+    </span>
+  );
+}
+
+/** Result value with WCA Live–style corner record tags. */
+export function RecordValue({
+  children,
+  regional,
+  state,
+  className,
+}: {
+  children: ReactNode;
+  regional?: string | null;
+  state?: string | null;
+  className?: string;
+}) {
+  const hasRecord = visibleRecordTags(regional, state).length > 0;
+
+  return (
+    <span
+      className={cn(
+        "relative inline-block tabular-nums",
+        hasRecord && "font-semibold",
+        className,
+      )}
+    >
+      {children}
+      <RecordBadges regional={regional} state={state} placement="corner" />
     </span>
   );
 }

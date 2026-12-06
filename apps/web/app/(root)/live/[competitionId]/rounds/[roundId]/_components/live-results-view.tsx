@@ -14,11 +14,13 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
-import { RecordBadges } from "@/components/record-badges";
+import { RecordValue } from "@/components/record-badges";
 import {
   formatLiveResultValue,
+  isLiveFinalRound,
   isLiveRoundInProgress,
   liveAdvancementSummary,
+  liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundEventId,
   liveRoundLabel,
@@ -163,6 +165,8 @@ export function LiveResultsView({
   const eventId = sortedResults[0]?.event_id ?? liveRoundEventId(activeRoundId);
   const title = liveRoundLabel(activeRoundId);
   const competitionName = data.competitionName ?? competitionId;
+  const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
+  const isFinal = isLiveFinalRound(activeRoundId, roundIds);
   const advancement = liveAdvancementSummary(sortedResults);
 
   if (projectorOpen) {
@@ -237,11 +241,8 @@ export function LiveResultsView({
                 )}
               </span>
             ) : null}
-            {advancement ? (
-              <LiveAdvancementNote
-                count={advancement.count}
-                provisional={advancement.provisional}
-              />
+            {advancement && !advancement.provisional && !isFinal ? (
+              <LiveAdvancementNote count={advancement.count} />
             ) : null}
           </div>
         </div>
@@ -307,6 +308,7 @@ export function LiveResultsView({
                   competitor={competitorsById.get(result.registration_id)}
                   attemptCount={attemptCount}
                   eventId={eventId}
+                  isFinal={isFinal}
                 />
               ))}
             </TableBody>
@@ -322,11 +324,13 @@ function ResultRow({
   competitor,
   attemptCount,
   eventId,
+  isFinal,
 }: {
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | undefined;
   attemptCount: number;
   eventId: string;
+  isFinal: boolean;
 }) {
   const attemptsByNumber = new Map(
     result.attempts.map((a) => [a.attempt_number, a.value]),
@@ -334,14 +338,19 @@ function ResultRow({
   const placeLabel = formatLiveResultPlace(result.local_pos, result.global_pos);
   const name = competitor?.name ?? `Registrant ${result.registration_id}`;
   const wcaId = competitor?.wca_id;
-  const advancementStatus = liveResultAdvancementStatus(result);
+  const place = result.local_pos ?? result.global_pos;
+  const medal = isFinal ? liveMedalPlace(place) : null;
+  const advancementStatus = medal ? null : liveResultAdvancementStatus(result);
 
   return (
     <TableRow>
-      <TableCell>
-        <span className={livePlaceCellClassName(advancementStatus)}>
-          {placeLabel}
-        </span>
+      <TableCell
+        className={livePlaceCellClassName({
+          advancement: advancementStatus,
+          medal,
+        })}
+      >
+        {placeLabel}
       </TableCell>
       <TableCell>
         {wcaId ? (
@@ -374,22 +383,20 @@ function ResultRow({
         );
       })}
       <TableCell className="text-right">
-        <span className="inline-flex items-center justify-end gap-1.5 tabular-nums">
+        <RecordValue
+          regional={result.average_record_tag}
+          state={result.stateAverageRecord}
+        >
           {formatLiveResultValue(eventId, result.average, "average")}
-          <RecordBadges
-            regional={result.average_record_tag}
-            state={result.stateAverageRecord}
-          />
-        </span>
+        </RecordValue>
       </TableCell>
       <TableCell className="text-right">
-        <span className="inline-flex items-center justify-end gap-1.5 tabular-nums">
+        <RecordValue
+          regional={result.single_record_tag}
+          state={result.stateSingleRecord}
+        >
           {formatLiveResultValue(eventId, result.best, "single")}
-          <RecordBadges
-            regional={result.single_record_tag}
-            state={result.stateSingleRecord}
-          />
-        </span>
+        </RecordValue>
       </TableCell>
     </TableRow>
   );

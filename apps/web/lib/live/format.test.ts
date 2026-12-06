@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   formatLiveResultValue,
   formatRecordTag,
+  isLiveFinalRound,
   isLiveRoundInProgress,
   liveAdvancementSummary,
+  liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundCompletedCount,
   liveRoundEventId,
@@ -177,5 +179,21 @@ describe("live format helpers", () => {
         { advancing: true, advancing_questionable: false },
       ]),
     ).toEqual({ count: 2, provisional: false });
+  });
+
+  it("detects final rounds from the rounds list", () => {
+    const rounds = ["333oh-r1", "333oh-r2", "333oh-r3", "333-r1"];
+    expect(isLiveFinalRound("333oh-r3", rounds)).toBe(true);
+    expect(isLiveFinalRound("333oh-r2", rounds)).toBe(false);
+    expect(isLiveFinalRound("333-r1", rounds)).toBe(true);
+    expect(isLiveFinalRound("333oh-r3", [])).toBe(false);
+  });
+
+  it("maps podium places for medal colors", () => {
+    expect(liveMedalPlace(1)).toBe(1);
+    expect(liveMedalPlace(2)).toBe(2);
+    expect(liveMedalPlace(3)).toBe(3);
+    expect(liveMedalPlace(4)).toBeNull();
+    expect(liveMedalPlace(null)).toBeNull();
   });
 });

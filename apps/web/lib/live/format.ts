@@ -132,3 +132,35 @@ export function liveAdvancementSummary(
   const provisional = results.some((r) => r.advancing_questionable);
   return { count, provisional };
 }
+
+/**
+ * True when no later round exists for the same event in `roundIds`.
+ * Returns false if the list is empty so we do not treat every round as a
+ * final before the rounds payload has loaded.
+ */
+export function isLiveFinalRound(
+  roundId: string,
+  roundIds: readonly string[],
+): boolean {
+  if (roundIds.length === 0) return false;
+  const parsed = parseLiveRoundId(roundId);
+  if (!parsed) return false;
+  return !roundIds.some((id) => {
+    const other = parseLiveRoundId(id);
+    return (
+      other != null &&
+      other.eventId === parsed.eventId &&
+      other.roundNumber > parsed.roundNumber
+    );
+  });
+}
+
+export type LiveMedalPlace = 1 | 2 | 3;
+
+/** Podium place for finals; otherwise null. */
+export function liveMedalPlace(
+  place: number | null | undefined,
+): LiveMedalPlace | null {
+  if (place === 1 || place === 2 || place === 3) return place;
+  return null;
+}
