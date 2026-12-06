@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { recordBadgeClass, visibleRecordTags } from "./record-badges";
 
 describe("recordBadgeClass", () => {
-  it("maps known record markers", () => {
-    expect(recordBadgeClass("WR")).toContain("amber");
-    expect(recordBadgeClass("NAR")).toContain("blue");
+  it("maps known record markers to solid WCA-style colors", () => {
+    expect(recordBadgeClass("WR")).toContain("red");
+    expect(recordBadgeClass("NAR")).toContain("orange");
     expect(recordBadgeClass("NR")).toContain("green");
     expect(recordBadgeClass("SR")).toContain("violet");
-    expect(recordBadgeClass("PR")).toContain("muted");
+    expect(recordBadgeClass("PR")).toContain("sky");
   });
 
   it("returns empty for unknown or null tags", () => {

@@ -12,10 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { RecordBadges } from "@/components/record-badges";
+import { RecordValue } from "@/components/record-badges";
 import {
   formatLiveResultValue,
+  isLiveFinalRound,
   liveAdvancementSummary,
+  liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundEventId,
   liveRoundLabel,
@@ -157,6 +159,8 @@ export function LiveProjector({
 
   const page = nonempty.slice(topIndex, topIndex + pageSize);
   const opacity = phase === "hiding" ? 0 : phase === "showing" ? 0.35 : 1;
+  const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
+  const isFinal = isLiveFinalRound(roundId, roundIds);
   const advancement = liveAdvancementSummary(nonempty);
 
   return (
@@ -253,11 +257,8 @@ export function LiveProjector({
                   )}
                 </span>
               ) : null}
-              {advancement ? (
-                <LiveAdvancementNote
-                  count={advancement.count}
-                  provisional={advancement.provisional}
-                />
+              {advancement && !advancement.provisional && !isFinal ? (
+                <LiveAdvancementNote count={advancement.count} />
               ) : null}
             </p>
           ) : null}
@@ -317,7 +318,11 @@ export function LiveProjector({
               );
               const name =
                 competitor?.name ?? `Registrant ${result.registration_id}`;
-              const advancementStatus = liveResultAdvancementStatus(result);
+              const place = result.local_pos ?? result.global_pos;
+              const medal = isFinal ? liveMedalPlace(place) : null;
+              const advancementStatus = medal
+                ? null
+                : liveResultAdvancementStatus(result);
 
               return (
                 <tr
@@ -325,15 +330,14 @@ export function LiveProjector({
                   className="border-b border-zinc-900"
                   style={{ height: ROW_HEIGHT_PX }}
                 >
-                  <td className="px-3">
-                    <span
-                      className={livePlaceCellClassName(
-                        advancementStatus,
-                        "font-semibold",
-                      )}
-                    >
-                      {placeLabel}
-                    </span>
+                  <td
+                    className={livePlaceCellClassName({
+                      advancement: advancementStatus,
+                      medal,
+                      className: "px-3 font-semibold",
+                    })}
+                  >
+                    {placeLabel}
                   </td>
                   <td className="px-3 font-medium">{name}</td>
                   <td className="px-3">
@@ -356,26 +360,24 @@ export function LiveProjector({
                     );
                   })}
                   <td className="px-3 text-right">
-                    <span className="inline-flex items-center justify-end gap-2 tabular-nums">
+                    <RecordValue
+                      regional={result.average_record_tag}
+                      state={result.stateAverageRecord}
+                    >
                       {formatLiveResultValue(
                         eventId,
                         result.average,
                         "average",
                       )}
-                      <RecordBadges
-                        regional={result.average_record_tag}
-                        state={result.stateAverageRecord}
-                      />
-                    </span>
+                    </RecordValue>
                   </td>
                   <td className="px-3 text-right">
-                    <span className="inline-flex items-center justify-end gap-2 tabular-nums">
+                    <RecordValue
+                      regional={result.single_record_tag}
+                      state={result.stateSingleRecord}
+                    >
                       {formatLiveResultValue(eventId, result.best, "single")}
-                      <RecordBadges
-                        regional={result.single_record_tag}
-                        state={result.stateSingleRecord}
-                      />
-                    </span>
+                    </RecordValue>
                   </td>
                 </tr>
               );
