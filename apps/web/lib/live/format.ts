@@ -101,3 +101,34 @@ export function formatRecordTag(tag: string | null | undefined): string | null {
   if (!tag) return null;
   return tag;
 }
+
+type LiveAdvancementFields = {
+  advancing: boolean;
+  advancing_questionable: boolean;
+};
+
+/** Confirmed green once the round is settled; yellow while still provisional. */
+export type LiveAdvancementStatus = "confirmed" | "provisional" | null;
+
+export function liveResultAdvancementStatus(
+  result: LiveAdvancementFields,
+): LiveAdvancementStatus {
+  if (result.advancing) return "confirmed";
+  if (result.advancing_questionable) return "provisional";
+  return null;
+}
+
+export function countLiveAdvancing(
+  results: readonly LiveAdvancementFields[],
+): number {
+  return results.filter((r) => r.advancing || r.advancing_questionable).length;
+}
+
+export function liveAdvancementSummary(
+  results: readonly LiveAdvancementFields[],
+): { count: number; provisional: boolean } | null {
+  const count = countLiveAdvancing(results);
+  if (count <= 0) return null;
+  const provisional = results.some((r) => r.advancing_questionable);
+  return { count, provisional };
+}

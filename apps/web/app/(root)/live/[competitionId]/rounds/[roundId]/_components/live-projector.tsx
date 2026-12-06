@@ -6,23 +6,37 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
 import { RecordBadges } from "@/components/record-badges";
 import {
   formatLiveResultValue,
+  liveAdvancementSummary,
+  liveResultAdvancementStatus,
   liveRoundEventId,
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
+import {
+  formatScheduleDayHeading,
+  formatScheduleTimeRange,
+  groupRoundsByScheduleDay,
+  type ScheduledLiveRound,
+} from "@/lib/live/schedule";
 import { formatLiveResultPlace } from "@/lib/utils";
 import type {
   EnrichedLiveCompetitor,
   EnrichedLiveResult,
   LiveRoundSummary,
 } from "@/lib/live/types";
+import {
+  LiveAdvancementNote,
+  livePlaceCellClassName,
+} from "../../../../_components/live-place-cell";
 import { LiveRegion } from "../../../../_components/live-region";
 
 const ROW_HEIGHT_PX = 52;
@@ -59,7 +73,7 @@ export function LiveProjector({
   title: string;
   competitionName: string;
   roundId: string;
-  rounds: LiveRoundSummary[];
+  rounds: ScheduledLiveRound[];
   eventId: string;
   attemptCount: number;
   timeLimit: LiveRoundSummary["timeLimit"];
@@ -107,6 +121,14 @@ export function LiveProjector({
     setPhase("showing");
   }, [roundId]);
 
+  const selectRoundGroups = useMemo(() => {
+    const list: ScheduledLiveRound[] =
+      rounds.length > 0
+        ? rounds
+        : [{ id: roundId, format: "a", state: "open", schedule: null }];
+    return groupRoundsByScheduleDay(list);
+  }, [rounds, roundId]);
+
   useEffect(() => {
     if (paused) return;
 
@@ -135,10 +157,7 @@ export function LiveProjector({
 
   const page = nonempty.slice(topIndex, topIndex + pageSize);
   const opacity = phase === "hiding" ? 0 : phase === "showing" ? 0.35 : 1;
-  const selectRounds =
-    rounds.length > 0
-      ? rounds
-      : [{ id: roundId, format: "a", state: "open" as const }];
+  const advancement = liveAdvancementSummary(nonempty);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-zinc-950 text-zinc-50">
@@ -162,33 +181,60 @@ export function LiveProjector({
                 <SelectValue placeholder="Elegir ronda" />
               </SelectTrigger>
               <SelectContent className="z-60 max-h-80 border-zinc-700 bg-zinc-900 text-zinc-100">
-                {selectRounds.map((round) => {
-                  const roundEventId = liveRoundEventId(round.id);
-                  const label = liveRoundLabel(round.id);
+                {selectRoundGroups.map((group) => {
+                  const groupKey = group.dayKey ?? "unscheduled";
+                  const heading =
+                    group.dayKey != null
+                      ? formatScheduleDayHeading(group.dayKey)
+                      : "Sin horario";
                   return (
-                    <SelectItem
-                      key={round.id}
-                      value={round.id}
-                      textValue={label}
-                      className="focus:bg-zinc-800 focus:text-zinc-50"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          className={`cubing-icon event-${roundEventId}`}
-                          aria-hidden
-                        />
-                        <span>{label}</span>
-                        <span className="text-zinc-500">
-                          · {liveRoundSpectatorLabel(round)}
-                        </span>
-                      </span>
-                    </SelectItem>
+                    <SelectGroup key={groupKey}>
+                      <SelectLabel className="capitalize text-zinc-400">
+                        {heading}
+                      </SelectLabel>
+                      {group.rounds.map((round) => {
+                        const roundEventId = liveRoundEventId(round.id);
+                        const label = liveRoundLabel(round.id);
+                        const timeRange =
+                          round.schedule != null
+                            ? formatScheduleTimeRange(
+                                round.schedule.startTime,
+                                round.schedule.endTime,
+                                round.schedule.timeZone,
+                              )
+                            : null;
+                        return (
+                          <SelectItem
+                            key={round.id}
+                            value={round.id}
+                            textValue={label}
+                            className="focus:bg-zinc-800 focus:text-zinc-50"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className={`cubing-icon event-${roundEventId}`}
+                                aria-hidden
+                              />
+                              <span>{label}</span>
+                              {timeRange ? (
+                                <span className="text-zinc-500">
+                                  · {timeRange}
+                                </span>
+                              ) : null}
+                              <span className="text-zinc-500">
+                                · {liveRoundSpectatorLabel(round)}
+                              </span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectGroup>
                   );
                 })}
               </SelectContent>
             </Select>
           </div>
-          {cutoff || timeLimit ? (
+          {cutoff || timeLimit || advancement ? (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400">
               {cutoff ? (
                 <span>
@@ -206,6 +252,12 @@ export function LiveProjector({
                     "single",
                   )}
                 </span>
+              ) : null}
+              {advancement ? (
+                <LiveAdvancementNote
+                  count={advancement.count}
+                  provisional={advancement.provisional}
+                />
               ) : null}
             </p>
           ) : null}
@@ -265,6 +317,7 @@ export function LiveProjector({
               );
               const name =
                 competitor?.name ?? `Registrant ${result.registration_id}`;
+              const advancementStatus = liveResultAdvancementStatus(result);
 
               return (
                 <tr
@@ -272,8 +325,15 @@ export function LiveProjector({
                   className="border-b border-zinc-900"
                   style={{ height: ROW_HEIGHT_PX }}
                 >
-                  <td className="px-3 tabular-nums font-semibold">
-                    {placeLabel}
+                  <td className="px-3">
+                    <span
+                      className={livePlaceCellClassName(
+                        advancementStatus,
+                        "font-semibold",
+                      )}
+                    >
+                      {placeLabel}
+                    </span>
                   </td>
                   <td className="px-3 font-medium">{name}</td>
                   <td className="px-3">
