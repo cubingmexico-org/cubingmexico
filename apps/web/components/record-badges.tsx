@@ -68,9 +68,7 @@ export function RecordBadges({
     <span
       className={cn(
         "inline-flex items-center gap-0.5",
-        // In-flow superscript so tags take width and are not clipped by
-        // overflow-x scroll containers (absolute left-full was getting cut off).
-        placement === "corner" && "shrink-0 -translate-y-1.5 self-start",
+        placement === "corner" && "absolute top-0 right-0 -translate-y-1/3",
         className,
       )}
     >
@@ -81,7 +79,10 @@ export function RecordBadges({
   );
 }
 
-/** Result value with WCA Live–style corner record tags. */
+/**
+ * Result value with WCA Live–style corner record tags.
+ * Always reserves a right gutter so times stay column-aligned with or without tags.
+ */
 export function RecordValue({
   children,
   regional,
@@ -96,11 +97,11 @@ export function RecordValue({
   return (
     <span
       className={cn(
-        "inline-flex items-start justify-end gap-0.5 font-semibold tabular-nums",
+        "relative inline-block pr-5 text-right font-semibold tabular-nums",
         className,
       )}
     >
-      <span>{children}</span>
+      {children}
       <RecordBadges regional={regional} state={state} placement="corner" />
     </span>
   );

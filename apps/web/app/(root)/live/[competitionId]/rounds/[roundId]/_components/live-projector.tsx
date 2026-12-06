@@ -212,7 +212,8 @@ export function LiveProjector({
                         const inProgress = isLiveRoundInProgress(round);
                         const isCurrent = round.id === roundId;
                         const status = liveRoundSpectatorLabel(round);
-                        const muted = !inProgress && !isCurrent;
+                        // Only mute pre-opened rounds that have not started yet.
+                        const muted = status === "Abierta" && !isCurrent;
                         return (
                           <SelectItem
                             key={round.id}
