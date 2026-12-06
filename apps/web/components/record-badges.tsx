@@ -68,8 +68,9 @@ export function RecordBadges({
     <span
       className={cn(
         "inline-flex items-center gap-0.5",
-        placement === "corner" &&
-          "pointer-events-none absolute top-0 left-full z-10 ml-0.5 -translate-y-1/3",
+        // In-flow superscript so tags take width and are not clipped by
+        // overflow-x scroll containers (absolute left-full was getting cut off).
+        placement === "corner" && "shrink-0 -translate-y-1.5 self-start",
         className,
       )}
     >
@@ -92,17 +93,14 @@ export function RecordValue({
   state?: string | null;
   className?: string;
 }) {
-  const hasRecord = visibleRecordTags(regional, state).length > 0;
-
   return (
     <span
       className={cn(
-        "relative inline-block tabular-nums",
-        hasRecord && "font-semibold",
+        "inline-flex items-start justify-end gap-0.5 font-semibold tabular-nums",
         className,
       )}
     >
-      {children}
+      <span>{children}</span>
       <RecordBadges regional={regional} state={state} placement="corner" />
     </span>
   );

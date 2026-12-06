@@ -12,7 +12,7 @@ export function livePlaceCellClassName({
   className?: string;
 }): string {
   return cn(
-    "tabular-nums font-medium",
+    "text-center tabular-nums font-medium",
     medal === 1 && "bg-amber-400 text-amber-950",
     medal === 2 && "bg-zinc-300 text-zinc-900",
     medal === 3 && "bg-orange-400 text-orange-950",

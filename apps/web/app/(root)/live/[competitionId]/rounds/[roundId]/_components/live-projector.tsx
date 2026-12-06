@@ -16,6 +16,7 @@ import { RecordValue } from "@/components/record-badges";
 import {
   formatLiveResultValue,
   isLiveFinalRound,
+  isLiveRoundInProgress,
   liveAdvancementSummary,
   liveMedalPlace,
   liveResultAdvancementStatus,
@@ -30,6 +31,7 @@ import {
   type ScheduledLiveRound,
 } from "@/lib/live/schedule";
 import { formatLiveResultPlace } from "@/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import type {
   EnrichedLiveCompetitor,
   EnrichedLiveResult,
@@ -207,26 +209,58 @@ export function LiveProjector({
                                 round.schedule.timeZone,
                               )
                             : null;
+                        const inProgress = isLiveRoundInProgress(round);
+                        const isCurrent = round.id === roundId;
+                        const status = liveRoundSpectatorLabel(round);
+                        const muted = !inProgress && !isCurrent;
                         return (
                           <SelectItem
                             key={round.id}
                             value={round.id}
                             textValue={label}
-                            className="focus:bg-zinc-800 focus:text-zinc-50"
+                            className={cn(
+                              "focus:bg-zinc-800 focus:text-zinc-50",
+                              isCurrent &&
+                                "bg-zinc-800 text-zinc-50 data-[highlighted]:bg-zinc-800",
+                              muted && "text-zinc-500",
+                              inProgress && "text-zinc-50",
+                            )}
                           >
-                            <span className="inline-flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-2",
+                                muted && "opacity-60",
+                              )}
+                            >
                               <span
                                 className={`cubing-icon event-${roundEventId}`}
                                 aria-hidden
                               />
-                              <span>{label}</span>
+                              <span
+                                className={cn(
+                                  inProgress || isCurrent
+                                    ? "font-medium text-zinc-50"
+                                    : undefined,
+                                )}
+                              >
+                                {label}
+                              </span>
                               {timeRange ? (
                                 <span className="text-zinc-500">
                                   · {timeRange}
                                 </span>
                               ) : null}
-                              <span className="text-zinc-500">
-                                · {liveRoundSpectatorLabel(round)}
+                              <span
+                                className={cn(
+                                  "text-zinc-500",
+                                  inProgress && "font-medium text-red-400",
+                                  isCurrent &&
+                                    !inProgress &&
+                                    "font-medium text-zinc-300",
+                                )}
+                              >
+                                · {status}
+                                {isCurrent ? " · viendo" : null}
                               </span>
                             </span>
                           </SelectItem>
@@ -294,7 +328,7 @@ export function LiveProjector({
         <table className="w-full border-collapse text-lg">
           <thead>
             <tr className="text-left text-zinc-400 border-b border-zinc-800">
-              <th className="px-3 py-3 w-16">#</th>
+              <th className="w-16 px-3 py-3 text-center">#</th>
               <th className="px-3 py-3">Competidor</th>
               <th className="px-3 py-3">Región</th>
               {Array.from({ length: attemptCount }, (_, i) => (
@@ -359,7 +393,7 @@ export function LiveProjector({
                       </td>
                     );
                   })}
-                  <td className="px-3 text-right">
+                  <td className="whitespace-nowrap px-3 text-right">
                     <RecordValue
                       regional={result.average_record_tag}
                       state={result.stateAverageRecord}
@@ -371,7 +405,7 @@ export function LiveProjector({
                       )}
                     </RecordValue>
                   </td>
-                  <td className="px-3 text-right">
+                  <td className="whitespace-nowrap px-3 text-right">
                     <RecordValue
                       regional={result.single_record_tag}
                       state={result.stateSingleRecord}
