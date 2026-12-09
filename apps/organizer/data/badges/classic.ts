@@ -94,9 +94,8 @@ export const classicBadge: BadgeDesignFile = {
         height: 400,
         rotation: 0,
         opacity: 1,
-        qrData:
-          "https://www.worldcubeassociation.org/competitions/Example2025/live",
-        qrDataSource: "wca-integrated-results",
+        qrData: "https://www.cubingmexico.net/live/",
+        qrDataSource: "cubing-mexico-live",
         qrForeground: "#000000",
         qrBackground: "#ffffff",
         qrErrorCorrection: "M",

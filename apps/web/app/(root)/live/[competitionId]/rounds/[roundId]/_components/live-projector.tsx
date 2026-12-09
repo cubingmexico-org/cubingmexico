@@ -21,6 +21,7 @@ import {
   liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundEventId,
+  liveRoundHasPendingPlaces,
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
@@ -42,6 +43,10 @@ import {
   livePlaceCellClassName,
 } from "../../../../_components/live-place-cell";
 import { LiveRegion } from "../../../../_components/live-region";
+import {
+  collectPodiumEntries,
+  LiveProjectorPodiumSlide,
+} from "./live-projector-podium-slide";
 
 const ROW_HEIGHT_PX = 52;
 const CHROME_HEIGHT_PX = 148;
@@ -50,6 +55,8 @@ const SHOWN_MS = 8_000;
 const HIDING_MS = 600;
 
 type Phase = "showing" | "shown" | "hiding";
+
+type ProjectorSlide = { kind: "podium" } | { kind: "results"; start: number };
 
 function rowsPerPage(): number {
   if (typeof window === "undefined") return 12;
@@ -71,6 +78,7 @@ export function LiveProjector({
   results,
   competitorsById,
   loading,
+  combinedMode = false,
   onRoundChange,
   onClose,
 }: {
@@ -85,6 +93,7 @@ export function LiveProjector({
   results: EnrichedLiveResult[];
   competitorsById: Map<number, EnrichedLiveCompetitor>;
   loading: boolean;
+  combinedMode?: boolean;
   onRoundChange: (roundId: string) => void;
   onClose: () => void;
 }) {
@@ -98,8 +107,42 @@ export function LiveProjector({
 
   const [paused, setPaused] = useState(false);
   const [phase, setPhase] = useState<Phase>("showing");
-  const [topIndex, setTopIndex] = useState(0);
+  const [slideIndex, setSlideIndex] = useState(0);
   const [pageSize, setPageSize] = useState(12);
+
+  const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
+  const isFinal = isLiveFinalRound(roundId, roundIds);
+  const hasPendingPlaces = liveRoundHasPendingPlaces(results);
+  const showPodium = isFinal && !hasPendingPlaces && nonempty.length > 0;
+
+  const podiumEntries = useMemo(
+    () =>
+      showPodium
+        ? collectPodiumEntries(nonempty, competitorsById, {
+            preferGlobalPlace: combinedMode,
+          })
+        : [],
+    [showPodium, nonempty, competitorsById, combinedMode],
+  );
+
+  const slides = useMemo((): ProjectorSlide[] => {
+    const list: ProjectorSlide[] = [];
+    if (podiumEntries.length > 0) {
+      list.push({ kind: "podium" });
+    }
+    if (nonempty.length === 0) {
+      return list;
+    }
+    for (let start = 0; start < nonempty.length; start += pageSize) {
+      list.push({ kind: "results", start });
+    }
+    return list;
+  }, [podiumEntries.length, nonempty.length, pageSize]);
+
+  const slideCount = slides.length;
+  const safeSlideIndex =
+    slideCount === 0 ? 0 : Math.min(slideIndex, slideCount - 1);
+  const currentSlide = slides[safeSlideIndex] ?? null;
 
   useEffect(() => {
     const update = () => setPageSize(rowsPerPage());
@@ -121,9 +164,15 @@ export function LiveProjector({
   }, [onClose]);
 
   useEffect(() => {
-    setTopIndex(0);
+    setSlideIndex(0);
     setPhase("showing");
   }, [roundId]);
+
+  useEffect(() => {
+    if (slideIndex >= slideCount && slideCount > 0) {
+      setSlideIndex(0);
+    }
+  }, [slideIndex, slideCount]);
 
   const selectRoundGroups = useMemo(() => {
     const list: ScheduledLiveRound[] =
@@ -142,27 +191,28 @@ export function LiveProjector({
     }
 
     if (phase === "shown") {
-      if (nonempty.length <= pageSize) return;
+      if (slideCount <= 1) return;
       const t = setTimeout(() => setPhase("hiding"), SHOWN_MS);
       return () => clearTimeout(t);
     }
 
     if (phase === "hiding") {
       const t = setTimeout(() => {
-        setTopIndex((prev) => {
-          const next = prev + pageSize;
-          return next >= nonempty.length ? 0 : next;
+        setSlideIndex((prev) => {
+          if (slideCount <= 0) return 0;
+          return (prev + 1) % slideCount;
         });
         setPhase("showing");
       }, HIDING_MS);
       return () => clearTimeout(t);
     }
-  }, [phase, paused, nonempty.length, pageSize]);
+  }, [phase, paused, slideCount]);
 
-  const page = nonempty.slice(topIndex, topIndex + pageSize);
+  const page =
+    currentSlide?.kind === "results"
+      ? nonempty.slice(currentSlide.start, currentSlide.start + pageSize)
+      : [];
   const opacity = phase === "hiding" ? 0 : phase === "showing" ? 0.35 : 1;
-  const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
-  const isFinal = isLiveFinalRound(roundId, roundIds);
   const advancement = liveAdvancementSummary(nonempty);
 
   return (
@@ -212,8 +262,10 @@ export function LiveProjector({
                         const inProgress = isLiveRoundInProgress(round);
                         const isCurrent = round.id === roundId;
                         const status = liveRoundSpectatorLabel(round);
-                        // Only mute pre-opened rounds that have not started yet.
-                        const muted = status === "Abierta" && !isCurrent;
+                        // Mute rounds that have not started yet.
+                        const muted =
+                          (status === "Abierta" || status === "Pendiente") &&
+                          !isCurrent;
                         return (
                           <SelectItem
                             key={round.id}
@@ -273,8 +325,9 @@ export function LiveProjector({
               </SelectContent>
             </Select>
           </div>
-          {cutoff || timeLimit || advancement ? (
+          {cutoff || timeLimit || advancement || combinedMode ? (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400">
+              {combinedMode ? <span>Resultados combinados</span> : null}
               {cutoff ? (
                 <span>
                   Corte:{" "}
@@ -326,99 +379,106 @@ export function LiveProjector({
         className="relative flex-1 overflow-hidden px-4 py-2 transition-opacity duration-500"
         style={{ opacity: loading ? 0.4 : opacity }}
       >
-        <table className="w-full border-collapse text-lg">
-          <thead>
-            <tr className="text-left text-zinc-400 border-b border-zinc-800">
-              <th className="w-16 px-3 py-3 text-center">#</th>
-              <th className="px-3 py-3">Competidor</th>
-              <th className="px-3 py-3">Región</th>
-              {Array.from({ length: attemptCount }, (_, i) => (
-                <th key={i} className="px-3 py-3 text-right tabular-nums">
-                  {i + 1}
-                </th>
-              ))}
-              <th className="px-3 py-3 text-right">Avg</th>
-              <th className="px-3 py-3 text-right">Single</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.map((result) => {
-              const competitor = competitorsById.get(result.registration_id);
-              const attemptsByNumber = new Map(
-                result.attempts.map((a) => [a.attempt_number, a.value]),
-              );
-              const placeLabel = formatLiveResultPlace(
-                result.local_pos,
-                result.global_pos,
-              );
-              const name =
-                competitor?.name ?? `Registrant ${result.registration_id}`;
-              const place = result.local_pos ?? result.global_pos;
-              const medal = isFinal ? liveMedalPlace(place) : null;
-              const advancementStatus = medal
-                ? null
-                : liveResultAdvancementStatus(result);
+        {currentSlide?.kind === "podium" ? (
+          <LiveProjectorPodiumSlide eventId={eventId} entries={podiumEntries} />
+        ) : (
+          <table className="w-full border-collapse text-lg">
+            <thead>
+              <tr className="text-left text-zinc-400 border-b border-zinc-800">
+                <th className="w-16 px-3 py-3 text-center">#</th>
+                <th className="px-3 py-3">Competidor</th>
+                <th className="px-3 py-3">Región</th>
+                {Array.from({ length: attemptCount }, (_, i) => (
+                  <th key={i} className="px-3 py-3 text-right tabular-nums">
+                    {i + 1}
+                  </th>
+                ))}
+                <th className="px-3 py-3 text-right">Avg</th>
+                <th className="px-3 py-3 text-right">Single</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.map((result) => {
+                const competitor = competitorsById.get(result.registration_id);
+                const attemptsByNumber = new Map(
+                  result.attempts.map((a) => [a.attempt_number, a.value]),
+                );
+                const placeLabel = combinedMode
+                  ? formatLiveResultPlace(result.global_pos, result.global_pos)
+                  : formatLiveResultPlace(result.local_pos, result.global_pos);
+                const name =
+                  competitor?.name ?? `Registrant ${result.registration_id}`;
+                const place = combinedMode
+                  ? (result.global_pos ?? result.local_pos)
+                  : (result.local_pos ?? result.global_pos);
+                const medal = isFinal
+                  ? liveMedalPlace(place, { hasPendingPlaces })
+                  : null;
+                const advancementStatus = medal
+                  ? null
+                  : liveResultAdvancementStatus(result);
 
-              return (
-                <tr
-                  key={result.result_id}
-                  className="border-b border-zinc-900"
-                  style={{ height: ROW_HEIGHT_PX }}
-                >
-                  <td
-                    className={livePlaceCellClassName({
-                      advancement: advancementStatus,
-                      medal,
-                      className: "px-3 font-semibold",
-                    })}
+                return (
+                  <tr
+                    key={result.result_id}
+                    className="border-b border-zinc-900"
+                    style={{ height: ROW_HEIGHT_PX }}
                   >
-                    {placeLabel}
-                  </td>
-                  <td className="px-3 font-medium">{name}</td>
-                  <td className="px-3">
-                    <LiveRegion
-                      countryIso2={competitor?.country_iso2}
-                      stateId={competitor?.stateId}
-                      stateName={competitor?.stateName}
-                      size={18}
-                      nameClassName="text-base text-zinc-300"
-                    />
-                  </td>
-                  {Array.from({ length: attemptCount }, (_, i) => {
-                    const value = attemptsByNumber.get(i + 1);
-                    return (
-                      <td key={i} className="px-3 text-right tabular-nums">
-                        {value == null
-                          ? "—"
-                          : formatLiveResultValue(eventId, value, "single")}
-                      </td>
-                    );
-                  })}
-                  <td className="whitespace-nowrap px-3 text-right">
-                    <RecordValue
-                      regional={result.average_record_tag}
-                      state={result.stateAverageRecord}
+                    <td
+                      className={livePlaceCellClassName({
+                        advancement: advancementStatus,
+                        medal,
+                        className: "px-3 font-semibold",
+                      })}
                     >
-                      {formatLiveResultValue(
-                        eventId,
-                        result.average,
-                        "average",
-                      )}
-                    </RecordValue>
-                  </td>
-                  <td className="whitespace-nowrap px-3 text-right">
-                    <RecordValue
-                      regional={result.single_record_tag}
-                      state={result.stateSingleRecord}
-                    >
-                      {formatLiveResultValue(eventId, result.best, "single")}
-                    </RecordValue>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      {placeLabel}
+                    </td>
+                    <td className="px-3 font-medium">{name}</td>
+                    <td className="px-3">
+                      <LiveRegion
+                        countryIso2={competitor?.country_iso2}
+                        stateId={competitor?.stateId}
+                        stateName={competitor?.stateName}
+                        size={18}
+                        nameClassName="text-base text-zinc-300"
+                      />
+                    </td>
+                    {Array.from({ length: attemptCount }, (_, i) => {
+                      const value = attemptsByNumber.get(i + 1);
+                      return (
+                        <td key={i} className="px-3 text-right tabular-nums">
+                          {value == null
+                            ? "—"
+                            : formatLiveResultValue(eventId, value, "single")}
+                        </td>
+                      );
+                    })}
+                    <td className="whitespace-nowrap px-3 text-right">
+                      <RecordValue
+                        regional={result.average_record_tag}
+                        state={result.stateAverageRecord}
+                      >
+                        {formatLiveResultValue(
+                          eventId,
+                          result.average,
+                          "average",
+                        )}
+                      </RecordValue>
+                    </td>
+                    <td className="whitespace-nowrap px-3 text-right">
+                      <RecordValue
+                        regional={result.single_record_tag}
+                        state={result.stateSingleRecord}
+                      >
+                        {formatLiveResultValue(eventId, result.best, "single")}
+                      </RecordValue>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
         {!loading && nonempty.length === 0 ? (
           <p className="p-8 text-center text-zinc-400">
             Aún no hay resultados para proyectar en esta ronda.

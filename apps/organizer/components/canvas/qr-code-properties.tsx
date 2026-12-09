@@ -15,12 +15,33 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@workspace/ui/components/radio-group";
-import { CompetitionGroups, WcaMonochrome } from "@workspace/icons";
+import {
+  CompetitionGroups,
+  CubingMexico,
+  WcaMonochrome,
+} from "@workspace/icons";
 import type { CanvasElement } from "@/types/canvas";
 import { ColorField } from "./color-field";
 
+const QR_DATA_SOURCE_PREVIEW: Record<
+  Exclude<NonNullable<CanvasElement["qrDataSource"]>, "wca-live">,
+  string
+> = {
+  "cubing-mexico-live": "https://www.cubingmexico.net/live/",
+  "cubing-mexico-assignments":
+    "https://www.cubingmexico.net/live/Example2025/competitors/",
+  "wca-integrated-results":
+    "https://www.worldcubeassociation.org/competitions/Example2025/live",
+  "competition-groups": "https://www.competitiongroups.com/",
+  custom: "",
+};
+
 export function QrCodeProperties({ element }: { element: CanvasElement }) {
   const updateElement = useCanvasStore((state) => state.updateElement);
+  const selectedSource =
+    element.qrDataSource === "wca-live"
+      ? "cubing-mexico-live"
+      : element.qrDataSource || "custom";
 
   return (
     <>
@@ -44,34 +65,34 @@ export function QrCodeProperties({ element }: { element: CanvasElement }) {
       <div className="space-y-2">
         <Label className="text-xs">Fuente de datos del QR</Label>
         <RadioGroup
-          value={element.qrDataSource || "custom"}
+          value={selectedSource}
           onValueChange={(value) =>
             updateElement(element.id, {
               qrDataSource: value as
-                | "wca-live"
+                | "cubing-mexico-live"
+                | "cubing-mexico-assignments"
                 | "wca-integrated-results"
                 | "competition-groups"
                 | "custom",
               qrData:
-                value === "wca-live"
-                  ? "https://live.worldcubeassociation.org/"
-                  : value === "wca-integrated-results"
-                    ? "https://www.worldcubeassociation.org/competitions/Example2025/live"
-                    : value === "competition-groups"
-                      ? "https://www.competitiongroups.com/"
-                      : "",
+                QR_DATA_SOURCE_PREVIEW[
+                  value as keyof typeof QR_DATA_SOURCE_PREVIEW
+                ] ?? "",
               qrIncludeIcon: value === "custom" ? false : element.qrIncludeIcon,
             })
           }
         >
           <div className="flex items-center space-x-2">
-            <RadioGroupItem value="wca-live" id="wca-live" />
+            <RadioGroupItem
+              value="cubing-mexico-live"
+              id="cubing-mexico-live"
+            />
             <Label
-              htmlFor="wca-live"
+              htmlFor="cubing-mexico-live"
               className="text-xs font-normal cursor-pointer"
             >
-              <WcaMonochrome className="size-4" />
-              WCA Live de la competencia
+              <CubingMexico className="size-4" />
+              Cubing México Live de la competencia
             </Label>
           </div>
           <div className="flex items-center space-x-2">
@@ -98,6 +119,19 @@ export function QrCodeProperties({ element }: { element: CanvasElement }) {
             >
               <CompetitionGroups className="size-4" />
               Tareas del competidor en Competition Groups
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem
+              value="cubing-mexico-assignments"
+              id="cubing-mexico-assignments"
+            />
+            <Label
+              htmlFor="cubing-mexico-assignments"
+              className="text-xs font-normal cursor-pointer"
+            >
+              <CubingMexico className="size-4" />
+              Asignaciones en Cubing México Live
             </Label>
           </div>
           <div className="flex items-center space-x-2">

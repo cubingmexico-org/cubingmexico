@@ -19,6 +19,7 @@ export const ALLOWED_MENTIONS = [
   "team",
   "grupo",
   "estación",
+  "comunidad",
 ] as const;
 
 function escapeRegExp(value: string) {

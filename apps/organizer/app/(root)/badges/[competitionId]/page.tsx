@@ -3,6 +3,7 @@ import { CompetitionModuleNav } from "@/components/competition-module-nav";
 import {
   getCompetitionById,
   getCompetitionLogoById,
+  getCompetitorCommunities,
   getCompetitorStates,
   getStates,
   getTeams,
@@ -111,13 +112,19 @@ export default async function Page({
 
   const states = await getStates();
   const teams = await getTeams();
-  const competitorStates = await getCompetitorStates(
-    wcif.persons.flatMap((person) => (person.wcaId ? [person.wcaId] : [])),
+  const wcaIds = wcif.persons.flatMap((person) =>
+    person.wcaId ? [person.wcaId] : [],
   );
-  const competitionLogoUrl = await getCompetitionLogoById(competitionId);
+  const [competitorStates, competitorCommunities, competitionLogoUrl] =
+    await Promise.all([
+      getCompetitorStates(wcaIds),
+      getCompetitorCommunities(wcaIds),
+      getCompetitionLogoById(competitionId),
+    ]);
   const extendedPersons = enrichPersonsWithStates(
     wcif.persons,
     competitorStates,
+    competitorCommunities,
   );
 
   return (

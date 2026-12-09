@@ -1,6 +1,8 @@
 import type { CanvasElement } from "@/types/canvas";
 import { roundedRectClip } from "@/lib/canvas-draw";
+import { getStateFlagUrl } from "@/lib/state-flags";
 import { drawTintedImage, loadImage } from "./canvas-images";
+import { communityLogoUrl } from "./communities";
 import { isBlankBadge } from "./placeholders";
 import type { BadgePreviewData } from "./preview-canvas";
 
@@ -8,10 +10,13 @@ const PERSON_IMAGES = new Set([
   "/avatar.png",
   "/team-logo.svg",
   "/country.svg",
+  "/state-flag.svg",
+  "/community-logo.svg",
 ]);
 
 function resolveImageUrl(
   imageUrl: string,
+  element: CanvasElement,
   { person, teams, competitionLogoUrl }: BadgePreviewData,
 ): string {
   if (imageUrl === "/avatar.png" && person.avatar) {
@@ -21,6 +26,9 @@ function resolveImageUrl(
     const team = teams.find((t) => t.stateId === person.stateId);
     return team?.icon || team?.image || "/logo.svg";
   }
+  if (imageUrl === "/community-logo.svg") {
+    return communityLogoUrl(person.communities, element.communityId);
+  }
   if (imageUrl === "/competition-logo.svg") {
     return competitionLogoUrl
       ? `/api/image-proxy?url=${encodeURIComponent(competitionLogoUrl)}`
@@ -28,6 +36,9 @@ function resolveImageUrl(
   }
   if (imageUrl === "/country.svg") {
     return `https://flagcdn.com/h240/${person.countryIso2.toLowerCase()}.png`;
+  }
+  if (imageUrl === "/state-flag.svg") {
+    return getStateFlagUrl(person.stateId) || "/logo.svg";
   }
   return imageUrl;
 }
@@ -47,7 +58,7 @@ async function drawEventIcons(
     );
   }
 
-  const spacing = 5;
+  const spacing = element.iconSpacing ?? 5;
   const iconSize = element.height;
   const totalWidth =
     iconSize * personEventIds.length + spacing * (personEventIds.length - 1);
@@ -92,7 +103,7 @@ export async function drawImage(
     return;
   }
 
-  const imageUrl = resolveImageUrl(element.imageUrl, data);
+  const imageUrl = resolveImageUrl(element.imageUrl, element, data);
   const img = await loadImage(imageUrl, {
     crossOrigin: imageUrl.startsWith("http") ? "anonymous" : undefined,
   });

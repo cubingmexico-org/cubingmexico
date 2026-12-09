@@ -21,6 +21,7 @@ import { PersonChampionshipPodiumsTab } from "./championship-podiums-tab";
 import { PersonPrStreaksTab } from "./pr-streaks-tab";
 import { PersonPodiumsTab } from "./podiums-tab";
 import { PersonStaffCompetitionsTab } from "./staff-competitions-tab";
+import { PersonUpcomingCompetitionsTab } from "./upcoming-competitions-tab";
 import { PersonUnofficialTab } from "./unofficial-tab";
 import { MapContainer } from "./map-container";
 import type {
@@ -40,6 +41,7 @@ import {
   loadPersonStaffCompetitions,
   loadPersonUnofficialPodiums,
   loadPersonUnofficialResults,
+  loadPersonUpcomingCompetitions,
 } from "../_lib/actions";
 
 const TAB_VALUES = [
@@ -52,6 +54,7 @@ const TAB_VALUES = [
   "nemesis",
   "map",
   "staff-competitions",
+  "upcoming",
   "unofficial",
 ] as const;
 
@@ -71,6 +74,7 @@ type PersonTabsProps = {
   showRecordsTab: boolean;
   showChampionshipPodiumsTab: boolean;
   showStaffCompetitionsTab: boolean;
+  showUpcomingTab: boolean;
   showUnofficialTab: boolean;
 };
 
@@ -82,6 +86,7 @@ export function PersonTabs({
   showRecordsTab,
   showChampionshipPodiumsTab,
   showStaffCompetitionsTab,
+  showUpcomingTab,
   showUnofficialTab,
 }: PersonTabsProps) {
   const [{ tab, event, ccEvent }, setQuery] = useQueryStates({
@@ -132,6 +137,11 @@ export function PersonTabs({
     wcaId,
     () => loadPersonStaffCompetitions(wcaId),
   );
+  const upcomingCompetitions = useTabData(
+    tab === "upcoming" && showUpcomingTab,
+    wcaId,
+    () => loadPersonUpcomingCompetitions(wcaId),
+  );
   const nemeses = useTabData(
     tab === "nemesis",
     `${wcaId}:${includeDeprecated}`,
@@ -155,6 +165,7 @@ export function PersonTabs({
       (tab === "records" && !showRecordsTab) ||
       (tab === "championship-podiums" && !showChampionshipPodiumsTab) ||
       (tab === "staff-competitions" && !showStaffCompetitionsTab) ||
+      (tab === "upcoming" && !showUpcomingTab) ||
       (tab === "unofficial" && !showUnofficialTab)
     ) {
       void setQuery({ tab: "results-by-event" });
@@ -164,6 +175,7 @@ export function PersonTabs({
     showRecordsTab,
     showChampionshipPodiumsTab,
     showStaffCompetitionsTab,
+    showUpcomingTab,
     showUnofficialTab,
     setQuery,
   ]);
@@ -216,6 +228,7 @@ export function PersonTabs({
         showRecordsTab={showRecordsTab}
         showChampionshipPodiumsTab={showChampionshipPodiumsTab}
         showStaffCompetitionsTab={showStaffCompetitionsTab}
+        showUpcomingTab={showUpcomingTab}
         showUnofficialTab={showUnofficialTab}
       />
 
@@ -339,6 +352,18 @@ export function PersonTabs({
             <p className="text-sm text-muted-foreground text-center">
               Esta persona no ha organizado ni delegado competencias.
             </p>
+          )}
+        </TabsContent>
+      )}
+
+      {showUpcomingTab && (
+        <TabsContent value="upcoming" className="mt-6">
+          {upcomingCompetitions === null ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <PersonUpcomingCompetitionsTab
+              competitions={upcomingCompetitions}
+            />
           )}
         </TabsContent>
       )}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AchievementUnlock } from "@/lib/achievements/types";
 import type {
   CommunityCompanions,
   RankProgressRow,
@@ -116,6 +117,7 @@ export type AnnualSummary = {
   travelKm: number | null;
   mapLocations: YearMapLocation[];
   firsts: YearFirsts;
+  achievements: AchievementUnlock[];
   nemesis: YearNemesis;
   rankProgress: RankProgressRow[];
   kinchSor: YearKinchSor;

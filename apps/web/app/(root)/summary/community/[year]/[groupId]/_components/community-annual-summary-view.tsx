@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { AchievementsGrid } from "@/components/achievements-grid";
 import { StateLabel } from "@/components/state-flag";
 import { MedalBreakdown } from "../../../../_components/medal-breakdown";
 import { SrByEventTable } from "../../../../_components/sr-by-event-table";
@@ -29,6 +30,7 @@ export function CommunityAnnualSummaryView({
   const {
     group,
     year,
+    achievements,
     season,
     biggestTurnout,
     mostActive,
@@ -45,6 +47,14 @@ export function CommunityAnnualSummaryView({
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-8">
       <CommunitySummaryHeader summary={summary} />
+
+      {achievements.length > 0 ? (
+        <AchievementsGrid
+          unlocks={achievements}
+          title="Logros del año"
+          description={`Hitos de podios y récords alcanzados en ${year}`}
+        />
+      ) : null}
 
       {season.activeMembers > 0 && (
         <section className="space-y-3">

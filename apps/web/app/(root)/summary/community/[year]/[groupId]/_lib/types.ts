@@ -1,3 +1,5 @@
+import type { AchievementUnlock } from "@/lib/achievements/types";
+
 export type CommunitySummaryPerson = {
   wcaId: string;
   name: string | null;
@@ -75,6 +77,7 @@ export type CommunityAnnualSummary = {
   };
   year: number;
   availableYears: number[];
+  achievements: AchievementUnlock[];
   season: CommunitySummarySeason;
   biggestTurnout: CommunitySummaryBiggestTurnout | null;
   mostActive: CommunitySummaryCompetitorCount[];

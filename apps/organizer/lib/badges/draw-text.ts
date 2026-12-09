@@ -16,6 +16,7 @@ export function measureTextAndAdjustFontSize(
   baseFontSize: number,
   fontFamily: string,
   fontWeight: string,
+  lineHeightFactor = 1.2,
 ): { fontSize: number; lines: string[] } {
   let fontSize = baseFontSize;
   ctx.font = canvasFont(fontWeight, fontSize, fontFamily);
@@ -43,7 +44,7 @@ export function measureTextAndAdjustFontSize(
 
   // Try to fit text in 2 lines maximum
   let lines = splitIntoLines(text, maxWidth);
-  const lineHeight = fontSize * 1.2;
+  let lineHeight = fontSize * lineHeightFactor;
   let totalHeight = lines.length * lineHeight;
 
   // Reduce font size until text fits within bounds (max 2 lines)
@@ -51,7 +52,8 @@ export function measureTextAndAdjustFontSize(
     fontSize -= 0.5;
     ctx.font = canvasFont(fontWeight, fontSize, fontFamily);
     lines = splitIntoLines(text, maxWidth);
-    totalHeight = lines.length * fontSize * 1.2;
+    lineHeight = fontSize * lineHeightFactor;
+    totalHeight = lines.length * lineHeight;
   }
 
   // If still more than 2 lines, force into 2 lines
@@ -75,9 +77,14 @@ export async function drawText(
   const baseFontSize = element.fontSize || 24;
   const fontFamily = element.fontFamily || "sans-serif";
   const fontWeight = element.fontWeight || "normal";
+  const lineHeightFactor = element.lineHeight ?? 1.2;
   await ensureFontLoaded(fontFamily, fontWeight);
 
-  const content = replacePlaceholders(element.content || "", data);
+  const content = replacePlaceholders(
+    element.content || "",
+    data,
+    element.communityId,
+  );
 
   const { fontSize: optimalFontSize, lines } = measureTextAndAdjustFontSize(
     ctx,
@@ -87,6 +94,7 @@ export async function drawText(
     baseFontSize,
     fontFamily,
     fontWeight,
+    lineHeightFactor,
   );
 
   applyDropShadow(ctx, element);
@@ -94,8 +102,11 @@ export async function drawText(
   ctx.fillStyle = element.color || "#000000";
   ctx.font = canvasFont(fontWeight, optimalFontSize, fontFamily);
   ctx.textAlign = element.textAlign || "left";
+  if (element.letterSpacing != null) {
+    ctx.letterSpacing = `${element.letterSpacing}px`;
+  }
 
-  const lineHeight = optimalFontSize * 1.2;
+  const lineHeight = optimalFontSize * lineHeightFactor;
   const totalTextHeight = lines.length * lineHeight;
   const startY =
     element.y + (element.height - totalTextHeight) / 2 + optimalFontSize;
@@ -108,4 +119,5 @@ export async function drawText(
   clearDropShadow(ctx, element);
 
   ctx.textAlign = "left";
+  ctx.letterSpacing = "0px";
 }

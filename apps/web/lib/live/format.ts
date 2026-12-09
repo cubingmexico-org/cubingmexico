@@ -157,10 +157,27 @@ export function isLiveFinalRound(
 
 export type LiveMedalPlace = 1 | 2 | 3;
 
-/** Podium place for finals; otherwise null. */
+type LivePlaceFields = {
+  local_pos?: number | null;
+  global_pos?: number | null;
+};
+
+/** True when at least one competitor still has no place assigned. */
+export function liveRoundHasPendingPlaces(
+  results: readonly LivePlaceFields[],
+): boolean {
+  return results.some((r) => (r.local_pos ?? r.global_pos) == null);
+}
+
+/**
+ * Podium place for settled finals only. While any places are still pending,
+ * return null so leaders are not colored as winners mid-round.
+ */
 export function liveMedalPlace(
   place: number | null | undefined,
+  options?: { hasPendingPlaces?: boolean },
 ): LiveMedalPlace | null {
+  if (options?.hasPendingPlaces) return null;
   if (place === 1 || place === 2 || place === 3) return place;
   return null;
 }

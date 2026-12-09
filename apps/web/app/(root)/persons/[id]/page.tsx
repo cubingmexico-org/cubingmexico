@@ -22,6 +22,7 @@ import {
   getPersonAvatarFromWCA,
   hasPersonChampionshipPodiums,
   hasPersonStaffCompetitions,
+  hasPersonUpcomingCompetitions,
   hasPersonUnofficialResults,
   getPersonUnofficialPrs,
   getPersonUnofficialHonors,
@@ -39,6 +40,11 @@ import {
 import { getPersonNemesisStats } from "../_lib/nemesis-queries";
 import { getPersonGroups } from "@/app/(root)/groups/_lib/queries";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
+import { AchievementsGrid } from "@/components/achievements-grid";
+import {
+  computePersonAchievements,
+  personHoldsAnyCurrentNr,
+} from "@/lib/achievements";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
 import type { EventScope } from "@/lib/constants";
 import { deprecatedParser } from "@/lib/search-params";
@@ -107,11 +113,14 @@ async function PersonPageContent({
     eventOptions,
     showChampionshipPodiumsTab,
     showStaffCompetitionsTab,
+    showUpcomingTab,
     nemesisStats,
     showUnofficialTab,
     unofficialPrs,
     unofficialHonors,
     personGroups,
+    holdsCurrentNr,
+    achievements,
   ] = await Promise.all([
     getPersonAvatarFromWCA(id),
     getPersonData(id, scope),
@@ -123,11 +132,14 @@ async function PersonPageContent({
     getPersonCompetitionEventOptions(id),
     hasPersonChampionshipPodiums(id),
     hasPersonStaffCompetitions(id),
+    hasPersonUpcomingCompetitions(id),
     getPersonNemesisStats(id, scope),
     hasPersonUnofficialResults(id),
     getPersonUnofficialPrs(id),
     getPersonUnofficialHonors(id),
     getPersonGroups(id),
+    personHoldsAnyCurrentNr(id),
+    computePersonAchievements(id),
   ]);
 
   if (!personData) {
@@ -166,6 +178,7 @@ async function PersonPageContent({
         groups={personGroups}
         tier={getTier(membershipData)}
         organizerStatus={organizerStatus}
+        holdsCurrentNr={holdsCurrentNr}
         nemesisStats={nemesisStats}
       />
       {wcaData && (
@@ -257,6 +270,14 @@ async function PersonPageContent({
       {showUnofficialTab && (
         <UnofficialHonorsTables honors={unofficialHonors} />
       )}
+      {achievements.length > 0 ? (
+        <div className="mt-6">
+          <AchievementsGrid
+            unlocks={achievements}
+            description="Hitos desbloqueados a lo largo de su carrera"
+          />
+        </div>
+      ) : null}
       <PersonTabs
         wcaId={id}
         personName={person.name ?? id}
@@ -265,6 +286,7 @@ async function PersonPageContent({
         showRecordsTab={showRecordsTab}
         showChampionshipPodiumsTab={showChampionshipPodiumsTab}
         showStaffCompetitionsTab={showStaffCompetitionsTab}
+        showUpcomingTab={showUpcomingTab}
         showUnofficialTab={showUnofficialTab}
       />
     </>

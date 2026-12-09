@@ -10,6 +10,7 @@ import {
   getPersonStaffCompetitions,
   getPersonUnofficialPodiumsByEvent,
   getPersonUnofficialResults,
+  getPersonUpcomingCompetitions,
 } from "./queries";
 import { getStatesGeoJSON } from "@/db/queries";
 import {
@@ -59,6 +60,10 @@ export async function loadPersonPodiumsByEvent(
 
 export async function loadPersonStaffCompetitions(wcaId: string) {
   return getPersonStaffCompetitions(requireWcaId(wcaId));
+}
+
+export async function loadPersonUpcomingCompetitions(wcaId: string) {
+  return getPersonUpcomingCompetitions(requireWcaId(wcaId));
 }
 
 export async function loadPersonUnofficialResults(wcaId: string) {

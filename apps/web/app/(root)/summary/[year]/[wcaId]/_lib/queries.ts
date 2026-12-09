@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@workspace/db";
 import { competition, person, result } from "@workspace/db/schema";
+import { computePersonYearAchievements } from "@/lib/achievements";
 import { inOfficialEvents } from "@/lib/official-events";
 import { and, countDistinct, eq, gte, lt, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
@@ -54,7 +55,7 @@ async function getAnnualSummaryCached(
 ): Promise<AnnualSummary | null> {
   "use cache";
   cacheLife("days");
-  cacheTag(`person-summary-v12-${year}-${wcaId}`);
+  cacheTag(`person-summary-v13-${year}-${wcaId}`);
 
   const [personRow] = await db
     .select({
@@ -140,6 +141,7 @@ async function getAnnualSummaryCached(
     staff,
     mapLocations,
     firsts,
+    achievements,
     nemesis,
   ] = await Promise.all([
     computeYearRecords(wcaId, yearStart, yearEnd),
@@ -154,6 +156,7 @@ async function getAnnualSummaryCached(
     computeYearStaff(wcaId, yearStart, yearEnd),
     computeYearMapLocations(wcaId, yearStart, yearEnd),
     computeYearFirsts(wcaId, year, yearStart, yearEnd),
+    computePersonYearAchievements(wcaId, year),
     computeYearNemesis(wcaId, yearStart, yearEnd),
   ]);
 
@@ -189,6 +192,7 @@ async function getAnnualSummaryCached(
     travelKm,
     mapLocations,
     firsts,
+    achievements,
     nemesis,
     rankProgress,
     kinchSor,

@@ -44,5 +44,6 @@ export function buildShareHighlightSource(
       singleImprovements: summary.personalBests.singleImprovements,
       averageImprovements: summary.personalBests.averageImprovements,
     }),
+    achievementsCount: summary.achievements.length,
   };
 }

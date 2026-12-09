@@ -1,0 +1,288 @@
+import { eventNames } from "@/lib/constants";
+import {
+  isLiveFinalRound,
+  liveMedalPlace,
+  liveRoundEventId,
+  liveRoundHasPendingPlaces,
+  liveRoundLabel,
+  type LiveMedalPlace,
+} from "./format";
+import type {
+  EnrichedLiveCompetitor,
+  EnrichedLiveResult,
+  EnrichedLiveRoundDetails,
+  LiveAttempt,
+} from "./types";
+
+export type LivePodiumEntry = {
+  place: LiveMedalPlace;
+  eventId: string;
+  eventName: string;
+  roundId: string;
+  roundLabel: string;
+  result: EnrichedLiveResult;
+  competitor: EnrichedLiveCompetitor | null;
+};
+
+export type LivePodiumEventGroup = {
+  eventId: string;
+  eventName: string;
+  roundId: string;
+  roundLabel: string;
+  entries: LivePodiumEntry[];
+};
+
+export type LiveRecordEntry = {
+  eventId: string;
+  eventName: string;
+  roundId: string;
+  roundLabel: string;
+  resultType: "single" | "average";
+  value: number;
+  regionalTag: string | null;
+  stateTag: string | null;
+  /** Strongest tag for sorting (WR > NAR > NR > SR). */
+  sortTag: string;
+  result: EnrichedLiveResult;
+  competitor: EnrichedLiveCompetitor | null;
+};
+
+export type LivePersonResultEntry = {
+  eventId: string;
+  eventName: string;
+  roundId: string;
+  roundLabel: string;
+  result: EnrichedLiveResult;
+  competitor: EnrichedLiveCompetitor | null;
+  attempts: LiveAttempt[];
+};
+
+const RECORD_STRENGTH: Record<string, number> = {
+  WR: 0,
+  NAR: 1,
+  NR: 2,
+  SR: 3,
+};
+
+const REGIONAL_TAGS = new Set(["WR", "NAR", "NR"]);
+
+function competitorForResult(
+  round: EnrichedLiveRoundDetails,
+  result: EnrichedLiveResult,
+): EnrichedLiveCompetitor | null {
+  return round.competitors.find((c) => c.id === result.registration_id) ?? null;
+}
+
+function eventLabel(eventId: string): string {
+  return eventNames[eventId] ?? eventId;
+}
+
+/** Build podium groups from enriched finals (top 3 settled places). */
+export function buildLivePodiumGroups(
+  rounds: readonly EnrichedLiveRoundDetails[],
+  allRoundIds: readonly string[],
+): LivePodiumEventGroup[] {
+  const finals = rounds.filter((round) =>
+    isLiveFinalRound(round.id, allRoundIds),
+  );
+
+  const groups: LivePodiumEventGroup[] = [];
+
+  for (const round of finals) {
+    const hasPendingPlaces = liveRoundHasPendingPlaces(round.results);
+    if (hasPendingPlaces) continue;
+
+    const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
+    const entries: LivePodiumEntry[] = [];
+
+    for (const result of round.results) {
+      const place = result.local_pos ?? result.global_pos;
+      const medal = liveMedalPlace(place, { hasPendingPlaces: false });
+      if (!medal) continue;
+      // Skip DNS/DNF-only rows with no meaningful place value edge cases.
+      if (result.best <= 0 && result.average <= 0) continue;
+
+      entries.push({
+        place: medal,
+        eventId,
+        eventName: eventLabel(eventId),
+        roundId: round.id,
+        roundLabel: liveRoundLabel(round.id),
+        result,
+        competitor: competitorForResult(round, result),
+      });
+    }
+
+    if (entries.length === 0) continue;
+
+    entries.sort((a, b) => a.place - b.place);
+    groups.push({
+      eventId,
+      eventName: eventLabel(eventId),
+      roundId: round.id,
+      roundLabel: liveRoundLabel(round.id),
+      entries: entries.slice(0, 3),
+    });
+  }
+
+  return groups.sort((a, b) => a.eventId.localeCompare(b.eventId));
+}
+
+function strongestTag(
+  regional: string | null | undefined,
+  state: string | null | undefined,
+): string | null {
+  const tags = [regional, state].filter((t): t is string => Boolean(t));
+  if (tags.length === 0) return null;
+  return tags.sort(
+    (a, b) => (RECORD_STRENGTH[a] ?? 99) - (RECORD_STRENGTH[b] ?? 99),
+  )[0]!;
+}
+
+function isRecordTag(tag: string | null | undefined): boolean {
+  if (!tag) return false;
+  return REGIONAL_TAGS.has(tag) || tag === "SR";
+}
+
+/** Collect WR/NAR/NR/SR breaks from enriched rounds. */
+export function buildLiveRecordEntries(
+  rounds: readonly EnrichedLiveRoundDetails[],
+): LiveRecordEntry[] {
+  const entries: LiveRecordEntry[] = [];
+
+  for (const round of rounds) {
+    const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
+
+    for (const result of round.results) {
+      const competitor = competitorForResult(round, result);
+
+      if (
+        isRecordTag(result.single_record_tag) ||
+        isRecordTag(result.stateSingleRecord)
+      ) {
+        const sortTag = strongestTag(
+          result.single_record_tag,
+          result.stateSingleRecord,
+        );
+        if (sortTag && result.best > 0) {
+          entries.push({
+            eventId,
+            eventName: eventLabel(eventId),
+            roundId: round.id,
+            roundLabel: liveRoundLabel(round.id),
+            resultType: "single",
+            value: result.best,
+            regionalTag: result.single_record_tag,
+            stateTag: result.stateSingleRecord,
+            sortTag,
+            result,
+            competitor,
+          });
+        }
+      }
+
+      if (
+        isRecordTag(result.average_record_tag) ||
+        isRecordTag(result.stateAverageRecord)
+      ) {
+        const sortTag = strongestTag(
+          result.average_record_tag,
+          result.stateAverageRecord,
+        );
+        if (sortTag && result.average > 0) {
+          entries.push({
+            eventId,
+            eventName: eventLabel(eventId),
+            roundId: round.id,
+            roundLabel: liveRoundLabel(round.id),
+            resultType: "average",
+            value: result.average,
+            regionalTag: result.average_record_tag,
+            stateTag: result.stateAverageRecord,
+            sortTag,
+            result,
+            competitor,
+          });
+        }
+      }
+    }
+  }
+
+  return entries.sort((a, b) => {
+    const byEvent = a.eventId.localeCompare(b.eventId);
+    if (byEvent !== 0) return byEvent;
+    const byStrength =
+      (RECORD_STRENGTH[a.sortTag] ?? 99) - (RECORD_STRENGTH[b.sortTag] ?? 99);
+    if (byStrength !== 0) return byStrength;
+    return a.resultType.localeCompare(b.resultType);
+  });
+}
+
+export function filterLivePersonResults(
+  rounds: readonly EnrichedLiveRoundDetails[],
+  filter: { wcaId?: string | null; registrantId?: number | null },
+): LivePersonResultEntry[] {
+  const wcaId = filter.wcaId?.trim() || null;
+  const registrantId =
+    filter.registrantId != null && Number.isFinite(filter.registrantId)
+      ? filter.registrantId
+      : null;
+
+  if (!wcaId && registrantId == null) return [];
+
+  const entries: LivePersonResultEntry[] = [];
+
+  for (const round of rounds) {
+    const competitor = round.competitors.find((c) => {
+      if (wcaId && c.wca_id === wcaId) return true;
+      if (registrantId != null && c.registrant_id === registrantId) return true;
+      return false;
+    });
+    if (!competitor) continue;
+
+    const result = round.results.find(
+      (r) => r.registration_id === competitor.id,
+    );
+    if (!result) continue;
+
+    const eventId = result.event_id || liveRoundEventId(round.id);
+    entries.push({
+      eventId,
+      eventName: eventLabel(eventId),
+      roundId: round.id,
+      roundLabel: liveRoundLabel(round.id),
+      result,
+      competitor,
+      attempts: result.attempts,
+    });
+  }
+
+  return entries.sort((a, b) => {
+    const byEvent = a.eventId.localeCompare(b.eventId);
+    if (byEvent !== 0) return byEvent;
+    return a.roundId.localeCompare(b.roundId);
+  });
+}
+
+/** Rounds that likely have results worth fetching for aggregates. */
+export function roundsWorthFetching(
+  rounds: readonly {
+    id: string;
+    completed_competitors?: number | null;
+    total_competitors?: number | null;
+    state: string;
+  }[],
+): string[] {
+  return rounds
+    .filter((round) => {
+      if (round.state === "locked") return true;
+      const completed = round.completed_competitors ?? 0;
+      return completed > 0;
+    })
+    .map((r) => r.id);
+}
+
+export function finalRoundIds(rounds: readonly { id: string }[]): string[] {
+  const ids = rounds.map((r) => r.id);
+  return ids.filter((id) => isLiveFinalRound(id, ids));
+}

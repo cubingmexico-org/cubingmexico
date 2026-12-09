@@ -40,8 +40,12 @@ export function PersonSelectionCard({
   const [selectedPersons, setSelectedPersons] = useState<ExtendedPerson[]>([]);
   const [search, setSearch] = useState("");
   const [showOnlyCompeting, setShowOnlyCompeting] = useState<boolean>(false);
+  const [showOnlyOts, setShowOnlyOts] = useState(false);
 
-  const filteredPersons = filterPersons(persons, search, showOnlyCompeting);
+  const filteredPersons = filterPersons(persons, search, showOnlyCompeting, {
+    onlyOts: showOnlyOts,
+    wcif,
+  });
 
   const selectAll = (list: ExtendedPerson[]) => {
     setSelectedPersons((prev) => {
@@ -81,17 +85,33 @@ export function PersonSelectionCard({
           }}
         />
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start">
             <h4 className="text-sm font-medium">Participantes</h4>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="show-only-competing" className="text-xs">
-                Mostrar solo competidores
-              </Label>
-              <Switch
-                id="show-only-competing"
-                checked={showOnlyCompeting}
-                onCheckedChange={(v) => setShowOnlyCompeting(Boolean(v))}
-              />
+            <div className="flex flex-col gap-2 items-end">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="show-only-competing" className="text-xs">
+                  Mostrar solo competidores
+                </Label>
+                <Switch
+                  id="show-only-competing"
+                  checked={showOnlyCompeting}
+                  onCheckedChange={(v) => setShowOnlyCompeting(Boolean(v))}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="show-only-ots"
+                  className="text-xs text-right max-w-48"
+                  title="Como las OTS scorecards de Groupifier: inscritos aceptados sin asignación de grupo en R1"
+                >
+                  Solo inscripción en sitio (sin grupos)
+                </Label>
+                <Switch
+                  id="show-only-ots"
+                  checked={showOnlyOts}
+                  onCheckedChange={(v) => setShowOnlyOts(Boolean(v))}
+                />
+              </div>
             </div>
           </div>
           <ScrollArea

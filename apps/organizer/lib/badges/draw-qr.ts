@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import type { CanvasElement } from "@/types/canvas";
+import { WEB_APP_URL } from "@/lib/constants";
 import { drawTintedImage, loadImage } from "./canvas-images";
 import { isBlankBadge } from "./placeholders";
 import type { BadgePreviewData } from "./preview-canvas";
@@ -10,7 +11,13 @@ const QR_LOGOS: Partial<
     { src: string; name: string }
   >
 > = {
-  "wca-live": { src: "/wca.svg", name: "WCA Live" },
+  "cubing-mexico-live": { src: "/logo.svg", name: "Cubing México Live" },
+  /** Legacy designs still render with the Cubing México mark. */
+  "wca-live": { src: "/logo.svg", name: "Cubing México Live" },
+  "cubing-mexico-assignments": {
+    src: "/logo.svg",
+    name: "Cubing México Live Asignaciones",
+  },
   "wca-integrated-results": { src: "/wca.svg", name: "WCA Live" },
   "competition-groups": {
     src: "/competition-groups.svg",
@@ -18,18 +25,44 @@ const QR_LOGOS: Partial<
   },
 };
 
+function cubingMexicoLiveUrl(competitionId: string): string {
+  return `${WEB_APP_URL.replace(/\/$/, "")}/live/${competitionId}`;
+}
+
+function cubingMexicoCompetitorPersonKey(person: {
+  wcaId: string | null;
+  registrantId: number | null;
+}): string | null {
+  if (person.wcaId) return person.wcaId;
+  if (person.registrantId != null) return `r-${person.registrantId}`;
+  return null;
+}
+
+function cubingMexicoAssignmentsUrl(
+  competitionId: string,
+  person: { wcaId: string | null; registrantId: number | null },
+): string | undefined {
+  const personKey = cubingMexicoCompetitorPersonKey(person);
+  if (!personKey) return undefined;
+  return `${cubingMexicoLiveUrl(competitionId)}/competitors/${encodeURIComponent(personKey)}`;
+}
+
 function getQrData(
   element: CanvasElement,
   { person, competitionId }: BadgePreviewData,
 ): string | undefined {
   switch (element.qrDataSource) {
-    case "wca-live":
-      return `https://live.worldcubeassociation.org/link/competitions/${competitionId}`;
+    case "cubing-mexico-live":
+    case "wca-live": // deprecated classic WCA Live → Cubing México Live
+      return cubingMexicoLiveUrl(competitionId);
     case "wca-integrated-results":
       return `https://www.worldcubeassociation.org/competitions/${competitionId}/live`;
     case "competition-groups":
       if (isBlankBadge(person)) return undefined;
       return `https://www.competitiongroups.com/competitions/${competitionId}/persons/${person.registrantId}`;
+    case "cubing-mexico-assignments":
+      if (isBlankBadge(person)) return undefined;
+      return cubingMexicoAssignmentsUrl(competitionId, person) ?? undefined;
     default:
       return element.qrData;
   }
@@ -76,7 +109,9 @@ export async function drawQrCode(
   try {
     const qrDataUrl = await QRCode.toDataURL(qrData, {
       errorCorrectionLevel:
+        element.qrDataSource === "cubing-mexico-live" ||
         element.qrDataSource === "wca-live" ||
+        element.qrDataSource === "cubing-mexico-assignments" ||
         element.qrDataSource === "wca-integrated-results"
           ? "H"
           : element.qrErrorCorrection || "M",

@@ -24,6 +24,31 @@ function clampElements(
   return elements.map((el) => clampElement(el, canvasWidth, canvasHeight));
 }
 
+function reorderSide(
+  list: CanvasElement[],
+  id: string,
+  mode: "front" | "back" | "forward" | "backward",
+): CanvasElement[] {
+  const index = list.findIndex((el) => el.id === id);
+  if (index < 0) return list;
+  const next = [...list];
+  const [item] = next.splice(index, 1);
+  if (!item) return list;
+
+  if (mode === "front") {
+    next.push(item);
+  } else if (mode === "back") {
+    next.unshift(item);
+  } else if (mode === "forward") {
+    const insertAt = Math.min(index + 1, next.length);
+    next.splice(insertAt, 0, item);
+  } else {
+    const insertAt = Math.max(index - 1, 0);
+    next.splice(insertAt, 0, item);
+  }
+  return next;
+}
+
 interface CanvasStore extends CanvasState {
   addElement: (element: CanvasElement) => void;
   updateElement: (id: string, updates: Partial<CanvasElement>) => void;
@@ -33,10 +58,16 @@ interface CanvasStore extends CanvasState {
   setCanvasSize: (width: number, height: number) => void;
   setBackgroundImage: (imageUrl: string | undefined) => void;
   setBackgroundImageBack: (imageUrl: string | undefined) => void;
+  syncBackgrounds: boolean;
+  setSyncBackgrounds: (sync: boolean) => void;
   setElements: (elements: {
     front: CanvasElement[];
     back: CanvasElement[];
   }) => void;
+  bringToFront: (id: string) => void;
+  sendToBack: (id: string) => void;
+  bringForward: (id: string) => void;
+  sendBackward: (id: string) => void;
   zoom: number;
   setZoom: (zoom: number) => void;
   setActiveSide: (side: "front" | "back") => void;
@@ -51,6 +82,7 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
   canvasHeight: DEFAULT_BADGE_DESIGN.canvasHeight,
   backgroundImage: undefined,
   backgroundImageBack: undefined,
+  syncBackgrounds: false,
   zoom: 1,
   activeSide: "front",
 
@@ -119,9 +151,30 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
       },
     })),
 
-  setBackgroundImage: (imageUrl) => set({ backgroundImage: imageUrl }),
+  setBackgroundImage: (imageUrl) =>
+    set((state) =>
+      state.syncBackgrounds
+        ? { backgroundImage: imageUrl, backgroundImageBack: imageUrl }
+        : { backgroundImage: imageUrl },
+    ),
 
-  setBackgroundImageBack: (imageUrl) => set({ backgroundImageBack: imageUrl }),
+  setBackgroundImageBack: (imageUrl) =>
+    set((state) =>
+      state.syncBackgrounds
+        ? { backgroundImage: imageUrl, backgroundImageBack: imageUrl }
+        : { backgroundImageBack: imageUrl },
+    ),
+
+  setSyncBackgrounds: (sync) =>
+    set((state) => {
+      if (!sync) return { syncBackgrounds: false };
+      const shared = state.backgroundImage ?? state.backgroundImageBack;
+      return {
+        syncBackgrounds: true,
+        backgroundImage: shared,
+        backgroundImageBack: shared,
+      };
+    }),
 
   setElements: (elements) =>
     set((state) => ({
@@ -138,6 +191,54 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
         ),
       },
       selectedElementId: null,
+    })),
+
+  bringToFront: (id) =>
+    set((state) => ({
+      elements: {
+        ...state.elements,
+        [state.activeSide]: reorderSide(
+          state.elements[state.activeSide],
+          id,
+          "front",
+        ),
+      },
+    })),
+
+  sendToBack: (id) =>
+    set((state) => ({
+      elements: {
+        ...state.elements,
+        [state.activeSide]: reorderSide(
+          state.elements[state.activeSide],
+          id,
+          "back",
+        ),
+      },
+    })),
+
+  bringForward: (id) =>
+    set((state) => ({
+      elements: {
+        ...state.elements,
+        [state.activeSide]: reorderSide(
+          state.elements[state.activeSide],
+          id,
+          "forward",
+        ),
+      },
+    })),
+
+  sendBackward: (id) =>
+    set((state) => ({
+      elements: {
+        ...state.elements,
+        [state.activeSide]: reorderSide(
+          state.elements[state.activeSide],
+          id,
+          "backward",
+        ),
+      },
     })),
 
   setZoom: (zoom) => set({ zoom: Math.max(0.1, Math.min(3, zoom)) }),

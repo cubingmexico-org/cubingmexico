@@ -453,7 +453,7 @@ export function ParticipationCertificatesTab({
         <Tiptap
           competitionId={competition.id}
           content={participantsContent}
-          key={`${pageSizeParticipants}-${pageOrientationParticipants}-${pageMarginsParticipants}`}
+          key={`${pageSizeParticipants}-${pageOrientationParticipants}-${pageMarginsParticipants}-${competition.id}`}
           onChange={(newContent: JSONContent) => {
             setParticipantsContent(newContent);
           }}
@@ -473,6 +473,8 @@ export function ParticipationCertificatesTab({
           }}
           background={backgroundParticipants}
           variant="participation"
+          delegates={competition.delegates}
+          organizers={competition.organizers}
         />
       </form>
     </div>

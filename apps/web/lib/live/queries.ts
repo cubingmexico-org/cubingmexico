@@ -28,7 +28,7 @@ export async function getInProgressLiveCompetitions(): Promise<
   InProgressLiveCompetition[]
 > {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag("live-in-progress");
 
   return db
@@ -50,7 +50,7 @@ export async function getInProgressLiveCompetitions(): Promise<
 /** Count of Mexican competitions currently in progress. */
 export async function getInProgressLiveCompetitionsCount(): Promise<number> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag("live-in-progress");
 
   const [row] = await db

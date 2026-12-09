@@ -45,3 +45,8 @@ export {
 } from "./championship-podiums";
 export { getPersonPodiumsByEvent } from "./podiums-by-event";
 export { getPersonPrStreaks } from "./pr-streaks";
+export type { PersonUpcomingCompetition } from "./upcoming-competitions";
+export {
+  getPersonUpcomingCompetitions,
+  hasPersonUpcomingCompetitions,
+} from "./upcoming-competitions";

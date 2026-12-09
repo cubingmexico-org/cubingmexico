@@ -1,5 +1,6 @@
-import type { ExtendedPerson } from "@/types/wcif";
+import type { ExtendedPerson, WCIF } from "@/types/wcif";
 import { removeAccents } from "@/components/certificates/utils";
+import { isOtsPerson } from "@/lib/badges/ots-persons";
 
 export type PersonGroup = {
   key: string;
@@ -11,13 +12,17 @@ export function filterPersons(
   persons: ExtendedPerson[],
   search: string,
   onlyCompeting: boolean,
+  options?: { onlyOts?: boolean; wcif?: WCIF },
 ): ExtendedPerson[] {
   const query = removeAccents(search.toLowerCase());
+  const onlyOts = options?.onlyOts === true;
+  const wcif = options?.wcif;
   return persons
     .filter(
       (person) =>
         removeAccents(person.name.toLowerCase()).includes(query) &&
-        (!onlyCompeting || person.registration?.isCompeting === true),
+        (!onlyCompeting || person.registration?.isCompeting === true) &&
+        (!onlyOts || (wcif != null && isOtsPerson(person, wcif))),
     )
     .sort((a, b) => a.name.localeCompare(b.name));
 }
