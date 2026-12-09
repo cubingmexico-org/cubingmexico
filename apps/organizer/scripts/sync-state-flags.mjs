@@ -1,5 +1,6 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const organizerRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
