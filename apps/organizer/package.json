@@ -4,8 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3001",
-    "build": "next build",
+    "dev": "node ./scripts/sync-state-flags.mjs && next dev --port 3001",
+    "build": "node ./scripts/sync-state-flags.mjs && next build",
+    "sync-state-flags": "node ./scripts/sync-state-flags.mjs",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",

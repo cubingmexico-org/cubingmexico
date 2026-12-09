@@ -33,3 +33,7 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# Copied from apps/web at build/dev time (see scripts/sync-state-flags.mjs).
+# Do not keep a symlink here — Vercel packaging fails on self-referential copies.
+/public/flags/states
