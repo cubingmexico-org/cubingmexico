@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, GalleryVertical, Radio } from "lucide-react";
+import { GalleryVertical } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
-import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { Button } from "@workspace/ui/components/button";
 import {
   Table,
   TableBody,
@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { cn } from "@workspace/ui/lib/utils";
 import { RecordValue } from "@/components/record-badges";
 import {
   formatLiveResultValue,
@@ -23,6 +22,7 @@ import {
   liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundEventId,
+  liveRoundHasPendingPlaces,
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
@@ -167,6 +167,7 @@ export function LiveResultsView({
   const competitionName = data.competitionName ?? competitionId;
   const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
   const isFinal = isLiveFinalRound(activeRoundId, roundIds);
+  const hasPendingPlaces = liveRoundHasPendingPlaces(sortedResults);
   const advancement = liveAdvancementSummary(sortedResults);
 
   if (projectorOpen) {
@@ -194,32 +195,19 @@ export function LiveResultsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">
-            <Link
-              href={`/live/${competitionId}`}
-              prefetch={false}
-              className="hover:underline"
-            >
-              {competitionName}
-            </Link>
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight flex flex-wrap items-center gap-3">
+          <h2 className="text-2xl font-bold tracking-tight flex flex-wrap items-center gap-3">
             <span
-              className={`cubing-icon event-${eventId} text-3xl`}
+              className={`cubing-icon event-${eventId} text-2xl`}
               aria-hidden
             />
             {title}
-          </h1>
+          </h2>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Badge
               variant={isLiveRoundInProgress(data) ? "default" : "secondary"}
             >
               {liveRoundSpectatorLabel(data)}
             </Badge>
-            <span className="inline-flex items-center gap-1">
-              <Radio className="size-3.5 text-red-500 animate-pulse" />
-              Actualización automática
-            </span>
             {data.cutoff ? (
               <span>
                 Corte:{" "}
@@ -246,32 +234,14 @@ export function LiveResultsView({
             ) : null}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="default"
-            onClick={() => setProjectorOpen(true)}
-          >
-            <GalleryVertical />
-            Proyectar
-          </Button>
-          <Link
-            href={`/live/${competitionId}`}
-            prefetch={false}
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
-            Rondas
-          </Link>
-          <Link
-            href={data.officialLiveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
-            <ExternalLink />
-            Fuente oficial WCA
-          </Link>
-        </div>
+        <Button
+          type="button"
+          variant="default"
+          onClick={() => setProjectorOpen(true)}
+        >
+          <GalleryVertical />
+          Proyectar
+        </Button>
       </div>
 
       {error ? (
@@ -309,6 +279,7 @@ export function LiveResultsView({
                   attemptCount={attemptCount}
                   eventId={eventId}
                   isFinal={isFinal}
+                  hasPendingPlaces={hasPendingPlaces}
                 />
               ))}
             </TableBody>
@@ -325,12 +296,14 @@ function ResultRow({
   attemptCount,
   eventId,
   isFinal,
+  hasPendingPlaces,
 }: {
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | undefined;
   attemptCount: number;
   eventId: string;
   isFinal: boolean;
+  hasPendingPlaces: boolean;
 }) {
   const attemptsByNumber = new Map(
     result.attempts.map((a) => [a.attempt_number, a.value]),
@@ -339,7 +312,7 @@ function ResultRow({
   const name = competitor?.name ?? `Registrant ${result.registration_id}`;
   const wcaId = competitor?.wca_id;
   const place = result.local_pos ?? result.global_pos;
-  const medal = isFinal ? liveMedalPlace(place) : null;
+  const medal = isFinal ? liveMedalPlace(place, { hasPendingPlaces }) : null;
   const advancementStatus = medal ? null : liveResultAdvancementStatus(result);
 
   return (

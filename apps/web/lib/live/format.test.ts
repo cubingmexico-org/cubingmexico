@@ -9,6 +9,7 @@ import {
   liveResultAdvancementStatus,
   liveRoundCompletedCount,
   liveRoundEventId,
+  liveRoundHasPendingPlaces,
   liveRoundLabel,
   liveRoundSpectatorLabel,
   liveRoundStateLabel,
@@ -195,5 +196,27 @@ describe("live format helpers", () => {
     expect(liveMedalPlace(3)).toBe(3);
     expect(liveMedalPlace(4)).toBeNull();
     expect(liveMedalPlace(null)).toBeNull();
+  });
+
+  it("detects pending places in a round", () => {
+    expect(
+      liveRoundHasPendingPlaces([
+        { local_pos: 1, global_pos: 1 },
+        { local_pos: null, global_pos: null },
+      ]),
+    ).toBe(true);
+    expect(
+      liveRoundHasPendingPlaces([
+        { local_pos: 1, global_pos: 1 },
+        { local_pos: 2, global_pos: 2 },
+      ]),
+    ).toBe(false);
+    expect(liveRoundHasPendingPlaces([])).toBe(false);
+  });
+
+  it("suppresses podium colors while places are pending", () => {
+    expect(liveMedalPlace(1, { hasPendingPlaces: true })).toBeNull();
+    expect(liveMedalPlace(2, { hasPendingPlaces: true })).toBeNull();
+    expect(liveMedalPlace(3, { hasPendingPlaces: false })).toBe(3);
   });
 });

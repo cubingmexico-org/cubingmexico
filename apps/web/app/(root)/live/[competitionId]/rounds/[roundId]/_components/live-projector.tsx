@@ -21,6 +21,7 @@ import {
   liveMedalPlace,
   liveResultAdvancementStatus,
   liveRoundEventId,
+  liveRoundHasPendingPlaces,
   liveRoundLabel,
   liveRoundSpectatorLabel,
 } from "@/lib/live/format";
@@ -163,6 +164,7 @@ export function LiveProjector({
   const opacity = phase === "hiding" ? 0 : phase === "showing" ? 0.35 : 1;
   const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
   const isFinal = isLiveFinalRound(roundId, roundIds);
+  const hasPendingPlaces = liveRoundHasPendingPlaces(results);
   const advancement = liveAdvancementSummary(nonempty);
 
   return (
@@ -212,8 +214,10 @@ export function LiveProjector({
                         const inProgress = isLiveRoundInProgress(round);
                         const isCurrent = round.id === roundId;
                         const status = liveRoundSpectatorLabel(round);
-                        // Only mute pre-opened rounds that have not started yet.
-                        const muted = status === "Abierta" && !isCurrent;
+                        // Mute rounds that have not started yet.
+                        const muted =
+                          (status === "Abierta" || status === "Pendiente") &&
+                          !isCurrent;
                         return (
                           <SelectItem
                             key={round.id}
@@ -354,7 +358,9 @@ export function LiveProjector({
               const name =
                 competitor?.name ?? `Registrant ${result.registration_id}`;
               const place = result.local_pos ?? result.global_pos;
-              const medal = isFinal ? liveMedalPlace(place) : null;
+              const medal = isFinal
+                ? liveMedalPlace(place, { hasPendingPlaces })
+                : null;
               const advancementStatus = medal
                 ? null
                 : liveResultAdvancementStatus(result);

@@ -8,7 +8,6 @@ import {
   fetchLiveCompetitionMeta,
   fetchLiveRoundDetails,
 } from "@/lib/live/wca";
-import { WcaLiveUnsupported } from "../../../_components/wca-live-unsupported";
 import { LiveResultsView } from "./_components/live-results-view";
 
 type Props = {
@@ -49,15 +48,11 @@ export default async function LiveRoundPage({ params }: Props) {
     notFound();
   }
 
-  const officialUrl = officialLiveUrl(competitionId, meta.scoretakingSoftware);
-
   if (usesClassicWcaLive(meta.scoretakingSoftware)) {
-    return (
-      <main className="grow container mx-auto px-4 py-8">
-        <WcaLiveUnsupported competition={meta} officialLiveUrl={officialUrl} />
-      </main>
-    );
+    return null;
   }
+
+  const officialUrl = officialLiveUrl(competitionId, meta.scoretakingSoftware);
 
   let round;
   try {
@@ -76,15 +71,13 @@ export default async function LiveRoundPage({ params }: Props) {
   });
 
   return (
-    <main className="grow container mx-auto px-4 py-8">
-      <LiveResultsView
-        competitionId={competitionId}
-        roundId={roundId}
-        initial={{
-          ...enriched,
-          officialLiveUrl: officialUrl,
-        }}
-      />
-    </main>
+    <LiveResultsView
+      competitionId={competitionId}
+      roundId={roundId}
+      initial={{
+        ...enriched,
+        officialLiveUrl: officialUrl,
+      }}
+    />
   );
 }

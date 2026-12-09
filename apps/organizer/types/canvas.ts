@@ -34,6 +34,8 @@ export interface CanvasElement {
   qrBackground?: string;
   qrErrorCorrection?: "L" | "M" | "Q" | "H";
   qrDataSource?:
+    | "cubing-mexico-live"
+    /** @deprecated Prefer cubing-mexico-live; kept for old badge designs. */
     | "wca-live"
     | "wca-integrated-results"
     | "competition-groups"

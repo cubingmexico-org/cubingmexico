@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { buildLiveRoundsPayload } from "@/lib/live/build-rounds-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/live/wca";
-import { officialLiveUrl, usesClassicWcaLive } from "@/lib/live/urls";
-import { WcaLiveUnsupported } from "../_components/wca-live-unsupported";
+import { usesClassicWcaLive } from "@/lib/live/urls";
 import { LiveCompetitionView } from "./_components/live-competition-view";
 
 type Props = {
@@ -47,14 +46,9 @@ export default async function LiveCompetitionPage({ params }: Props) {
     notFound();
   }
 
-  const officialUrl = officialLiveUrl(competitionId, meta.scoretakingSoftware);
-
+  // Classic WCA Live is gated in the layout; skip heavy payload work.
   if (usesClassicWcaLive(meta.scoretakingSoftware)) {
-    return (
-      <main className="grow container mx-auto px-4 py-8">
-        <WcaLiveUnsupported competition={meta} officialLiveUrl={officialUrl} />
-      </main>
-    );
+    return null;
   }
 
   let payload;
@@ -65,8 +59,6 @@ export default async function LiveCompetitionPage({ params }: Props) {
   }
 
   return (
-    <main className="grow container mx-auto px-4 py-8">
-      <LiveCompetitionView competitionId={competitionId} initial={payload} />
-    </main>
+    <LiveCompetitionView competitionId={competitionId} initial={payload} />
   );
 }
