@@ -2,6 +2,7 @@ import "server-only";
 
 import { getPublicWcif } from "@/app/(root)/competitions/[id]/_lib/queries";
 import type { WcifLike } from "@/lib/competition-round-dates";
+import { extractLinkedRoundIdsByRound } from "./dual-rounds";
 import {
   attachLiveRoundSchedules,
   extractLiveRoundSchedules,
@@ -27,7 +28,13 @@ export async function buildLiveRoundsPayload(
   ]);
 
   const schedules = extractLiveRoundSchedules(wcif as WcifLike | null);
-  const rounds = attachLiveRoundSchedules(roundsResponse.rounds, schedules);
+  const linkedByRound = extractLinkedRoundIdsByRound(wcif);
+  const rounds = attachLiveRoundSchedules(roundsResponse.rounds, schedules).map(
+    (round): ScheduledLiveRound => ({
+      ...round,
+      linkedRoundIds: linkedByRound.get(round.id) ?? [],
+    }),
+  );
 
   return {
     competition: meta,

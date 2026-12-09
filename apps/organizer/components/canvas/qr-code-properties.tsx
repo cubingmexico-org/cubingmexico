@@ -28,6 +28,8 @@ const QR_DATA_SOURCE_PREVIEW: Record<
   string
 > = {
   "cubing-mexico-live": "https://www.cubingmexico.net/live/",
+  "cubing-mexico-assignments":
+    "https://www.cubingmexico.net/live/Example2025/competitors/",
   "wca-integrated-results":
     "https://www.worldcubeassociation.org/competitions/Example2025/live",
   "competition-groups": "https://www.competitiongroups.com/",
@@ -68,6 +70,7 @@ export function QrCodeProperties({ element }: { element: CanvasElement }) {
             updateElement(element.id, {
               qrDataSource: value as
                 | "cubing-mexico-live"
+                | "cubing-mexico-assignments"
                 | "wca-integrated-results"
                 | "competition-groups"
                 | "custom",
@@ -116,6 +119,19 @@ export function QrCodeProperties({ element }: { element: CanvasElement }) {
             >
               <CompetitionGroups className="size-4" />
               Tareas del competidor en Competition Groups
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem
+              value="cubing-mexico-assignments"
+              id="cubing-mexico-assignments"
+            />
+            <Label
+              htmlFor="cubing-mexico-assignments"
+              className="text-xs font-normal cursor-pointer"
+            >
+              <CubingMexico className="size-4" />
+              Asignaciones en Cubing México Live
             </Label>
           </div>
           <div className="flex items-center space-x-2">

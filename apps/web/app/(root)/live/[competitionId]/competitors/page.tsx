@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { buildLivePersonResultsPayload } from "@/lib/live/build-person-results-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/live/wca";
 import { usesClassicWcaLive } from "@/lib/live/urls";
+import { LiveCompetitorsLoading } from "./_components/live-competitors-loading";
 import { LiveCompetitorsView } from "./_components/live-competitors-view";
 
 type Props = {
@@ -54,7 +55,7 @@ export default async function LiveCompetitorsPage({ params }: Props) {
   });
 
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LiveCompetitorsLoading />}>
       <LiveCompetitorsView competitionId={competitionId} initial={payload} />
     </Suspense>
   );

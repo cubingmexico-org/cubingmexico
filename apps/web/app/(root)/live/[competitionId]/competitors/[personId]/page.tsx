@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { getPublicWcif } from "@/app/(root)/competitions/[id]/_lib/queries";
+import { buildLivePersonAssignmentsForFilter } from "@/lib/live/assignments";
 import { buildLivePersonResultsPayload } from "@/lib/live/build-person-results-payload";
 import { parseCompetitorPersonId } from "@/lib/live/competitor-person-id";
 import { fetchLiveCompetitionMeta } from "@/lib/live/wca";
 import { usesClassicWcaLive } from "@/lib/live/urls";
+import { LiveCompetitorPersonLoading } from "../_components/live-competitor-person-loading";
 import { LiveCompetitorsView } from "../_components/live-competitors-view";
 
 type Props = {
@@ -64,10 +67,13 @@ export default async function LiveCompetitorPersonPage({ params }: Props) {
     return null;
   }
 
-  const payload = await buildLivePersonResultsPayload(competitionId, meta, {
-    wcaId: filter.wcaId,
-    registrantId: filter.registrantId,
-  });
+  const [payload, wcif] = await Promise.all([
+    buildLivePersonResultsPayload(competitionId, meta, {
+      wcaId: filter.wcaId,
+      registrantId: filter.registrantId,
+    }),
+    getPublicWcif(competitionId).catch(() => null),
+  ]);
 
   const selectedExists = payload.persons.some((person) => {
     if (filter.wcaId) return person.wcaId === filter.wcaId;
@@ -77,12 +83,15 @@ export default async function LiveCompetitorPersonPage({ params }: Props) {
     notFound();
   }
 
+  const assignments = buildLivePersonAssignmentsForFilter(wcif, filter);
+
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LiveCompetitorPersonLoading />}>
       <LiveCompetitorsView
         competitionId={competitionId}
         initial={payload}
         personId={personId}
+        assignments={assignments}
       />
     </Suspense>
   );

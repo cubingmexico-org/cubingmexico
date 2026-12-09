@@ -74,10 +74,13 @@ function displayTime(eventId: string, result: EnrichedLiveResult): string {
 export function collectPodiumEntries(
   results: readonly EnrichedLiveResult[],
   competitorsById: Map<number, EnrichedLiveCompetitor>,
+  options?: { preferGlobalPlace?: boolean },
 ): PodiumEntry[] {
   const byPlace = new Map<PodiumPlace, PodiumEntry>();
   for (const result of results) {
-    const place = result.local_pos ?? result.global_pos;
+    const place = options?.preferGlobalPlace
+      ? (result.global_pos ?? result.local_pos)
+      : (result.local_pos ?? result.global_pos);
     if (place !== 1 && place !== 2 && place !== 3) continue;
     if (byPlace.has(place)) continue;
     byPlace.set(place, {

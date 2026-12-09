@@ -21,10 +21,18 @@ export type LiveAssignmentTimelineRow = {
   groupNumber: number | null;
 };
 
+export type LiveAssignmentRow = LiveAssignmentTimelineRow & {
+  wcaUserId: number;
+  personName: string;
+  wcaId: string | null;
+  registrantId: number | null;
+};
+
 export type LiveAssignmentsPayload = {
   competition: LiveCompetitionMeta;
   persons: LiveAssignmentPerson[];
   timelines: Record<string, LiveAssignmentTimelineRow[]>;
+  rows: LiveAssignmentRow[];
   officialLiveUrl: string;
 };
 
@@ -192,4 +200,57 @@ export function buildAllLiveAssignmentTimelines(
     );
   }
   return timelines;
+}
+
+export function findLiveAssignmentPerson(
+  wcif: unknown,
+  filter: { wcaId: string | null; registrantId: number | null },
+): LiveAssignmentPerson | null {
+  const persons = extractLiveAssignmentPersons(wcif);
+  if (filter.wcaId) {
+    return persons.find((p) => p.wcaId === filter.wcaId) ?? null;
+  }
+  if (filter.registrantId != null) {
+    return persons.find((p) => p.registrantId === filter.registrantId) ?? null;
+  }
+  return null;
+}
+
+export function buildLivePersonAssignmentsForFilter(
+  wcif: unknown,
+  filter: { wcaId: string | null; registrantId: number | null },
+): LiveAssignmentTimelineRow[] {
+  const person = findLiveAssignmentPerson(wcif, filter);
+  if (!person) return [];
+  return buildLivePersonAssignmentTimeline(wcif, person.wcaUserId);
+}
+
+export function buildLiveAssignmentRows(wcif: unknown): LiveAssignmentRow[] {
+  const persons = extractLiveAssignmentPersons(wcif);
+  const rows: LiveAssignmentRow[] = [];
+  for (const person of persons) {
+    const timeline = buildLivePersonAssignmentTimeline(wcif, person.wcaUserId);
+    for (const row of timeline) {
+      rows.push({
+        ...row,
+        wcaUserId: person.wcaUserId,
+        personName: person.name,
+        wcaId: person.wcaId,
+        registrantId: person.registrantId,
+      });
+    }
+  }
+
+  return rows.sort((a, b) => {
+    const ta = a.startTime
+      ? new Date(a.startTime).getTime()
+      : Number.MAX_SAFE_INTEGER;
+    const tb = b.startTime
+      ? new Date(b.startTime).getTime()
+      : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    const byName = a.personName.localeCompare(b.personName, "es");
+    if (byName !== 0) return byName;
+    return a.assignmentCode.localeCompare(b.assignmentCode);
+  });
 }

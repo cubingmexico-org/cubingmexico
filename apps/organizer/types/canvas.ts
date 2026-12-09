@@ -48,6 +48,7 @@ export interface CanvasElement {
     | "wca-live"
     | "wca-integrated-results"
     | "competition-groups"
+    | "cubing-mexico-assignments"
     | "custom";
   qrIncludeIcon?: boolean;
 }

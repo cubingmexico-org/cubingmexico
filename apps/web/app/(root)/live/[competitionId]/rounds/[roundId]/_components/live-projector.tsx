@@ -78,6 +78,7 @@ export function LiveProjector({
   results,
   competitorsById,
   loading,
+  combinedMode = false,
   onRoundChange,
   onClose,
 }: {
@@ -92,6 +93,7 @@ export function LiveProjector({
   results: EnrichedLiveResult[];
   competitorsById: Map<number, EnrichedLiveCompetitor>;
   loading: boolean;
+  combinedMode?: boolean;
   onRoundChange: (roundId: string) => void;
   onClose: () => void;
 }) {
@@ -114,8 +116,13 @@ export function LiveProjector({
   const showPodium = isFinal && !hasPendingPlaces && nonempty.length > 0;
 
   const podiumEntries = useMemo(
-    () => (showPodium ? collectPodiumEntries(nonempty, competitorsById) : []),
-    [showPodium, nonempty, competitorsById],
+    () =>
+      showPodium
+        ? collectPodiumEntries(nonempty, competitorsById, {
+            preferGlobalPlace: combinedMode,
+          })
+        : [],
+    [showPodium, nonempty, competitorsById, combinedMode],
   );
 
   const slides = useMemo((): ProjectorSlide[] => {
@@ -318,8 +325,9 @@ export function LiveProjector({
               </SelectContent>
             </Select>
           </div>
-          {cutoff || timeLimit || advancement ? (
+          {cutoff || timeLimit || advancement || combinedMode ? (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400">
+              {combinedMode ? <span>Resultados combinados</span> : null}
               {cutoff ? (
                 <span>
                   Corte:{" "}
@@ -395,13 +403,14 @@ export function LiveProjector({
                 const attemptsByNumber = new Map(
                   result.attempts.map((a) => [a.attempt_number, a.value]),
                 );
-                const placeLabel = formatLiveResultPlace(
-                  result.local_pos,
-                  result.global_pos,
-                );
+                const placeLabel = combinedMode
+                  ? formatLiveResultPlace(result.global_pos, result.global_pos)
+                  : formatLiveResultPlace(result.local_pos, result.global_pos);
                 const name =
                   competitor?.name ?? `Registrant ${result.registration_id}`;
-                const place = result.local_pos ?? result.global_pos;
+                const place = combinedMode
+                  ? (result.global_pos ?? result.local_pos)
+                  : (result.local_pos ?? result.global_pos);
                 const medal = isFinal
                   ? liveMedalPlace(place, { hasPendingPlaces })
                   : null;

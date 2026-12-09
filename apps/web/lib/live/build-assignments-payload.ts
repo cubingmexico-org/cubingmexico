@@ -3,6 +3,7 @@ import "server-only";
 import { getPublicWcif } from "@/app/(root)/competitions/[id]/_lib/queries";
 import {
   buildAllLiveAssignmentTimelines,
+  buildLiveAssignmentRows,
   extractLiveAssignmentPersons,
   type LiveAssignmentsPayload,
 } from "./assignments";
@@ -21,6 +22,7 @@ export async function buildLiveAssignmentsPayload(
     competition: meta,
     persons: extractLiveAssignmentPersons(wcif),
     timelines: buildAllLiveAssignmentTimelines(wcif),
+    rows: buildLiveAssignmentRows(wcif),
     officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),
   };
 }

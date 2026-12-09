@@ -14,6 +14,10 @@ const QR_LOGOS: Partial<
   "cubing-mexico-live": { src: "/logo.svg", name: "Cubing México Live" },
   /** Legacy designs still render with the Cubing México mark. */
   "wca-live": { src: "/logo.svg", name: "Cubing México Live" },
+  "cubing-mexico-assignments": {
+    src: "/logo.svg",
+    name: "Cubing México Live Asignaciones",
+  },
   "wca-integrated-results": { src: "/wca.svg", name: "WCA Live" },
   "competition-groups": {
     src: "/competition-groups.svg",
@@ -23,6 +27,24 @@ const QR_LOGOS: Partial<
 
 function cubingMexicoLiveUrl(competitionId: string): string {
   return `${WEB_APP_URL.replace(/\/$/, "")}/live/${competitionId}`;
+}
+
+function cubingMexicoCompetitorPersonKey(person: {
+  wcaId: string | null;
+  registrantId: number | null;
+}): string | null {
+  if (person.wcaId) return person.wcaId;
+  if (person.registrantId != null) return `r-${person.registrantId}`;
+  return null;
+}
+
+function cubingMexicoAssignmentsUrl(
+  competitionId: string,
+  person: { wcaId: string | null; registrantId: number | null },
+): string | undefined {
+  const personKey = cubingMexicoCompetitorPersonKey(person);
+  if (!personKey) return undefined;
+  return `${cubingMexicoLiveUrl(competitionId)}/competitors/${encodeURIComponent(personKey)}`;
 }
 
 function getQrData(
@@ -38,6 +60,9 @@ function getQrData(
     case "competition-groups":
       if (isBlankBadge(person)) return undefined;
       return `https://www.competitiongroups.com/competitions/${competitionId}/persons/${person.registrantId}`;
+    case "cubing-mexico-assignments":
+      if (isBlankBadge(person)) return undefined;
+      return cubingMexicoAssignmentsUrl(competitionId, person) ?? undefined;
     default:
       return element.qrData;
   }
@@ -86,6 +111,7 @@ export async function drawQrCode(
       errorCorrectionLevel:
         element.qrDataSource === "cubing-mexico-live" ||
         element.qrDataSource === "wca-live" ||
+        element.qrDataSource === "cubing-mexico-assignments" ||
         element.qrDataSource === "wca-integrated-results"
           ? "H"
           : element.qrErrorCorrection || "M",

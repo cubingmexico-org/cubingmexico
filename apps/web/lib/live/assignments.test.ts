@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildLiveAssignmentRows,
   buildLivePersonAssignmentTimeline,
+  buildLivePersonAssignmentsForFilter,
   extractLiveAssignmentPersons,
   liveAssignmentCodeLabel,
   parseLiveGroupNumber,
@@ -140,5 +142,33 @@ describe("live assignments", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.orphan).toBe(true);
     expect(rows[0]?.roomName).toBe("—");
+  });
+
+  it("builds flat rows for all competitors", () => {
+    const rows = buildLiveAssignmentRows(sampleWcif);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.personName).toBe("Ana Ejemplo");
+    expect(rows[0]?.registrantId).toBe(1);
+  });
+
+  it("resolves a person timeline by wcaId or registrantId", () => {
+    expect(
+      buildLivePersonAssignmentsForFilter(sampleWcif, {
+        wcaId: "2019EJEM01",
+        registrantId: null,
+      }),
+    ).toHaveLength(2);
+    expect(
+      buildLivePersonAssignmentsForFilter(sampleWcif, {
+        wcaId: null,
+        registrantId: 1,
+      }),
+    ).toHaveLength(2);
+    expect(
+      buildLivePersonAssignmentsForFilter(sampleWcif, {
+        wcaId: null,
+        registrantId: 999,
+      }),
+    ).toHaveLength(0);
   });
 });

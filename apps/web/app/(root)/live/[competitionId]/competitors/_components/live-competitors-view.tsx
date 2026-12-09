@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -19,6 +19,10 @@ import { cn } from "@workspace/ui/lib/utils";
 import { RecordValue } from "@/components/record-badges";
 import { authClient } from "@/lib/auth-client";
 import type { LivePersonResultEntry } from "@/lib/live/aggregate";
+import {
+  liveAssignmentCodeLabel,
+  type LiveAssignmentTimelineRow,
+} from "@/lib/live/assignments";
 import {
   competitorPersonId,
   parseCompetitorPersonId,
@@ -42,18 +46,36 @@ type LivePersonResultsPayload = {
   officialLiveUrl: string;
 };
 
+function formatAssignmentTime(iso: string): string {
+  if (!iso) return "—";
+  try {
+    return new Intl.DateTimeFormat("es-MX", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export function LiveCompetitorsView({
   competitionId,
   initial,
   personId = null,
+  assignments = [],
 }: {
   competitionId: string;
   initial: LivePersonResultsPayload;
   personId?: string | null;
+  assignments?: LiveAssignmentTimelineRow[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const isPersonDetail = Boolean(personId);
 
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -213,88 +235,188 @@ export function LiveCompetitorsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Competidores</h2>
-          <p className="text-sm text-muted-foreground">
-            Elige un competidor para ver sus resultados en vivo.
-          </p>
-        </div>
-
-        {!sessionPending && !sessionWcaId ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={signingIn}
-            onClick={() => void signIn()}
+      {isPersonDetail ? (
+        <div className="space-y-3">
+          <Link
+            href={basePath}
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            Iniciar sesión con WCA
-          </Button>
-        ) : null}
-      </div>
-
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Buscar por nombre o WCA ID…"
-          aria-label="Buscar competidor"
-          className="pl-9"
-        />
-      </div>
-
-      {data.persons.length === 0 ? (
-        <p className="text-muted-foreground">
-          Aún no hay competidores registrados en esta competencia.
-        </p>
-      ) : filteredPersons.length === 0 ? (
-        <p className="text-muted-foreground">
-          No hay competidores que coincidan con tu búsqueda.
-        </p>
+            <ArrowLeft className="size-4" />
+            Volver a competidores
+          </Link>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold">
+              {selectedPerson?.name ?? "Competidor"}
+            </h2>
+            {selectedPerson ? (
+              <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                <div className="flex gap-2">
+                  <dt>ID de competidor</dt>
+                  <dd className="font-mono text-foreground">
+                    {selectedPerson.registrantId}
+                  </dd>
+                </div>
+                {selectedPerson.wcaId ? (
+                  <div className="flex gap-2">
+                    <dt>WCA ID</dt>
+                    <dd className="font-mono text-foreground">
+                      {selectedPerson.wcaId}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+          </div>
+        </div>
       ) : (
-        <ul
-          className="max-h-72 overflow-y-auto rounded-xl border divide-y"
-          aria-label="Competidores"
-        >
-          {filteredPersons.map((person) => {
-            const key = competitorPersonId(person);
-            const selected = key === selectedKey;
-            const isMe = Boolean(sessionWcaId && person.wcaId === sessionWcaId);
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold">Competidores</h2>
+            <p className="text-sm text-muted-foreground">
+              Elige un competidor para ver sus resultados en vivo.
+            </p>
+          </div>
 
-            return (
-              <li key={key}>
-                <Link
-                  href={`${basePath}/${encodeURIComponent(key)}`}
-                  prefetch={false}
-                  scroll={false}
-                  aria-current={selected ? "page" : undefined}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
-                    selected && "bg-muted",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {person.name}
-                  </span>
-                  {isMe ? <Badge variant="secondary">Tú</Badge> : null}
-                  {person.wcaId ? (
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                      {person.wcaId}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+          {!sessionPending && !sessionWcaId ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={signingIn}
+              onClick={() => void signIn()}
+            >
+              Iniciar sesión con WCA
+            </Button>
+          ) : null}
+        </div>
       )}
+
+      {!isPersonDetail ? (
+        <>
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Buscar por nombre o WCA ID…"
+              aria-label="Buscar competidor"
+              className="pl-9"
+            />
+          </div>
+
+          {data.persons.length === 0 ? (
+            <p className="text-muted-foreground">
+              Aún no hay competidores registrados en esta competencia.
+            </p>
+          ) : filteredPersons.length === 0 ? (
+            <p className="text-muted-foreground">
+              No hay competidores que coincidan con tu búsqueda.
+            </p>
+          ) : (
+            <ul
+              className="max-h-72 overflow-y-auto rounded-xl border divide-y"
+              aria-label="Competidores"
+            >
+              {filteredPersons.map((person) => {
+                const key = competitorPersonId(person);
+                const selected = key === selectedKey;
+                const isMe = Boolean(
+                  sessionWcaId && person.wcaId === sessionWcaId,
+                );
+
+                return (
+                  <li key={key}>
+                    <Link
+                      href={`${basePath}/${encodeURIComponent(key)}`}
+                      prefetch={false}
+                      scroll={false}
+                      aria-current={selected ? "page" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
+                        selected && "bg-muted",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {person.name}
+                      </span>
+                      {isMe ? <Badge variant="secondary">Tú</Badge> : null}
+                      {person.wcaId ? (
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                          {person.wcaId}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      ) : null}
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
       ) : null}
 
-      {!hasSelection ? (
+      {isPersonDetail ? (
+        <section className="space-y-3">
+          <h3 className="text-base font-semibold">Asignaciones</h3>
+          {assignments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Sin asignaciones publicadas
+            </p>
+          ) : (
+            <div className="rounded-md border overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Inicio</TableHead>
+                    <TableHead>Actividad</TableHead>
+                    <TableHead>Sala</TableHead>
+                    <TableHead>Rol</TableHead>
+                    <TableHead>Estación</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {assignments.map((row) => (
+                    <TableRow
+                      key={`${row.activityId}-${row.assignmentCode}`}
+                      className={row.orphan ? "bg-destructive/5" : undefined}
+                    >
+                      <TableCell className="tabular-nums whitespace-nowrap">
+                        {formatAssignmentTime(row.startTime)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium">{row.activityName}</div>
+                        <div className="text-xs text-muted-foreground font-mono">
+                          {row.activityCode}
+                          {row.groupNumber != null
+                            ? ` · G${row.groupNumber}`
+                            : ""}
+                        </div>
+                        {row.orphan ? (
+                          <Badge variant="destructive" className="mt-1">
+                            Sin actividad
+                          </Badge>
+                        ) : null}
+                      </TableCell>
+                      <TableCell>{row.roomName}</TableCell>
+                      <TableCell>
+                        {liveAssignmentCodeLabel(row.assignmentCode)}
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {row.stationNumber ?? "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {!hasSelection && !isPersonDetail ? (
         <p className="text-muted-foreground">
           Selecciona un competidor para ver sus resultados en esta competencia.
         </p>
@@ -308,11 +430,13 @@ export function LiveCompetitorsView({
         </p>
       ) : (
         <div className="space-y-6">
-          {selectedPerson ? (
-            <h3 className="text-base font-semibold">
-              Resultados de {selectedPerson.name}
-            </h3>
-          ) : null}
+          <h3 className="text-base font-semibold">
+            {isPersonDetail
+              ? "Resultados"
+              : selectedPerson
+                ? `Resultados de ${selectedPerson.name}`
+                : "Resultados"}
+          </h3>
           {groupResultsByEvent(data.results).map(([eventId, entries]) => {
             const attemptCount = Math.max(
               1,

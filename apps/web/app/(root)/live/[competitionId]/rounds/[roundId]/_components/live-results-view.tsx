@@ -5,6 +5,8 @@ import Link from "next/link";
 import { GalleryVertical } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Label } from "@workspace/ui/components/label";
+import { Switch } from "@workspace/ui/components/switch";
 import {
   Table,
   TableBody,
@@ -14,6 +16,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { RecordValue } from "@/components/record-badges";
+import { mergeDualRoundResults } from "@/lib/live/dual-rounds";
 import {
   formatLiveResultValue,
   isLiveFinalRound,
@@ -56,16 +59,25 @@ export function LiveResultsView({
 }) {
   const [activeRoundId, setActiveRoundId] = useState(initialRoundId);
   const [data, setData] = useState(initial);
+  const [siblingData, setSiblingData] = useState<LiveRoundPayload | null>(null);
   const [rounds, setRounds] = useState<ScheduledLiveRound[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [projectorOpen, setProjectorOpen] = useState(false);
   const [roundLoading, setRoundLoading] = useState(false);
+  const [combinedMode, setCombinedMode] = useState(false);
 
   // Sync when the route param changes (e.g. browser back/forward into this page).
   useEffect(() => {
     setActiveRoundId(initialRoundId);
     setData(initial);
+    setSiblingData(null);
+    setCombinedMode(false);
   }, [initialRoundId, initial]);
+
+  const linkedRoundId = useMemo(() => {
+    const current = rounds.find((round) => round.id === activeRoundId);
+    return current?.linkedRoundIds?.[0] ?? null;
+  }, [rounds, activeRoundId]);
 
   const fetchRound = useCallback(
     async (roundId: string, { silent }: { silent?: boolean } = {}) => {
@@ -76,28 +88,45 @@ export function LiveResultsView({
         );
         if (!response.ok) {
           setError("No se pudieron actualizar los resultados.");
-          return;
+          return null;
         }
         const json = (await response.json()) as {
           success: boolean;
           data?: LiveRoundPayload;
         };
         if (json.success && json.data) {
-          setData(json.data);
           setError(null);
+          return json.data;
         }
       } catch {
         setError("No se pudieron actualizar los resultados.");
       } finally {
         if (!silent) setRoundLoading(false);
       }
+      return null;
     },
     [competitionId],
   );
 
+  const refreshActiveAndSibling = useCallback(
+    async ({ silent }: { silent?: boolean } = {}) => {
+      const next = await fetchRound(activeRoundId, { silent });
+      if (next) setData(next);
+
+      if (!linkedRoundId || !combinedMode) {
+        setSiblingData(null);
+        return;
+      }
+
+      const sibling = await fetchRound(linkedRoundId, { silent: true });
+      setSiblingData(sibling);
+    },
+    [fetchRound, activeRoundId, linkedRoundId, combinedMode],
+  );
+
   const poll = useCallback(() => {
-    void fetchRound(activeRoundId, { silent: true });
-  }, [fetchRound, activeRoundId]);
+    void refreshActiveAndSibling({ silent: true });
+  }, [refreshActiveAndSibling]);
 
   useVisiblePoll(poll);
 
@@ -125,36 +154,75 @@ export function LiveResultsView({
     };
   }, [competitionId]);
 
+  useEffect(() => {
+    if (!combinedMode || !linkedRoundId) {
+      setSiblingData(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const sibling = await fetchRound(linkedRoundId, { silent: true });
+      if (!cancelled) setSiblingData(sibling);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [combinedMode, linkedRoundId, fetchRound]);
+
   const selectRound = useCallback(
     (nextRoundId: string) => {
       if (nextRoundId === activeRoundId) return;
       setActiveRoundId(nextRoundId);
+      setSiblingData(null);
+      setCombinedMode(false);
       // Keep projector mounted: avoid App Router remount from router.replace.
       window.history.replaceState(
         null,
         "",
         `/live/${competitionId}/rounds/${encodeURIComponent(nextRoundId)}`,
       );
-      void fetchRound(nextRoundId);
+      void fetchRound(nextRoundId).then((next) => {
+        if (next) setData(next);
+      });
     },
     [activeRoundId, competitionId, fetchRound],
   );
 
+  const display = useMemo(() => {
+    if (combinedMode && siblingData) {
+      return mergeDualRoundResults({
+        activeRoundId,
+        activeResults: data.results,
+        activeCompetitors: data.competitors,
+        siblingResults: siblingData.results,
+        siblingCompetitors: siblingData.competitors,
+      });
+    }
+    return {
+      results: [...data.results].sort((a, b) => {
+        const aPos = a.local_pos ?? a.global_pos ?? 9999;
+        const bPos = b.local_pos ?? b.global_pos ?? 9999;
+        return aPos - bPos;
+      }),
+      competitors: data.competitors,
+    };
+  }, [
+    combinedMode,
+    siblingData,
+    activeRoundId,
+    data.results,
+    data.competitors,
+  ]);
+
   const competitorsById = useMemo(() => {
     const map = new Map<number, EnrichedLiveCompetitor>();
-    for (const c of data.competitors) {
+    for (const c of display.competitors) {
       map.set(c.id, c);
     }
     return map;
-  }, [data.competitors]);
+  }, [display.competitors]);
 
-  const sortedResults = useMemo(() => {
-    return [...data.results].sort((a, b) => {
-      const aPos = a.local_pos ?? a.global_pos ?? 9999;
-      const bPos = b.local_pos ?? b.global_pos ?? 9999;
-      return aPos - bPos;
-    });
-  }, [data.results]);
+  const sortedResults = display.results;
 
   const attemptCount = Math.max(
     1,
@@ -169,6 +237,7 @@ export function LiveResultsView({
   const isFinal = isLiveFinalRound(activeRoundId, roundIds);
   const hasPendingPlaces = liveRoundHasPendingPlaces(sortedResults);
   const advancement = liveAdvancementSummary(sortedResults);
+  const showCombinedToggle = Boolean(linkedRoundId);
 
   if (projectorOpen) {
     return (
@@ -185,6 +254,7 @@ export function LiveResultsView({
         results={sortedResults}
         competitorsById={competitorsById}
         loading={roundLoading}
+        combinedMode={combinedMode && Boolean(siblingData)}
         onRoundChange={selectRound}
         onClose={() => setProjectorOpen(false)}
       />
@@ -234,14 +304,28 @@ export function LiveResultsView({
             ) : null}
           </div>
         </div>
-        <Button
-          type="button"
-          variant="default"
-          onClick={() => setProjectorOpen(true)}
-        >
-          <GalleryVertical />
-          Proyectar
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          {showCombinedToggle ? (
+            <div className="flex items-center gap-2">
+              <Switch
+                id="combined-results"
+                checked={combinedMode}
+                onCheckedChange={setCombinedMode}
+              />
+              <Label htmlFor="combined-results" className="text-sm font-normal">
+                Resultados combinados
+              </Label>
+            </div>
+          ) : null}
+          <Button
+            type="button"
+            variant="default"
+            onClick={() => setProjectorOpen(true)}
+          >
+            <GalleryVertical />
+            Proyectar
+          </Button>
+        </div>
       </div>
 
       {error ? (
@@ -280,6 +364,7 @@ export function LiveResultsView({
                   eventId={eventId}
                   isFinal={isFinal}
                   hasPendingPlaces={hasPendingPlaces}
+                  combinedMode={combinedMode && Boolean(siblingData)}
                 />
               ))}
             </TableBody>
@@ -297,6 +382,7 @@ function ResultRow({
   eventId,
   isFinal,
   hasPendingPlaces,
+  combinedMode,
 }: {
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | undefined;
@@ -304,14 +390,19 @@ function ResultRow({
   eventId: string;
   isFinal: boolean;
   hasPendingPlaces: boolean;
+  combinedMode: boolean;
 }) {
   const attemptsByNumber = new Map(
     result.attempts.map((a) => [a.attempt_number, a.value]),
   );
-  const placeLabel = formatLiveResultPlace(result.local_pos, result.global_pos);
+  const placeLabel = combinedMode
+    ? formatLiveResultPlace(result.global_pos, result.global_pos)
+    : formatLiveResultPlace(result.local_pos, result.global_pos);
   const name = competitor?.name ?? `Registrant ${result.registration_id}`;
   const wcaId = competitor?.wca_id;
-  const place = result.local_pos ?? result.global_pos;
+  const place = combinedMode
+    ? (result.global_pos ?? result.local_pos)
+    : (result.local_pos ?? result.global_pos);
   const medal = isFinal ? liveMedalPlace(place, { hasPendingPlaces }) : null;
   const advancementStatus = medal ? null : liveResultAdvancementStatus(result);
 

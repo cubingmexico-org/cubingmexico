@@ -17,6 +17,8 @@ export type LiveRoundSchedule = {
 
 export type ScheduledLiveRound = LiveRoundSummary & {
   schedule: LiveRoundSchedule | null;
+  /** Sibling dual-round ids from WCIF `linkedRounds` (excluding self). */
+  linkedRoundIds?: string[];
 };
 
 export type LiveScheduleDayGroup = {
