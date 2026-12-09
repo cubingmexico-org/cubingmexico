@@ -150,7 +150,7 @@ async function fetchRecordTaggedDates(wcaId: string): Promise<{
       if (!firstSr) firstSr = date;
     }
 
-    for (const _ of tags) {
+    for (let i = 0; i < tags.length; i++) {
       all.push(date);
     }
   }
