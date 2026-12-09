@@ -14,7 +14,7 @@ import { formatCityState } from "@/lib/format";
 import { formatDate } from "@/lib/utils";
 import { getInProgressLiveCompetitions } from "@/lib/live/queries";
 
-/** Fetches in-progress comps; must sit under `<Suspense>` (cached minutes). */
+/** Fetches in-progress comps; must sit under `<Suspense>` (cached hours). */
 export async function LiveHubList() {
   const competitions = await getInProgressLiveCompetitions();
 
