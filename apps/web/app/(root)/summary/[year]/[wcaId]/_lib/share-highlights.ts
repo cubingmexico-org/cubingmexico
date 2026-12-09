@@ -81,6 +81,7 @@ export type ShareHighlightSource = {
     resultCount: number;
   } | null;
   bestPrImprovement?: SharePrImprovement | null;
+  achievementsCount?: number;
 };
 
 export type ShareCardData = {
@@ -356,6 +357,20 @@ function bestPrHighlight(source: ShareHighlightSource): ShareHighlight | null {
   };
 }
 
+function achievementsHighlight(
+  source: ShareHighlightSource,
+): ShareHighlight | null {
+  const count = source.achievementsCount ?? 0;
+  if (count <= 0) return null;
+  return {
+    id: "achievements",
+    label: count === 1 ? "Logro" : "Logros",
+    value: formatInt(count),
+    detail: "desbloqueados",
+    tone: "gold",
+  };
+}
+
 /**
  * Single overview story card: merge former cover + numbers + extras, capped.
  */
@@ -369,6 +384,7 @@ export function buildOverviewHighlights(
       prsHighlight(source),
       solvesHighlight(source),
       recordsHighlight(source),
+      achievementsHighlight(source),
       kinchHighlight(source),
       mollerzHighlight(source),
       goalsHighlight(source),

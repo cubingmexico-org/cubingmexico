@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@workspace/db";
 import { group, type GroupKind } from "@workspace/db/schema";
+import { computeCommunityYearAchievements } from "@/lib/achievements";
 import { and, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { isSummaryYearPublished } from "../../../../_lib/summary-year-complete";
@@ -34,7 +35,7 @@ async function getGroupAnnualSummaryCached(
 ): Promise<CommunityAnnualSummary | null> {
   "use cache";
   cacheLife("days");
-  cacheTag(`group-summary-v1-${kind}-${year}-${groupId}`);
+  cacheTag(`group-summary-v2-${kind}-${year}-${groupId}`);
 
   const [groupRow] = await db
     .select({
@@ -64,12 +65,16 @@ async function getGroupAnnualSummaryCached(
     yearRange: yearBounds(year),
   });
 
-  const [season, travel, podiumsRecords, debuts] = await Promise.all([
-    querySeasonSection(ctx),
-    queryTravelSection(ctx),
-    queryPodiumsRecordsSection(ctx),
-    queryRosterDebuts(ctx),
-  ]);
+  const [season, travel, podiumsRecords, debuts, achievements] =
+    await Promise.all([
+      querySeasonSection(ctx),
+      queryTravelSection(ctx),
+      queryPodiumsRecordsSection(ctx),
+      queryRosterDebuts(ctx),
+      kind === "community"
+        ? computeCommunityYearAchievements(groupId, year)
+        : Promise.resolve([]),
+    ]);
 
   return assembleCommunityAnnualSummary({
     group: {
@@ -82,6 +87,7 @@ async function getGroupAnnualSummaryCached(
     year,
     rows: { season, travel, podiumsRecords, debuts },
     regionalRecords: flattenRegionalRecords(podiumsRecords[6]),
+    achievements,
   });
 }
 

@@ -13,6 +13,8 @@ import {
   KeyStat,
   MedalStrip,
 } from "@/app/(root)/teams/[stateId]/_components/team-profile-shared";
+import { AchievementsGrid } from "@/components/achievements-grid";
+import { computeCommunityAchievements } from "@/lib/achievements";
 import {
   getGroupInfo,
   getGroupMedals,
@@ -62,12 +64,19 @@ export async function GroupOverview({
   const showLocationCard =
     kind === "sponsor" && Boolean(info.address || locationLine || hasMap);
 
-  const [medals, topMembers] = hasRoster
+  const [medals, topMembers, achievements] = hasRoster
     ? await Promise.all([
         getGroupMedals(groupId),
         getGroupTopMembersByPodiums(groupId),
+        kind === "community"
+          ? computeCommunityAchievements(groupId)
+          : Promise.resolve([]),
       ])
-    : [null, [] as Awaited<ReturnType<typeof getGroupTopMembersByPodiums>>];
+    : [
+        null,
+        [] as Awaited<ReturnType<typeof getGroupTopMembersByPodiums>>,
+        [] as Awaited<ReturnType<typeof computeCommunityAchievements>>,
+      ];
 
   const showSidebar = hasRoster || showLocationCard;
 
@@ -132,6 +141,21 @@ export async function GroupOverview({
               </p>
               <MedalStrip medals={medals} />
               <KeyStat label="Podios totales" value={medals.total} />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {kind === "community" && achievements.length > 0 ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Logros</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AchievementsGrid
+                unlocks={achievements}
+                title=""
+                description="Hitos de podios y récords de los miembros"
+              />
             </CardContent>
           </Card>
         ) : null}

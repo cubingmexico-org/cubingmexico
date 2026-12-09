@@ -14,7 +14,11 @@ import { RecordsSection } from "./records-section";
 import { StaffSection } from "./staff-section";
 import { StatesSection, TravelKmSection } from "./states-section";
 import { SummaryHeader } from "./summary-header";
-import { FirstsSection, NemesisSection } from "./year-extras-sections";
+import {
+  AchievementsSection,
+  FirstsSection,
+  NemesisSection,
+} from "./year-extras-sections";
 import { YearMapSection } from "./year-map-section";
 
 type Props = {
@@ -46,6 +50,7 @@ export function AnnualSummaryView({
     travelKm,
     mapLocations,
     firsts,
+    achievements,
     nemesis,
     rankProgress,
     kinchSor,
@@ -65,7 +70,13 @@ export function AnnualSummaryView({
         goals={goals}
       />
 
-      <FirstsSection year={year} pronoun={pronoun} firsts={firsts} />
+      <FirstsSection
+        year={year}
+        pronoun={pronoun}
+        firsts={firsts}
+        achievements={achievements}
+      />
+      <AchievementsSection year={year} achievements={achievements} />
 
       <PodiumsSection
         pronoun={pronoun}

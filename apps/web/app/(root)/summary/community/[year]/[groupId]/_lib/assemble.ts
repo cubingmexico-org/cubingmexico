@@ -2,6 +2,7 @@ import type { queryPodiumsRecordsSection } from "./sections/podiums-records";
 import type { queryRosterDebuts } from "./sections/roster";
 import type { querySeasonSection } from "./sections/season";
 import type { queryTravelSection } from "./sections/travel";
+import type { AchievementUnlock } from "@/lib/achievements/types";
 import type {
   CommunityAnnualSummary,
   CommunitySummaryBiggestTurnout,
@@ -28,11 +29,13 @@ export function assembleCommunityAnnualSummary({
   year,
   rows,
   regionalRecords,
+  achievements = [],
 }: {
   group: CommunityAnnualSummary["group"];
   year: number;
   rows: CommunitySummarySectionRows;
   regionalRecords: CommunityAnnualSummary["records"]["regionalRecords"];
+  achievements?: AchievementUnlock[];
 }): CommunityAnnualSummary | null {
   const [seasonIntro, biggestTurnoutRows, mostActiveRows] = rows.season;
   const [foreignRows, foreignTopRows, visitedStateRows, visitedCompetitorRow] =
@@ -95,6 +98,7 @@ export function assembleCommunityAnnualSummary({
     group,
     year,
     availableYears: [],
+    achievements,
     season,
     biggestTurnout,
     mostActive: mostActiveRows.map((row) => ({

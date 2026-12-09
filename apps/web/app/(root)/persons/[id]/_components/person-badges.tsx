@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Crown, Skull, Swords } from "lucide-react";
+import { Crown, Medal, Skull, Swords } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { brandMarkSrc } from "@/lib/brand-image";
 import { getTierClass, type getTier } from "@/lib/utils";
@@ -18,6 +18,7 @@ export function PersonBadges({
   groups,
   tier,
   organizerStatus,
+  holdsCurrentNr,
   nemesisStats,
 }: {
   wcaId: string;
@@ -40,6 +41,7 @@ export function PersonBadges({
   }[];
   tier: ReturnType<typeof getTier>;
   organizerStatus: OrganizerStatus;
+  holdsCurrentNr?: boolean;
   nemesisStats: PersonNemesisStats | null;
 }) {
   const teamMark = team ? brandMarkSrc(team.icon, team.image) : null;
@@ -53,6 +55,14 @@ export function PersonBadges({
           </Link>
         </Badge>
       )}
+      {holdsCurrentNr ? (
+        <Badge asChild>
+          <Link href="/records" prefetch={false} className="gap-1.5">
+            <Medal className="size-3.5" />
+            Plusmarquista nacional
+          </Link>
+        </Badge>
+      ) : null}
       {person.delegateStatus !== null && (
         <Badge asChild>
           <Link href="/delegates" prefetch={false}>
