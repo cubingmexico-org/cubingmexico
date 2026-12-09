@@ -40,8 +40,8 @@ import { FontSize } from "@/components/editor/extensions/font-size";
 import { DesignLibraryDialog } from "@/components/design-library-dialog";
 import { DEFAULT_TEMPLATES } from "@/data/certificates";
 import Toolbar from "./toolbar";
-import suggestionPodiumEs from "./mentions/suggestions/suggestion-podium";
-import suggestionParticipationEs from "./mentions/suggestions/suggestion-participation";
+import { createPodiumSuggestion } from "./mentions/suggestions/suggestion-podium";
+import { createParticipationSuggestion } from "./mentions/suggestions/suggestion-participation";
 import { EditMenu, FormatMenu, InsertMenu } from "./editor-menus";
 import { isSavedDocumentFile, type SavedDocumentFile } from "./saved-document";
 
@@ -83,6 +83,8 @@ interface TiptapProps {
   variant: "podium" | "participation";
   competitionId: string;
   background: string | undefined;
+  delegates: { name: string }[];
+  organizers: { name: string }[];
 }
 
 export default function Tiptap({
@@ -99,6 +101,8 @@ export default function Tiptap({
   variant,
   competitionId,
   background,
+  delegates,
+  organizers,
 }: TiptapProps): React.JSX.Element {
   const [cloudMode, setCloudMode] = useState<
     "save" | "load" | "templates" | null
@@ -111,6 +115,12 @@ export default function Tiptap({
     onChange(newContent);
   };
 
+  const staff = { delegates, organizers };
+  const suggestion =
+    variant === "podium"
+      ? createPodiumSuggestion(staff)
+      : createParticipationSuggestion(staff);
+
   const editor = useEditor({
     extensions: [
       // No italic font files are bundled, so italics could not be exported to PDF.
@@ -119,8 +129,7 @@ export default function Tiptap({
         HTMLAttributes: {
           class: "mention",
         },
-        suggestion:
-          variant === "podium" ? suggestionPodiumEs : suggestionParticipationEs,
+        suggestion,
       }),
       TextAlign.configure({
         types: ["heading", "paragraph"],

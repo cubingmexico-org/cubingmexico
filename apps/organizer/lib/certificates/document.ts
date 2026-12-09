@@ -5,9 +5,9 @@ import {
   formatPlace,
   formatResults,
   formatResultType,
-  joinPersons,
   transformString,
 } from "@/lib/utils";
+import { resolveStaffMention } from "@/lib/certificates/staff-mentions";
 import type { ParticipantData, PodiumData } from "@/types/wcif";
 import type { JSONContent } from "@tiptap/react";
 import type {
@@ -60,22 +60,15 @@ export function createCertificateRenderers(
             return textObject(
               transformString(contentItem.text || "", transform),
             );
-          case "mention":
-            switch (contentItem.attrs?.id) {
-              case "Delegados":
-                return textObject(
-                  transformString(
-                    joinPersons(competition.delegates.flatMap((d) => d.name)),
-                    transform,
-                  ),
-                );
-              case "Organizadores":
-                return textObject(
-                  transformString(
-                    joinPersons(competition.organizers.flatMap((o) => o.name)),
-                    transform,
-                  ),
-                );
+          case "mention": {
+            const mentionId = contentItem.attrs?.id as string | undefined;
+            const staffText = mentionId
+              ? resolveStaffMention(mentionId, competition)
+              : null;
+            if (staffText !== null) {
+              return textObject(transformString(staffText, transform));
+            }
+            switch (mentionId) {
               case "Posición (cardinal)":
                 return textObject(
                   transformString(
@@ -129,6 +122,7 @@ export function createCertificateRenderers(
               default:
                 return null;
             }
+          }
           default:
             return null;
         }
@@ -174,22 +168,15 @@ export function createCertificateRenderers(
             return textObject(
               transformString(contentItem.text || "", transform),
             );
-          case "mention":
-            switch (contentItem.attrs?.id) {
-              case "Delegados":
-                return textObject(
-                  transformString(
-                    joinPersons(competition.delegates.flatMap((d) => d.name)),
-                    transform,
-                  ),
-                );
-              case "Organizadores":
-                return textObject(
-                  transformString(
-                    joinPersons(competition.organizers.flatMap((o) => o.name)),
-                    transform,
-                  ),
-                );
+          case "mention": {
+            const mentionId = contentItem.attrs?.id as string | undefined;
+            const staffText = mentionId
+              ? resolveStaffMention(mentionId, competition)
+              : null;
+            if (staffText !== null) {
+              return textObject(transformString(staffText, transform));
+            }
+            switch (mentionId) {
               case "Competidor":
                 return textObject(transformString(data.name, transform));
               case "Competencia":
@@ -203,6 +190,7 @@ export function createCertificateRenderers(
               default:
                 return null;
             }
+          }
           default:
             return null;
         }
