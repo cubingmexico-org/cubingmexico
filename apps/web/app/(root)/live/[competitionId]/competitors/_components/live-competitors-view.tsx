@@ -2,18 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-import {
-  Combobox,
-  ComboboxAnchor,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxTrigger,
-} from "@workspace/ui/components/combobox";
+import { usePathname, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
 import {
   Table,
   TableBody,
@@ -22,13 +15,20 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { cn } from "@workspace/ui/lib/utils";
 import { RecordValue } from "@/components/record-badges";
 import { authClient } from "@/lib/auth-client";
 import type { LivePersonResultEntry } from "@/lib/live/aggregate";
+import {
+  competitorPersonId,
+  parseCompetitorPersonId,
+  selectionPersonId,
+} from "@/lib/live/competitor-person-id";
 import { formatLiveResultValue } from "@/lib/live/format";
 import type { LiveCompetitionMeta } from "@/lib/live/types";
 import type { LiveWcifPerson } from "@/lib/live/wcif-persons";
 import { reportError } from "@/lib/report-error";
+import { normalizeSearchText } from "@/lib/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 
 type LivePersonResultsPayload = {
@@ -42,98 +42,97 @@ type LivePersonResultsPayload = {
   officialLiveUrl: string;
 };
 
-function personKey(person: LiveWcifPerson): string {
-  return person.wcaId ?? `r:${person.registrantId}`;
-}
-
-function parsePersonKey(key: string): {
-  wcaId: string | null;
-  registrantId: number | null;
-} {
-  if (key.startsWith("r:")) {
-    const id = Number(key.slice(2));
-    return {
-      wcaId: null,
-      registrantId: Number.isFinite(id) ? id : null,
-    };
-  }
-  return { wcaId: key || null, registrantId: null };
-}
-
-function selectionKey(selected: {
-  wcaId: string | null;
-  registrantId: number | null;
-}): string {
-  if (selected.wcaId) return selected.wcaId;
-  if (selected.registrantId != null) return `r:${selected.registrantId}`;
-  return "";
-}
-
-export function LiveMyResultsView({
+export function LiveCompetitorsView({
   competitionId,
   initial,
+  personId = null,
 }: {
   competitionId: string;
   initial: LivePersonResultsPayload;
+  personId?: string | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const urlWcaId = searchParams.get("wcaId");
-  const urlRegistrantId = searchParams.get("registrantId");
+  const basePath = `/live/${competitionId}/competitors`;
 
   const selectedKey = useMemo(() => {
-    if (urlWcaId) return urlWcaId;
-    if (urlRegistrantId) return `r:${urlRegistrantId}`;
-    return selectionKey(data.selected);
-  }, [urlWcaId, urlRegistrantId, data.selected]);
+    if (personId) {
+      const parsed = parseCompetitorPersonId(personId);
+      return selectionPersonId(parsed);
+    }
+    return selectionPersonId(data.selected);
+  }, [personId, data.selected]);
 
   const selectedPerson = useMemo(
-    () => data.persons.find((p) => personKey(p) === selectedKey) ?? null,
+    () =>
+      data.persons.find((p) => competitorPersonId(p) === selectedKey) ?? null,
     [data.persons, selectedKey],
   );
 
-  const setSelectionInUrl = useCallback(
-    (next: { wcaId: string | null; registrantId: number | null }) => {
-      const params = new URLSearchParams();
-      if (next.wcaId) {
-        params.set("wcaId", next.wcaId);
-      } else if (next.registrantId != null) {
-        params.set("registrantId", String(next.registrantId));
-      }
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [pathname, router],
+  const sessionWcaId = session?.user?.wcaId ?? null;
+  const isSessionCompeting = useMemo(
+    () =>
+      Boolean(
+        sessionWcaId && data.persons.some((p) => p.wcaId === sessionWcaId),
+      ),
+    [data.persons, sessionWcaId],
   );
 
-  // Default to logged-in WCA ID when URL has no selection.
+  const orderedPersons = useMemo(() => {
+    if (!isSessionCompeting || !sessionWcaId) return data.persons;
+    const me = data.persons.find((p) => p.wcaId === sessionWcaId);
+    if (!me) return data.persons;
+    return [me, ...data.persons.filter((p) => p.wcaId !== sessionWcaId)];
+  }, [data.persons, isSessionCompeting, sessionWcaId]);
+
+  const filteredPersons = useMemo(() => {
+    const normalizedQuery = normalizeSearchText(searchQuery.trim());
+    if (!normalizedQuery) return orderedPersons;
+
+    return orderedPersons.filter((person) => {
+      const name = normalizeSearchText(person.name);
+      const wcaId = normalizeSearchText(person.wcaId);
+      return name.includes(normalizedQuery) || wcaId.includes(normalizedQuery);
+    });
+  }, [orderedPersons, searchQuery]);
+
+  const navigateToPerson = useCallback(
+    (nextPersonId: string) => {
+      router.push(`${basePath}/${encodeURIComponent(nextPersonId)}`, {
+        scroll: false,
+      });
+    },
+    [basePath, router],
+  );
+
+  // Default to logged-in WCA ID when on the list route and they are competing.
   useEffect(() => {
     if (sessionPending) return;
-    if (urlWcaId || urlRegistrantId) return;
-    const sessionWcaId = session?.user?.wcaId;
-    if (!sessionWcaId) return;
-    const match = data.persons.find((p) => p.wcaId === sessionWcaId);
-    if (!match) return;
-    setSelectionInUrl({
-      wcaId: sessionWcaId,
-      registrantId: null,
-    });
+    if (personId) return;
+    if (!sessionWcaId || !isSessionCompeting) return;
+    navigateToPerson(sessionWcaId);
   }, [
     sessionPending,
-    session?.user?.wcaId,
-    urlWcaId,
-    urlRegistrantId,
-    data.persons,
-    setSelectionInUrl,
+    sessionWcaId,
+    isSessionCompeting,
+    personId,
+    navigateToPerson,
   ]);
+
+  // Keep local state in sync when navigating between person routes.
+  useEffect(() => {
+    setData(initial);
+    setError(null);
+    setLoading(false);
+  }, [initial]);
 
   const fetchResults = useCallback(
     async (
@@ -180,33 +179,29 @@ export function LiveMyResultsView({
     [competitionId],
   );
 
-  // Load when URL selection changes.
+  // Soft-refresh when personId changes without a full SSR payload swap.
   useEffect(() => {
-    const filter = parsePersonKey(selectedKey);
+    if (!selectedKey) return;
+    const filter = parseCompetitorPersonId(selectedKey);
     if (!filter.wcaId && filter.registrantId == null) return;
     void fetchResults(filter);
   }, [selectedKey, fetchResults]);
 
   const poll = useCallback(() => {
-    const filter = parsePersonKey(selectedKey);
+    if (!selectedKey) return;
+    const filter = parseCompetitorPersonId(selectedKey);
     if (!filter.wcaId && filter.registrantId == null) return;
     void fetchResults(filter, { silent: true });
   }, [selectedKey, fetchResults]);
 
   useVisiblePoll(poll);
 
-  function onPick(value: string) {
-    const filter = parsePersonKey(value);
-    setSelectionInUrl(filter);
-  }
-
   async function signIn() {
     setSigningIn(true);
     try {
       await authClient.signIn.social({
         provider: "wca",
-        callbackURL:
-          pathname + (searchParams.toString() ? `?${searchParams}` : ""),
+        callbackURL: pathname || basePath,
       });
     } catch (err) {
       reportError(err);
@@ -215,50 +210,15 @@ export function LiveMyResultsView({
   }
 
   const hasSelection = Boolean(selectedKey);
-  const sessionWcaId = session?.user?.wcaId ?? null;
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Mis resultados</h2>
-        <p className="text-sm text-muted-foreground">
-          Elige un competidor o inicia sesión con tu cuenta WCA para ver tus
-          resultados en vivo.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="w-full max-w-md">
-          <Combobox
-            value={selectedKey || undefined}
-            onValueChange={(value) => {
-              if (value) onPick(String(value));
-            }}
-          >
-            <ComboboxAnchor>
-              <ComboboxInput placeholder="Buscar competidor…" />
-              <ComboboxTrigger>
-                <ChevronDown className="size-4" />
-              </ComboboxTrigger>
-            </ComboboxAnchor>
-            <ComboboxContent>
-              <ComboboxEmpty>No hay coincidencias.</ComboboxEmpty>
-              {data.persons.map((person) => (
-                <ComboboxItem
-                  key={personKey(person)}
-                  value={personKey(person)}
-                  outset
-                >
-                  <span className="truncate">{person.name}</span>
-                  {person.wcaId ? (
-                    <span className="ml-2 font-mono text-xs text-muted-foreground">
-                      {person.wcaId}
-                    </span>
-                  ) : null}
-                </ComboboxItem>
-              ))}
-            </ComboboxContent>
-          </Combobox>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Competidores</h2>
+          <p className="text-sm text-muted-foreground">
+            Elige un competidor para ver sus resultados en vivo.
+          </p>
         </div>
 
         {!sessionPending && !sessionWcaId ? (
@@ -271,22 +231,64 @@ export function LiveMyResultsView({
             Iniciar sesión con WCA
           </Button>
         ) : null}
-
-        {!sessionPending &&
-        sessionWcaId &&
-        selectedKey !== sessionWcaId &&
-        data.persons.some((p) => p.wcaId === sessionWcaId) ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setSelectionInUrl({ wcaId: sessionWcaId, registrantId: null })
-            }
-          >
-            Usar mi WCA ID
-          </Button>
-        ) : null}
       </div>
+
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Buscar por nombre o WCA ID…"
+          aria-label="Buscar competidor"
+          className="pl-9"
+        />
+      </div>
+
+      {data.persons.length === 0 ? (
+        <p className="text-muted-foreground">
+          Aún no hay competidores registrados en esta competencia.
+        </p>
+      ) : filteredPersons.length === 0 ? (
+        <p className="text-muted-foreground">
+          No hay competidores que coincidan con tu búsqueda.
+        </p>
+      ) : (
+        <ul
+          className="max-h-72 overflow-y-auto rounded-xl border divide-y"
+          aria-label="Competidores"
+        >
+          {filteredPersons.map((person) => {
+            const key = competitorPersonId(person);
+            const selected = key === selectedKey;
+            const isMe = Boolean(sessionWcaId && person.wcaId === sessionWcaId);
+
+            return (
+              <li key={key}>
+                <Link
+                  href={`${basePath}/${encodeURIComponent(key)}`}
+                  prefetch={false}
+                  scroll={false}
+                  aria-current={selected ? "page" : undefined}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
+                    selected && "bg-muted",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {person.name}
+                  </span>
+                  {isMe ? <Badge variant="secondary">Tú</Badge> : null}
+                  {person.wcaId ? (
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                      {person.wcaId}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
@@ -306,6 +308,11 @@ export function LiveMyResultsView({
         </p>
       ) : (
         <div className="space-y-6">
+          {selectedPerson ? (
+            <h3 className="text-base font-semibold">
+              Resultados de {selectedPerson.name}
+            </h3>
+          ) : null}
           {groupResultsByEvent(data.results).map(([eventId, entries]) => {
             const attemptCount = Math.max(
               1,

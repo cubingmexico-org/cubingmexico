@@ -25,6 +25,12 @@ export function liveCompetitionTabs(
       label: "Programa",
     },
     {
+      key: "assignments",
+      href: `${base}/assignments`,
+      path: `${base}/assignments`,
+      label: "Asignaciones",
+    },
+    {
       key: "podiums",
       href: `${base}/podiums`,
       path: `${base}/podiums`,
@@ -37,10 +43,10 @@ export function liveCompetitionTabs(
       label: "Récords",
     },
     {
-      key: "my-results",
-      href: `${base}/my-results`,
-      path: `${base}/my-results`,
-      label: "Mis resultados",
+      key: "competitors",
+      href: `${base}/competitors`,
+      path: `${base}/competitors`,
+      label: "Competidores",
     },
   ];
 }
