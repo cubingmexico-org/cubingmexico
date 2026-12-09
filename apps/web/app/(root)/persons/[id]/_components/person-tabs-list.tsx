@@ -7,11 +7,13 @@ export function PersonTabsList({
   showRecordsTab,
   showChampionshipPodiumsTab,
   showStaffCompetitionsTab,
+  showUpcomingTab,
   showUnofficialTab,
 }: {
   showRecordsTab: boolean;
   showChampionshipPodiumsTab: boolean;
   showStaffCompetitionsTab: boolean;
+  showUpcomingTab: boolean;
   showUnofficialTab: boolean;
 }) {
   // Always: results, chart, pr-streaks, podiums, nemesis, map
@@ -20,6 +22,7 @@ export function PersonTabsList({
     (showRecordsTab ? 1 : 0) +
     (showChampionshipPodiumsTab ? 1 : 0) +
     (showStaffCompetitionsTab ? 1 : 0) +
+    (showUpcomingTab ? 1 : 0) +
     (showUnofficialTab ? 1 : 0);
 
   return (
@@ -53,6 +56,7 @@ export function PersonTabsList({
       {showStaffCompetitionsTab && (
         <TabsTrigger value="staff-competitions">Organización</TabsTrigger>
       )}
+      {showUpcomingTab && <TabsTrigger value="upcoming">Próximas</TabsTrigger>}
       {showUnofficialTab && (
         <TabsTrigger value="unofficial">No oficiales</TabsTrigger>
       )}
