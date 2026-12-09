@@ -1,11 +1,13 @@
 "use client";
 
 import { useCanvasStore } from "@/lib/canvas-store";
+import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import { Slider } from "@workspace/ui/components/slider";
 import type { CanvasElement } from "@/types/canvas";
 import type { EventId } from "@/types/wcif";
 import { NumberInput } from "@/components/number-input";
+import { LayerProperties } from "./layer-properties";
 
 interface TransformPropertiesProps {
   element: CanvasElement;
@@ -17,10 +19,25 @@ export function TransformProperties({
   eventIds,
 }: TransformPropertiesProps) {
   const updateElement = useCanvasStore((state) => state.updateElement);
+  const canvasWidth = useCanvasStore((state) => state.canvasWidth);
+  const canvasHeight = useCanvasStore((state) => state.canvasHeight);
 
   const ratioLocked =
     (element.type === "image" || element.type === "qrcode") &&
     element.keepAspectRatio;
+
+  const align = (
+    edge: "left" | "center" | "right" | "top" | "middle" | "bottom",
+  ) => {
+    const updates: Partial<CanvasElement> = {};
+    if (edge === "left") updates.x = 0;
+    if (edge === "center") updates.x = (canvasWidth - element.width) / 2;
+    if (edge === "right") updates.x = canvasWidth - element.width;
+    if (edge === "top") updates.y = 0;
+    if (edge === "middle") updates.y = (canvasHeight - element.height) / 2;
+    if (edge === "bottom") updates.y = canvasHeight - element.height;
+    updateElement(element.id, updates);
+  };
 
   return (
     <>
@@ -53,6 +70,64 @@ export function TransformProperties({
       </div>
 
       <div className="space-y-2">
+        <Label className="text-xs text-muted-foreground">
+          Alinear al lienzo
+        </Label>
+        <div className="grid grid-cols-3 gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("left")}
+          >
+            Izq.
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("center")}
+          >
+            Centro
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("right")}
+          >
+            Der.
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("top")}
+          >
+            Arriba
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("middle")}
+          >
+            Medio
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => align("bottom")}
+          >
+            Abajo
+          </Button>
+        </div>
+      </div>
+
+      <LayerProperties elementId={element.id} />
+
+      <div className="space-y-2">
         <Label className="text-xs text-muted-foreground">Tamaño</Label>
         <div className="grid grid-cols-2 gap-2">
           <div>
@@ -69,12 +144,15 @@ export function TransformProperties({
                   updates.height = newWidth;
                 }
 
-                if (element.imageUrl === "/country.svg") {
+                if (
+                  element.imageUrl === "/country.svg" ||
+                  element.imageUrl === "/state-flag.svg"
+                ) {
                   updates.height = (newWidth * 4) / 7;
                 }
 
                 if (element.imageUrl === "/events.svg") {
-                  const spacing = 5;
+                  const spacing = element.iconSpacing ?? 5;
                   const iconSize =
                     (newWidth + spacing) / eventIds.length - spacing;
                   updates.height = iconSize;
@@ -99,13 +177,16 @@ export function TransformProperties({
                   updates.width = newHeight;
                 }
 
-                if (element.imageUrl === "/country.svg") {
+                if (
+                  element.imageUrl === "/country.svg" ||
+                  element.imageUrl === "/state-flag.svg"
+                ) {
                   updates.width = (newHeight * 7) / 4;
                 }
 
                 if (element.imageUrl === "/events.svg") {
                   const iconSize = newHeight;
-                  const spacing = 5;
+                  const spacing = element.iconSpacing ?? 5;
                   const totalWidth =
                     iconSize * eventIds.length +
                     spacing * (eventIds.length - 1);

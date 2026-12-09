@@ -5,13 +5,15 @@ import { reportError } from "@/lib/report-error";
 import { db } from "@workspace/db";
 import {
   competition as competitionTable,
+  group as groupTable,
+  groupMembership,
   person as personTable,
   state as stateTable,
   team as teamTable,
   type Team,
 } from "@workspace/db/schema";
 import { wcaFetch } from "@workspace/wca";
-import { eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 function wcaError(what: string, res: Response): Error {
   return new Error(`WCA API responded ${res.status} for ${what}`);
@@ -165,4 +167,40 @@ export async function getCompetitorStates(
     .select({ wcaId: personTable.wcaId, stateId: personTable.stateId })
     .from(personTable)
     .where(inArray(personTable.wcaId, wcaIds));
+}
+
+export type PersonCommunityRow = {
+  wcaId: string;
+  id: string;
+  name: string;
+  image: string | null;
+  icon: string | null;
+};
+
+/** Active community memberships for the given WCA IDs. */
+export async function getCompetitorCommunities(
+  wcaIds: string[],
+): Promise<PersonCommunityRow[]> {
+  if (wcaIds.length === 0) {
+    return [];
+  }
+
+  return db
+    .select({
+      wcaId: groupMembership.personId,
+      id: groupTable.id,
+      name: groupTable.name,
+      image: groupTable.image,
+      icon: groupTable.icon,
+    })
+    .from(groupMembership)
+    .innerJoin(groupTable, eq(groupMembership.groupId, groupTable.id))
+    .where(
+      and(
+        inArray(groupMembership.personId, wcaIds),
+        eq(groupTable.kind, "community"),
+        eq(groupTable.isActive, true),
+      ),
+    )
+    .orderBy(asc(groupTable.name));
 }

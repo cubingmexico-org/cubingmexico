@@ -3,7 +3,7 @@
 import { useCanvasStore } from "@/lib/canvas-store";
 import { Button } from "@workspace/ui/components/button";
 import { Trash2 } from "lucide-react";
-import type { EventId } from "@/types/wcif";
+import type { EventId, ExtendedPerson } from "@/types/wcif";
 import { TransformProperties } from "./transform-properties";
 import { TextProperties } from "./text-properties";
 import { ShapeProperties } from "./shape-properties";
@@ -12,9 +12,10 @@ import { QrCodeProperties } from "./qr-code-properties";
 
 interface PropertiesPanelProps {
   eventIds: EventId[];
+  persons: ExtendedPerson[];
 }
 
-export function PropertiesPanel({ eventIds }: PropertiesPanelProps) {
+export function PropertiesPanel({ eventIds, persons }: PropertiesPanelProps) {
   const { elements, selectedElementId, deleteElement, activeSide } =
     useCanvasStore();
 
@@ -52,7 +53,7 @@ export function PropertiesPanel({ eventIds }: PropertiesPanelProps) {
         <TransformProperties element={selectedElement} eventIds={eventIds} />
 
         {selectedElement.type === "text" && (
-          <TextProperties element={selectedElement} />
+          <TextProperties element={selectedElement} persons={persons} />
         )}
 
         {(selectedElement.type === "rectangle" ||
@@ -61,7 +62,11 @@ export function PropertiesPanel({ eventIds }: PropertiesPanelProps) {
         )}
 
         {selectedElement.type === "image" && (
-          <ImageProperties element={selectedElement} eventIds={eventIds} />
+          <ImageProperties
+            element={selectedElement}
+            eventIds={eventIds}
+            persons={persons}
+          />
         )}
 
         {selectedElement.type === "qrcode" && (

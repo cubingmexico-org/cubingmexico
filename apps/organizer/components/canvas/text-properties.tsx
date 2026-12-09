@@ -9,11 +9,19 @@ import { AlignCenter, AlignLeft, AlignRight, Bold } from "lucide-react";
 import type { CanvasElement } from "@/types/canvas";
 import { NumberInput } from "@/components/number-input";
 import { FontsCombobox } from "./fonts-combobox";
+import type { ExtendedPerson } from "@/types/wcif";
 import { MentionTagsInput } from "./mention-tags-input";
 import { ColorField } from "./color-field";
 import { DropShadowProperties } from "./drop-shadow-properties";
+import { CommunitySourceField } from "./community-source-field";
 
-export function TextProperties({ element }: { element: CanvasElement }) {
+export function TextProperties({
+  element,
+  persons,
+}: {
+  element: CanvasElement;
+  persons: ExtendedPerson[];
+}) {
   const updateElement = useCanvasStore((state) => state.updateElement);
 
   const fontWeight = element.fontWeight || "normal";
@@ -140,6 +148,38 @@ export function TextProperties({ element }: { element: CanvasElement }) {
         fallback="#000000"
         onValueChange={(color) => updateElement(element.id, { color })}
       />
+
+      <div className="space-y-2">
+        <Label htmlFor="letterSpacing" className="text-xs">
+          Espaciado de letras
+        </Label>
+        <NumberInput
+          id="letterSpacing"
+          value={element.letterSpacing ?? 0}
+          onValueChange={(letterSpacing) =>
+            updateElement(element.id, { letterSpacing })
+          }
+          className="h-8"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="lineHeight" className="text-xs">
+          Interlineado
+        </Label>
+        <NumberInput
+          id="lineHeight"
+          value={element.lineHeight ?? 1.2}
+          step={0.05}
+          onValueChange={(lineHeight) =>
+            updateElement(element.id, { lineHeight })
+          }
+          className="h-8"
+        />
+      </div>
+
+      {/@comunidad/i.test(element.content || "") && (
+        <CommunitySourceField element={element} persons={persons} />
+      )}
 
       <DropShadowProperties element={element} />
     </>

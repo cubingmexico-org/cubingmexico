@@ -10,20 +10,27 @@ import {
   RadioGroupItem,
 } from "@workspace/ui/components/radio-group";
 import type { CanvasElement } from "@/types/canvas";
-import type { EventId } from "@/types/wcif";
+import type { EventId, ExtendedPerson } from "@/types/wcif";
+import { NumberInput } from "@/components/number-input";
 import { ColorField } from "./color-field";
+import { CommunitySourceField } from "./community-source-field";
 
 const IMAGE_SOURCES = [
   { value: "avatar", url: "/avatar.png", label: "Avatar del competidor" },
   { value: "team-logo", url: "/team-logo.svg", label: "Logo del Team" },
+  {
+    value: "community-logo",
+    url: "/community-logo.svg",
+    label: "Logo de la comunidad",
+  },
   {
     value: "competition-logo",
     url: "/competition-logo.svg",
     label: "Logo de la competencia",
   },
   { value: "country", url: "/country.svg", label: "Bandera del país" },
+  { value: "state-flag", url: "/state-flag.svg", label: "Bandera del estado" },
   { value: "events", url: "/events.svg", label: "Íconos de los eventos" },
-  // { value: "state", url: "/state.png", label: "Escudo del estado" },
 ] as const;
 
 const CUSTOM_IMAGE_URL = "/placeholder.svg";
@@ -31,9 +38,14 @@ const CUSTOM_IMAGE_URL = "/placeholder.svg";
 interface ImagePropertiesProps {
   element: CanvasElement;
   eventIds: EventId[];
+  persons: ExtendedPerson[];
 }
 
-export function ImageProperties({ element, eventIds }: ImagePropertiesProps) {
+export function ImageProperties({
+  element,
+  eventIds,
+  persons,
+}: ImagePropertiesProps) {
   const updateElement = useCanvasStore((state) => state.updateElement);
 
   const source = IMAGE_SOURCES.find((s) => s.url === element.imageUrl);
@@ -72,6 +84,7 @@ export function ImageProperties({ element, eventIds }: ImagePropertiesProps) {
             }
             disabled={
               element.imageUrl === "/country.svg" ||
+              element.imageUrl === "/state-flag.svg" ||
               element.imageUrl === "/events.svg"
             }
           />
@@ -88,27 +101,31 @@ export function ImageProperties({ element, eventIds }: ImagePropertiesProps) {
                   ? CUSTOM_IMAGE_URL
                   : IMAGE_SOURCES.find((s) => s.value === value)?.url ||
                     element.imageUrl,
+              isFlag: value === "country" || value === "state-flag",
             });
 
-            if (value === "country") {
+            if (value === "country" || value === "state-flag") {
               updateElement(element.id, {
-                isFlag: true,
                 keepAspectRatio: false,
                 height: element.width * (4 / 7),
               });
             }
 
             if (value === "events") {
-              // Set initial dimensions based on number of events
               const iconSize = element.height || 40;
-              const spacing = 5;
+              const spacing = element.iconSpacing ?? 5;
               const totalWidth =
                 iconSize * eventIds.length + spacing * (eventIds.length - 1);
               updateElement(element.id, {
                 keepAspectRatio: false,
                 height: iconSize,
                 width: totalWidth,
+                iconSpacing: spacing,
               });
+            }
+
+            if (value === "community-logo" && !element.communityId) {
+              updateElement(element.id, { communityId: "first" });
             }
           }}
         >
@@ -152,14 +169,44 @@ export function ImageProperties({ element, eventIds }: ImagePropertiesProps) {
           />
         </div>
       )}
-      {element.imageUrl === "/events.svg" && (
-        <ColorField
-          id="iconsColor"
-          label="Color de los íconos"
-          value={element.color}
-          fallback="#000000"
-          onValueChange={(color) => updateElement(element.id, { color })}
+      {element.imageUrl === "/community-logo.svg" && (
+        <CommunitySourceField
+          element={element}
+          persons={persons}
+          allowAll={false}
         />
+      )}
+      {element.imageUrl === "/events.svg" && (
+        <>
+          <ColorField
+            id="iconsColor"
+            label="Color de los íconos"
+            value={element.color}
+            fallback="#000000"
+            onValueChange={(color) => updateElement(element.id, { color })}
+          />
+          <div className="space-y-2">
+            <Label htmlFor="iconSpacing" className="text-xs">
+              Espacio entre íconos
+            </Label>
+            <NumberInput
+              id="iconSpacing"
+              value={element.iconSpacing ?? 5}
+              onValueChange={(spacing) => {
+                const iconSize = element.height || 40;
+                const totalWidth =
+                  iconSize * eventIds.length +
+                  spacing * Math.max(eventIds.length - 1, 0);
+                updateElement(element.id, {
+                  iconSpacing: spacing,
+                  width: totalWidth,
+                });
+              }}
+              className="h-8"
+              min={0}
+            />
+          </div>
+        </>
       )}
     </>
   );

@@ -143,7 +143,7 @@ export function Canvas({
       <div className="flex-1 flex overflow-hidden">
         <Toolbar />
         <CanvasEditor eventIds={eventIds} />
-        <PropertiesPanel eventIds={eventIds} />
+        <PropertiesPanel eventIds={eventIds} persons={persons} />
       </div>
     </div>
   );

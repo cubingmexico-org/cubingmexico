@@ -23,12 +23,21 @@ export interface CanvasElement {
   fontWeight?: "normal" | "bold"; // | "bolder" | "lighter" | number;
   textAlign?: "center" | "end" | "left" | "right" | "start";
   color?: string;
+  letterSpacing?: number;
+  lineHeight?: number;
   dropShadow?: DropShadow;
   backgroundColor?: string;
   imageUrl?: string;
   borderRadius?: number;
   keepAspectRatio?: boolean;
   isFlag?: boolean;
+  /** Gap between event icons when imageUrl is `/events.svg`. */
+  iconSpacing?: number;
+  /**
+   * Which community to bind for `@comunidad` / community logo.
+   * `"first"` = first by name, `"all"` = joined names (text only), or a community id.
+   */
+  communityId?: string | "all" | "first";
   qrData?: string;
   qrForeground?: string;
   qrBackground?: string;

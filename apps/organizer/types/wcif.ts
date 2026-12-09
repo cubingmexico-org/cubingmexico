@@ -275,8 +275,16 @@ export interface PodiumData {
   result: number;
 }
 
+export type PersonCommunity = {
+  id: string;
+  name: string;
+  image: string | null;
+  icon: string | null;
+};
+
 export interface ExtendedPerson extends Person {
   stateId: string | null;
+  communities?: PersonCommunity[];
 }
 
 /** Person with a non-null registrantId (registered competitor). */
