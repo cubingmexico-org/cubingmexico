@@ -50,7 +50,7 @@ minimumReleaseAge: 1440
 # can't pull a breaking release into a dependency. Drop one once its parent ships the fix.
 overrides:
   "defu@<6.1.5": "^6.1.5"
-  "dompurify@>=3 <3.4.17": "^3.4.17"
+  "dompurify@>=3 <3.5.0": "^3.5.0"
   "effect@>=3 <3.20.0": "^3.20.0"
   "fflate@<0.8.3": "^0.8.3"
   "linkify-it@>=5 <5.0.2": "^5.0.2"
