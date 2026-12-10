@@ -22,6 +22,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
   NEXT_PUBLIC_WEB_URL: z.preprocess(emptyAsUnset, z.url().optional()),
   NEXT_PUBLIC_LIVE_URL: z.preprocess(emptyAsUnset, z.url().optional()),
+  NEXT_PUBLIC_ORGANIZER_URL: z.preprocess(emptyAsUnset, z.url().optional()),
 });
 
 function invalid(error: z.ZodError): Error {
