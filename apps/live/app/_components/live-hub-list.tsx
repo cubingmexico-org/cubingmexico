@@ -16,6 +16,7 @@ import { formatDateRange } from "@workspace/shared/format";
 import {
   getInProgressLiveCompetitions,
   getRecentPastLiveCompetitions,
+  getUpcomingLiveCompetitions,
   type InProgressLiveCompetition,
 } from "@workspace/shared/live-queries";
 
@@ -70,20 +71,23 @@ function CompetitionCard({
 
 /** Fetches in-progress and recent comps; must sit under `<Suspense>` (cached hours). */
 export async function LiveHubList() {
-  const [inProgress, recent] = await Promise.all([
+  const [inProgress, upcoming, recent] = await Promise.all([
     getInProgressLiveCompetitions(),
+    getUpcomingLiveCompetitions(),
     getRecentPastLiveCompetitions(),
   ]);
 
-  if (inProgress.length === 0 && recent.length === 0) {
+  if (inProgress.length === 0 && upcoming.length === 0 && recent.length === 0) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No hay competencias en curso ni recientes</CardTitle>
+          <CardTitle>
+            No hay competencias en curso, próximas ni recientes
+          </CardTitle>
           <CardDescription>
-            Cuando una competencia mexicana esté en progreso aparecerá aquí, y
-            después se mantendrá disponible durante 30 días. Mientras tanto
-            puedes revisar el calendario de competencias.
+            Las competencias mexicanas aparecerán aquí los 15 días previos a su
+            inicio, mientras estén en progreso y durante 30 días después.
+            Mientras tanto puedes revisar el calendario de competencias.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -117,6 +121,19 @@ export async function LiveHubList() {
           </ul>
         )}
       </section>
+
+      {upcoming.length > 0 ? (
+        <section className="space-y-4" aria-labelledby="live-upcoming">
+          <h2 id="live-upcoming" className="text-lg font-semibold">
+            Próximas
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((comp) => (
+              <CompetitionCard key={comp.id} comp={comp} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {recent.length > 0 ? (
         <section className="space-y-4" aria-labelledby="live-recent">

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   communityDisplayName,
-  communityLogoUrl,
+  allowedCommunityIds,
+  groupLogoUrl,
   resolveCommunitySelection,
 } from "./communities";
 
@@ -23,7 +24,22 @@ describe("community badge helpers", () => {
 
   it("formats names and logo URLs", () => {
     expect(communityDisplayName(communities, "all")).toBe("Alpha y Beta");
-    expect(communityLogoUrl(communities, "b")).toBe("/b.png");
-    expect(communityLogoUrl([], "first")).toBe("/logo.svg");
+  });
+
+  it("picks the first allowed group's logo, or null", () => {
+    expect(groupLogoUrl(communities)).toBe("/a-icon.png");
+    expect(groupLogoUrl(communities, ["b"])).toBe("/b.png");
+    expect(groupLogoUrl(communities, ["zzz"])).toBeNull();
+    expect(groupLogoUrl([])).toBeNull();
+  });
+
+  it("reads allowed ids from new and legacy elements", () => {
+    expect(allowedCommunityIds({ communityIds: ["a", "b"] })).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(allowedCommunityIds({ communityId: "b" })).toEqual(["b"]);
+    expect(allowedCommunityIds({ communityId: "first" })).toEqual([]);
+    expect(allowedCommunityIds({})).toEqual([]);
   });
 });

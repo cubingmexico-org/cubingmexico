@@ -11,11 +11,11 @@ const QR_LOGOS: Partial<
     { src: string; name: string }
   >
 > = {
-  "cubing-mexico-live": { src: "/logo.svg", name: "Cubing México Live" },
+  "cubing-mexico-live": { src: "/logo-mono.svg", name: "Cubing México Live" },
   /** Legacy designs still render with the Cubing México mark. */
-  "wca-live": { src: "/logo.svg", name: "Cubing México Live" },
+  "wca-live": { src: "/logo-mono.svg", name: "Cubing México Live" },
   "cubing-mexico-assignments": {
-    src: "/logo.svg",
+    src: "/logo-mono.svg",
     name: "Cubing México Live Asignaciones",
   },
   "wca-integrated-results": { src: "/wca.svg", name: "WCA Live" },

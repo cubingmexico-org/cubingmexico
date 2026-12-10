@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient } from "@/lib/auth-client";
+import { uniqueGroups } from "@/lib/badges/communities";
 import type { EventId, ExtendedPerson } from "@/types/wcif";
 
 /**
@@ -47,5 +48,11 @@ export function usePreviewPerson(
     personalBests: matchedPerson?.personalBests ?? [],
     extensions: matchedPerson?.extensions ?? [],
     gender: matchedPerson?.gender ?? null,
+    // Without a matching registration, offer every group so any choice shows in the preview.
+    communities:
+      matchedPerson?.communities ??
+      uniqueGroups(persons.map((p) => p.communities)),
+    sponsors:
+      matchedPerson?.sponsors ?? uniqueGroups(persons.map((p) => p.sponsors)),
   } as ExtendedPerson;
 }

@@ -38,6 +38,19 @@ export interface CanvasElement {
    * `"first"` = first by name, `"all"` = joined names (text only), or a community id.
    */
   communityId?: string | "all" | "first";
+  /**
+   * Image elements: communities allowed for the community logo. Empty or unset
+   * means any; the person's first matching community (by name) is used.
+   */
+  communityIds?: string[];
+  /** Image elements: sponsors allowed for the sponsor logo (same rules as `communityIds`). */
+  sponsorIds?: string[];
+  /**
+   * What to draw when an image source has nothing for the person.
+   * `"default"` (or unset) keeps the built-in image (Cubing México logo, avatar
+   * silhouette); `"none"` leaves the space empty.
+   */
+  imageFallback?: "default" | "none";
   qrData?: string;
   qrForeground?: string;
   qrBackground?: string;
@@ -48,6 +61,7 @@ export interface CanvasElement {
     | "wca-live"
     | "wca-integrated-results"
     | "competition-groups"
+    /** @deprecated Assignments and results are unified in cubing-mexico-live; kept for old badge designs. */
     | "cubing-mexico-assignments"
     | "custom";
   qrIncludeIcon?: boolean;

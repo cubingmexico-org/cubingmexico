@@ -132,6 +132,37 @@ describe("drawElements", () => {
     );
   });
 
+  it("draws group logos, the default fallback, or nothing", async () => {
+    const { ctx } = recordingContext();
+    const withGroups = person({
+      communities: [{ id: "c1", name: "C", image: "/c1.png", icon: null }],
+      sponsors: [{ id: "s1", name: "S", image: "/s1.png", icon: null }],
+    });
+    const elements = [
+      element({ type: "image", imageUrl: "/community-logo.svg" }),
+      element({
+        type: "image",
+        imageUrl: "/sponsor-logo.svg",
+        sponsorIds: ["s1"],
+      }),
+    ];
+
+    await drawElements(ctx, elements, badgeData(withGroups));
+    expect(loadedImages).toEqual(["/c1.png", "/s1.png"]);
+
+    loadedImages = [];
+    await drawElements(ctx, elements, badgeData(person({})));
+    expect(loadedImages).toEqual(["/logo.svg", "/logo.svg"]);
+
+    loadedImages = [];
+    await drawElements(
+      ctx,
+      elements.map((el) => ({ ...el, imageFallback: "none" as const })),
+      badgeData(person({})),
+    );
+    expect(loadedImages).toEqual([]);
+  });
+
   it("renders a blank badge without placeholders, person images or the groups QR", async () => {
     const { ctx, texts } = recordingContext();
     await drawElements(

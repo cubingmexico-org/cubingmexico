@@ -13,7 +13,12 @@ import type { CanvasElement } from "@/types/canvas";
 import type { EventId, ExtendedPerson } from "@/types/wcif";
 import { NumberInput } from "@/components/number-input";
 import { ColorField } from "./color-field";
-import { CommunitySourceField } from "./community-source-field";
+import {
+  allowedCommunityIds,
+  uniqueCommunitiesFromPersons,
+  uniqueSponsorsFromPersons,
+} from "@/lib/badges/communities";
+import { GroupLogoPicker } from "./group-logo-picker";
 
 const IMAGE_SOURCES = [
   { value: "avatar", url: "/avatar.png", label: "Avatar del competidor" },
@@ -22,6 +27,11 @@ const IMAGE_SOURCES = [
     value: "community-logo",
     url: "/community-logo.svg",
     label: "Logo de la comunidad",
+  },
+  {
+    value: "sponsor-logo",
+    url: "/sponsor-logo.svg",
+    label: "Logo del patrocinador",
   },
   {
     value: "competition-logo",
@@ -34,6 +44,16 @@ const IMAGE_SOURCES = [
 ] as const;
 
 const CUSTOM_IMAGE_URL = "/placeholder.svg";
+
+/** Sources that can come up empty for a person, with what the default draws. */
+const FALLBACK_LABELS: Record<string, string> = {
+  "/avatar.png": "Silueta genérica",
+  "/team-logo.svg": "Logo de Cubing México",
+  "/community-logo.svg": "Logo de Cubing México",
+  "/sponsor-logo.svg": "Logo de Cubing México",
+  "/competition-logo.svg": "Logo de Cubing México",
+  "/state-flag.svg": "Logo de Cubing México",
+};
 
 interface ImagePropertiesProps {
   element: CanvasElement;
@@ -123,10 +143,6 @@ export function ImageProperties({
                 iconSpacing: spacing,
               });
             }
-
-            if (value === "community-logo" && !element.communityId) {
-              updateElement(element.id, { communityId: "first" });
-            }
           }}
         >
           {IMAGE_SOURCES.map(({ value, label }) => (
@@ -170,11 +186,63 @@ export function ImageProperties({
         </div>
       )}
       {element.imageUrl === "/community-logo.svg" && (
-        <CommunitySourceField
-          element={element}
-          persons={persons}
-          allowAll={false}
+        <GroupLogoPicker
+          label="Comunidades"
+          groups={uniqueCommunitiesFromPersons(persons)}
+          selectedIds={allowedCommunityIds(element)}
+          onChange={(ids) =>
+            updateElement(element.id, {
+              communityIds: ids,
+              communityId: undefined,
+            })
+          }
+          emptyHint="Ningún competidor de esta competencia pertenece a una comunidad."
+          anyHint="Sin selección: cada persona usa el logo de su primera comunidad."
+          selectedHint="Solo se usan las comunidades marcadas; quien no pertenezca a ninguna usa la imagen de respaldo."
         />
+      )}
+      {element.imageUrl === "/sponsor-logo.svg" && (
+        <GroupLogoPicker
+          label="Patrocinadores"
+          groups={uniqueSponsorsFromPersons(persons)}
+          selectedIds={element.sponsorIds ?? []}
+          onChange={(ids) => updateElement(element.id, { sponsorIds: ids })}
+          emptyHint="Ningún competidor de esta competencia tiene patrocinador."
+          anyHint="Sin selección: cada persona usa el logo de su primer patrocinador."
+          selectedHint="Solo se usan los patrocinadores marcados; quien no tenga ninguno usa la imagen de respaldo."
+        />
+      )}
+      {source && FALLBACK_LABELS[source.url] && (
+        <div className="space-y-2">
+          <Label className="text-xs">Si no hay imagen</Label>
+          <RadioGroup
+            value={element.imageFallback ?? "default"}
+            onValueChange={(value) =>
+              updateElement(element.id, {
+                imageFallback: value as "default" | "none",
+              })
+            }
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="default" id="fallback-default" />
+              <Label
+                htmlFor="fallback-default"
+                className="text-xs font-normal cursor-pointer"
+              >
+                {FALLBACK_LABELS[source.url]}
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="none" id="fallback-none" />
+              <Label
+                htmlFor="fallback-none"
+                className="text-xs font-normal cursor-pointer"
+              >
+                Dejar vacío
+              </Label>
+            </div>
+          </RadioGroup>
+        </div>
       )}
       {element.imageUrl === "/events.svg" && (
         <>

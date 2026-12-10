@@ -4,6 +4,7 @@ import {
   getCompetitionById,
   getCompetitionLogoById,
   getCompetitorCommunities,
+  getCompetitorSponsors,
   getCompetitorStates,
   getStates,
   getTeams,
@@ -115,16 +116,22 @@ export default async function Page({
   const wcaIds = wcif.persons.flatMap((person) =>
     person.wcaId ? [person.wcaId] : [],
   );
-  const [competitorStates, competitorCommunities, competitionLogoUrl] =
-    await Promise.all([
-      getCompetitorStates(wcaIds),
-      getCompetitorCommunities(wcaIds),
-      getCompetitionLogoById(competitionId),
-    ]);
+  const [
+    competitorStates,
+    competitorCommunities,
+    competitorSponsors,
+    competitionLogoUrl,
+  ] = await Promise.all([
+    getCompetitorStates(wcaIds),
+    getCompetitorCommunities(wcaIds),
+    getCompetitorSponsors(wcaIds),
+    getCompetitionLogoById(competitionId),
+  ]);
   const extendedPersons = enrichPersonsWithStates(
     wcif.persons,
     competitorStates,
     competitorCommunities,
+    competitorSponsors,
   );
 
   return (

@@ -285,6 +285,8 @@ export type PersonCommunity = {
 export interface ExtendedPerson extends Person {
   stateId: string | null;
   communities?: PersonCommunity[];
+  /** Active sponsor groups the person belongs to. */
+  sponsors?: PersonCommunity[];
 }
 
 /** Person with a non-null registrantId (registered competitor). */

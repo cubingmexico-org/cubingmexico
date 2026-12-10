@@ -12,6 +12,32 @@ export function loadImage(
   });
 }
 
+const FOREIGN_OBJECT_RE =
+  /<foreignObject\b[^>]*\/>|<foreignObject\b[\s\S]*?<\/foreignObject>/gi;
+
+/**
+ * Loads an SVG without `<foreignObject>` elements. Browsers taint the canvas when
+ * an SVG containing them is drawn (Illustrator exports add an empty one), which
+ * makes `canvas.toBlob()` throw a SecurityError.
+ */
+export async function loadSvgImage(
+  src: string,
+): Promise<HTMLImageElement | null> {
+  try {
+    const response = await fetch(src);
+    if (!response.ok) return null;
+    const svg = (await response.text()).replace(FOREIGN_OBJECT_RE, "");
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+      return await loadImage(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return null;
+  }
+}
+
 export function fillWhite(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);

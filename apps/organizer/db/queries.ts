@@ -177,9 +177,10 @@ export type PersonCommunityRow = {
   icon: string | null;
 };
 
-/** Active community memberships for the given WCA IDs. */
-export async function getCompetitorCommunities(
+/** Active memberships of the given kind (community or sponsor) for the given WCA IDs. */
+async function getCompetitorGroups(
   wcaIds: string[],
+  kind: "community" | "sponsor",
 ): Promise<PersonCommunityRow[]> {
   if (wcaIds.length === 0) {
     return [];
@@ -198,9 +199,23 @@ export async function getCompetitorCommunities(
     .where(
       and(
         inArray(groupMembership.personId, wcaIds),
-        eq(groupTable.kind, "community"),
+        eq(groupTable.kind, kind),
         eq(groupTable.isActive, true),
       ),
     )
     .orderBy(asc(groupTable.name));
+}
+
+/** Active community memberships for the given WCA IDs. */
+export function getCompetitorCommunities(
+  wcaIds: string[],
+): Promise<PersonCommunityRow[]> {
+  return getCompetitorGroups(wcaIds, "community");
+}
+
+/** Active sponsor memberships for the given WCA IDs. */
+export function getCompetitorSponsors(
+  wcaIds: string[],
+): Promise<PersonCommunityRow[]> {
+  return getCompetitorGroups(wcaIds, "sponsor");
 }
