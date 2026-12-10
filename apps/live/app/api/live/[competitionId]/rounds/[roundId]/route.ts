@@ -2,6 +2,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { reportError } from "@workspace/shared/report-error";
 import { enrichLiveRoundDetails } from "@/lib/enrich";
+import { isCompetitionFinished } from "@workspace/shared/competition-status";
+import {
+  ROUND_DETAILS_FINISHED_FRESH_MS,
+  fetchLiveRoundDetailsCached,
+  finishedFreshMs,
+} from "@/lib/round-details-cache";
 import { loadSameDayRecordContext } from "@/lib/same-day-context";
 import { fetchLiveCompetitionMeta, fetchLiveRoundDetails } from "@/lib/wca";
 import {
@@ -64,7 +70,15 @@ export async function GET(
       );
     }
 
-    const round = await fetchLiveRoundDetails(competitionId, roundId);
+    // Finished competitions no longer change: reuse the cached round for a while.
+    const round = isCompetitionFinished(meta.endDate)
+      ? await fetchLiveRoundDetailsCached(
+          competitionId,
+          roundId,
+          Date.now,
+          ROUND_DETAILS_FINISHED_FRESH_MS,
+        )
+      : await fetchLiveRoundDetails(competitionId, roundId);
 
     if (!round) {
       return NextResponse.json(
@@ -76,7 +90,11 @@ export async function GET(
     const enriched = await enrichLiveRoundDetails(round, {
       competitionName: meta.name,
       scoretakingSoftware: meta.scoretakingSoftware,
-      sameDay: await loadSameDayRecordContext(competitionId),
+      sameDay: await loadSameDayRecordContext(
+        competitionId,
+        finishedFreshMs(meta.endDate),
+      ),
+      competitionId,
     });
 
     return NextResponse.json(

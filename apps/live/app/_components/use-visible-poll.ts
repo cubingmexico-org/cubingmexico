@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLivePollingEnabled } from "./live-polling-context";
 
 const DEFAULT_INTERVAL_MS = 15_000;
 
 /**
  * Call `onPoll` every `intervalMs` while the document is visible.
  * Also fires once when the tab becomes visible again.
+ * Does nothing when polling is disabled (finished competitions).
  */
 export function useVisiblePoll(
   onPoll: () => void | Promise<void>,
   intervalMs: number = DEFAULT_INTERVAL_MS,
 ): void {
+  const enabled = useLivePollingEnabled();
   const onPollRef = useRef(onPoll);
 
   useEffect(() => {
@@ -19,6 +22,8 @@ export function useVisiblePoll(
   });
 
   useEffect(() => {
+    if (!enabled) return;
+
     let timer: ReturnType<typeof setInterval> | null = null;
 
     const clear = () => {
@@ -53,5 +58,5 @@ export function useVisiblePoll(
       clear();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [intervalMs]);
+  }, [intervalMs, enabled]);
 }

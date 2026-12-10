@@ -4,6 +4,8 @@ import { db } from "@workspace/db";
 import { person, personStateOverride, state } from "@workspace/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { liveRoundEventId } from "./format";
+import { getPublicWcif } from "./public-wcif";
+import { extractWcifAvatarsByUserId } from "./wcif-persons";
 import { getStateAverageBests, getStateSingleBests } from "./state-bests";
 import {
   demoteSameDayRegionalTags,
@@ -82,6 +84,68 @@ export async function getPersonStateOverrideMap(
   );
 }
 
+const LOOKUP_TTL_MS = 30_000;
+const stateLookupCache = new Map<
+  string,
+  { value: PersonStateEnrichment | null; at: number }
+>();
+const overrideLookupCache = new Map<
+  number,
+  { value: PersonStateOverrideLookup | null; at: number }
+>();
+
+/**
+ * Brief per-person cache for the state lookups done while enriching rounds. A
+ * competitor appears in many rounds, so without it every round re-queries the same
+ * people. Only ids that are missing or expired hit the database.
+ */
+async function lookupWithCache<K, V>(
+  keys: K[],
+  cache: Map<K, { value: V | null; at: number }>,
+  query: (keys: K[]) => Promise<Map<K, V>>,
+): Promise<Map<K, V>> {
+  const now = Date.now();
+  const out = new Map<K, V>();
+  const missing: K[] = [];
+  for (const key of new Set(keys)) {
+    const hit = cache.get(key);
+    if (hit && now - hit.at < LOOKUP_TTL_MS) {
+      if (hit.value) out.set(key, hit.value);
+    } else {
+      missing.push(key);
+    }
+  }
+  if (missing.length > 0) {
+    const found = await query(missing);
+    for (const key of missing) {
+      const value = found.get(key) ?? null;
+      cache.set(key, { value, at: now });
+      if (value) out.set(key, value);
+    }
+  }
+  return out;
+}
+
+/** Loads the state and state-override lookups of every competitor in `rounds` with one query each, so enriching the rounds afterwards doesn't hit the database per round. */
+export async function prefetchPersonLookups(
+  rounds: readonly Pick<LiveRoundDetails, "competitors">[],
+): Promise<void> {
+  const competitors = rounds.flatMap((round) => round.competitors);
+  const states = await lookupWithCache(
+    competitors.flatMap((c) => (c.wca_id ? [c.wca_id] : [])),
+    stateLookupCache,
+    getPersonStateMap,
+  );
+  await lookupWithCache(
+    competitors
+      .filter((c) => !(c.wca_id && states.get(c.wca_id)?.stateId))
+      .map((c) => c.user_id)
+      .filter((id): id is number => typeof id === "number"),
+    overrideLookupCache,
+    getPersonStateOverrideMap,
+  );
+}
+
 export function enrichCompetitors(
   competitors: LiveCompetitor[],
   states: Map<string, PersonStateEnrichment>,
@@ -105,21 +169,34 @@ export async function enrichLiveRoundDetails(
     scoretakingSoftware: ScoretakingSoftware | null;
     /** Same-calendar-day context to reconcile record tags across competitions. */
     sameDay?: SameDayRecordContext | null;
+    /** When set, competitors get their WCA profile picture from the public WCIF. */
+    competitionId?: string;
   },
 ): Promise<EnrichedLiveRoundDetails> {
   const wcaIds = round.competitors
     .map((c) => c.wca_id)
     .filter((id): id is string => Boolean(id));
-  const states = await getPersonStateMap(wcaIds);
+  const states = await lookupWithCache(
+    wcaIds,
+    stateLookupCache,
+    getPersonStateMap,
+  );
   const stateless = round.competitors
     .filter((c) => !(c.wca_id && states.get(c.wca_id)?.stateId))
     .map((c) => c.user_id)
     .filter((id): id is number => typeof id === "number");
-  const overrides = await getPersonStateOverrideMap(stateless).catch(
-    () => new Map<number, PersonStateOverrideLookup>(),
-  );
-  const competitors = enrichCompetitors(round.competitors, states).map(
-    (competitor) => {
+  const overrides = await lookupWithCache(
+    stateless,
+    overrideLookupCache,
+    getPersonStateOverrideMap,
+  ).catch(() => new Map<number, PersonStateOverrideLookup>());
+  const avatars = meta.competitionId
+    ? await getPublicWcif(meta.competitionId)
+        .then(extractWcifAvatarsByUserId)
+        .catch(() => new Map<number, string>())
+    : new Map<number, string>();
+  const competitors = enrichCompetitors(round.competitors, states)
+    .map((competitor) => {
       if (competitor.stateId) return competitor;
       const override = overrides.get(competitor.user_id);
       return override
@@ -129,8 +206,11 @@ export async function enrichLiveRoundDetails(
             stateName: override.stateName,
           }
         : competitor;
-    },
-  );
+    })
+    .map((competitor) => {
+      const avatarUrl = avatars.get(competitor.user_id);
+      return avatarUrl ? { ...competitor, avatarUrl } : competitor;
+    });
 
   const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
   const stateIds = competitors

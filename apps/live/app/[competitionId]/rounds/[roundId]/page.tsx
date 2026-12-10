@@ -68,6 +68,7 @@ export default async function LiveRoundPage({ params }: Props) {
   const enriched = await enrichLiveRoundDetails(round, {
     competitionName: meta.name,
     scoretakingSoftware: meta.scoretakingSoftware,
+    competitionId,
   });
 
   return (

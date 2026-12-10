@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, TrendingUp } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -29,22 +29,35 @@ import { RecordValue } from "@workspace/shared/components/record-badges";
 import { StateFlag } from "@workspace/shared/components/state-flag";
 import { authClient } from "@/lib/auth-client";
 import type { LivePersonResultEntry } from "@/lib/aggregate";
+import type { PersonAffiliations } from "@/lib/person-affiliations";
+import type { PersonPrSummary } from "@/lib/stats";
+import { WEB_APP_URL } from "@/lib/site";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import {
-  liveAssignmentCodeLabel,
-  type LiveAssignmentTimelineRow,
-} from "@/lib/assignments";
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar";
+import { LiveRegion } from "../../../_components/live-region";
+import type { LiveAssignmentTimelineRow } from "@/lib/assignments";
 import {
   competitorPersonId,
   parseCompetitorPersonId,
   selectionPersonId,
 } from "@/lib/competitor-person-id";
-import { formatLiveResultValue } from "@/lib/format";
 import type { LiveCompetitionMeta } from "@/lib/types";
 import type { LiveWcifPerson } from "@/lib/wcif-persons";
 import { reportError } from "@workspace/shared/report-error";
 import { normalizeSearchText } from "@workspace/shared/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import { setCompetitorState } from "../_lib/actions";
+import { AssignmentItem } from "../../assignments/_components/assignment-item";
+import { ROLE_DOT_STYLES } from "../../assignments/_components/assignment-role-badge";
+import {
+  assignmentRoleKind,
+  groupAssignmentsByDay,
+} from "../../assignments/_components/format";
+import { LiveResultValue } from "../../../_components/live-result-value";
 
 type LivePersonResultsPayload = {
   competition: LiveCompetitionMeta;
@@ -54,6 +67,8 @@ type LivePersonResultsPayload = {
   allStates: { id: string; name: string }[];
   canEditStates: boolean;
   results: LivePersonResultEntry[];
+  prs: PersonPrSummary | null;
+  affiliations: PersonAffiliations | null;
   selected: {
     wcaId: string | null;
     registrantId: number | null;
@@ -64,19 +79,71 @@ type LivePersonResultsPayload = {
 const ALL_STATES = "__all__";
 const PERSON_TABS = ["results", "assignments"] as const;
 
-function formatAssignmentTime(iso: string): string {
-  if (!iso) return "—";
-  try {
-    return new Intl.DateTimeFormat("es-MX", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+function initials(name: string | null | undefined): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0]!.charAt(0);
+  const last = parts.length > 1 ? parts[parts.length - 1]!.charAt(0) : "";
+  return (first + last).toUpperCase();
+}
+
+function AffiliationChip({
+  name,
+  logo,
+  href,
+}: {
+  name: string;
+  logo: string | null;
+  href: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors hover:bg-muted"
+    >
+      <CompetitionLogo src={logo} alt="" size={16} className="rounded-sm" />
+      <span className="font-medium">{name}</span>
+    </a>
+  );
+}
+
+function PrCounter({ prs }: { prs: PersonPrSummary }) {
+  const hasPrs = prs.total > 0;
+  return (
+    <div
+      className={cn(
+        "inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1 text-sm",
+        hasPrs
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+          : "text-muted-foreground",
+      )}
+    >
+      <TrendingUp className="size-4" aria-hidden />
+      <span className="font-semibold tabular-nums">
+        {prs.total} {prs.total === 1 ? "PR" : "PRs"}
+      </span>
+      {hasPrs ? (
+        <>
+          <span className="text-xs opacity-80">
+            {prs.single} single · {prs.average} average
+            {prs.firstTime > 0 ? ` · ${prs.firstTime} primera marca` : ""}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            {prs.eventIds.map((eventId) => (
+              <span
+                key={eventId}
+                className={`cubing-icon event-${eventId} text-base`}
+                role="img"
+                aria-label={eventId}
+              />
+            ))}
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 export function LiveCompetitorsView({
@@ -312,28 +379,68 @@ export function LiveCompetitorsView({
             <ArrowLeft className="size-4" />
             Volver a competidores
           </Link>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">
-              {selectedPerson?.name ?? "Competidor"}
-            </h2>
-            {selectedPerson ? (
-              <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-                <div className="flex gap-2">
-                  <dt>ID de competidor</dt>
-                  <dd className="font-mono text-foreground">
-                    {selectedPerson.registrantId}
-                  </dd>
-                </div>
-                {selectedPerson.wcaId ? (
-                  <div className="flex gap-2">
-                    <dt>WCA ID</dt>
-                    <dd className="font-mono text-foreground">
-                      {selectedPerson.wcaId}
-                    </dd>
+          <div className="flex items-start gap-4">
+            <Avatar className="size-16 sm:size-20">
+              {selectedPerson?.avatarUrl ? (
+                <AvatarImage
+                  src={selectedPerson.avatarUrl}
+                  alt={selectedPerson.name}
+                />
+              ) : null}
+              <AvatarFallback className="text-lg font-semibold">
+                {initials(selectedPerson?.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-lg font-semibold">
+                {selectedPerson?.name ?? "Competidor"}
+              </h2>
+              {selectedPerson ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <LiveRegion
+                      countryIso2={selectedPerson.countryIso2}
+                      stateId={selectedPerson.stateId}
+                      stateName={selectedPerson.stateName}
+                    />
+                    {data.affiliations?.team ? (
+                      <AffiliationChip
+                        name={data.affiliations.team.name}
+                        logo={
+                          data.affiliations.team.icon ??
+                          data.affiliations.team.image
+                        }
+                        href={`${WEB_APP_URL}/teams/${data.affiliations.team.stateId}`}
+                      />
+                    ) : null}
+                    {data.affiliations?.communities.map((community) => (
+                      <AffiliationChip
+                        key={community.id}
+                        name={community.name}
+                        logo={community.icon ?? community.image}
+                        href={`${WEB_APP_URL}/communities/${community.id}`}
+                      />
+                    ))}
                   </div>
-                ) : null}
-              </dl>
-            ) : null}
+                  <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                    <div className="flex gap-2">
+                      <dt>ID de competidor</dt>
+                      <dd className="font-mono text-foreground">
+                        {selectedPerson.registrantId}
+                      </dd>
+                    </div>
+                    {selectedPerson.wcaId ? (
+                      <div className="flex gap-2">
+                        <dt>WCA ID</dt>
+                        <dd className="font-mono text-foreground">
+                          {selectedPerson.wcaId}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : (
@@ -523,6 +630,7 @@ export function LiveCompetitorsView({
                     </Link>
                     {data.canEditStates &&
                     !person.stateId &&
+                    person.countryIso2 === "MX" &&
                     person.wcaUserId != null ? (
                       <div className="flex items-center gap-2 px-3 pb-2.5">
                         <span className="text-xs text-muted-foreground">
@@ -589,51 +697,33 @@ export function LiveCompetitorsView({
               Sin asignaciones publicadas
             </p>
           ) : (
-            <div className="rounded-md border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Inicio</TableHead>
-                    <TableHead>Actividad</TableHead>
-                    <TableHead>Sala</TableHead>
-                    <TableHead>Rol</TableHead>
-                    <TableHead>Estación</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {assignments.map((row) => (
-                    <TableRow
-                      key={`${row.activityId}-${row.assignmentCode}`}
-                      className={row.orphan ? "bg-destructive/5" : undefined}
-                    >
-                      <TableCell className="tabular-nums whitespace-nowrap">
-                        {formatAssignmentTime(row.startTime)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium">{row.activityName}</div>
-                        <div className="text-xs text-muted-foreground font-mono">
-                          {row.activityCode}
-                          {row.groupNumber != null
-                            ? ` · G${row.groupNumber}`
-                            : ""}
-                        </div>
-                        {row.orphan ? (
-                          <Badge variant="destructive" className="mt-1">
-                            Sin actividad
-                          </Badge>
-                        ) : null}
-                      </TableCell>
-                      <TableCell>{row.roomName}</TableCell>
-                      <TableCell>
-                        {liveAssignmentCodeLabel(row.assignmentCode)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {row.stationNumber ?? "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="space-y-5">
+              {groupAssignmentsByDay(assignments).map((day) => (
+                <div key={day.key} className="space-y-2">
+                  <h4 className="text-sm font-semibold text-muted-foreground">
+                    {day.label}
+                  </h4>
+                  <ol className="relative space-y-2 border-l-2 border-border pl-5">
+                    {day.rows.map((row) => (
+                      <li
+                        key={`${row.activityId}-${row.assignmentCode}`}
+                        className="relative"
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute top-5 -left-[1.6rem] size-3 rounded-full ring-4 ring-background",
+                            ROLE_DOT_STYLES[
+                              assignmentRoleKind(row.assignmentCode)
+                            ],
+                          )}
+                        />
+                        <AssignmentItem row={row} />
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -654,13 +744,16 @@ export function LiveCompetitorsView({
         </p>
       ) : (
         <div className="space-y-6">
-          <h3 className="text-base font-semibold">
-            {isPersonDetail
-              ? "Resultados"
-              : selectedPerson
-                ? `Resultados de ${selectedPerson.name}`
-                : "Resultados"}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-base font-semibold">
+              {isPersonDetail
+                ? "Resultados"
+                : selectedPerson
+                  ? `Resultados de ${selectedPerson.name}`
+                  : "Resultados"}
+            </h3>
+            {data.prs ? <PrCounter prs={data.prs} /> : null}
+          </div>
           {groupResultsByEvent(data.results).map(([eventId, entries]) => {
             const attemptCount = Math.max(
               1,
@@ -731,13 +824,15 @@ export function LiveCompetitorsView({
                                   key={i}
                                   className="text-right tabular-nums"
                                 >
-                                  {value == null
-                                    ? "—"
-                                    : formatLiveResultValue(
-                                        eventId,
-                                        value,
-                                        "single",
-                                      )}
+                                  {value == null ? (
+                                    "—"
+                                  ) : (
+                                    <LiveResultValue
+                                      eventId={eventId}
+                                      value={value}
+                                      type="single"
+                                    />
+                                  )}
                                 </TableCell>
                               );
                             })}
@@ -746,11 +841,13 @@ export function LiveCompetitorsView({
                                 regional={entry.result.average_record_tag}
                                 state={entry.result.stateAverageRecord}
                               >
-                                {formatLiveResultValue(
-                                  eventId,
-                                  entry.result.average,
-                                  "average",
-                                )}
+                                {
+                                  <LiveResultValue
+                                    eventId={eventId}
+                                    value={entry.result.average}
+                                    type="average"
+                                  />
+                                }
                               </RecordValue>
                             </TableCell>
                             <TableCell className="whitespace-nowrap pr-3 text-right">
@@ -758,11 +855,13 @@ export function LiveCompetitorsView({
                                 regional={entry.result.single_record_tag}
                                 state={entry.result.stateSingleRecord}
                               >
-                                {formatLiveResultValue(
-                                  eventId,
-                                  entry.result.best,
-                                  "single",
-                                )}
+                                {
+                                  <LiveResultValue
+                                    eventId={eventId}
+                                    value={entry.result.best}
+                                    type="single"
+                                  />
+                                }
                               </RecordValue>
                             </TableCell>
                           </TableRow>

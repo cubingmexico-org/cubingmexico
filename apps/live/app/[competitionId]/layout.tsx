@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { getLiveCompetitionLogo } from "@workspace/shared/live-queries";
 import {
   officialLiveUrl,
   usesClassicWcaLive,
 } from "@workspace/shared/live-urls";
+import { isCompetitionFinished } from "@workspace/shared/competition-status";
+import { LivePollingProvider } from "../_components/live-polling-context";
 import { WcaLiveUnsupported } from "../_components/wca-live-unsupported";
 import { LiveCompetitionHeader } from "./_components/live-competition-header";
 
@@ -22,8 +25,12 @@ export default async function LiveCompetitionLayout({
   const { competitionId } = await params;
 
   let meta;
+  let logo: string | null = null;
   try {
-    meta = await fetchLiveCompetitionMeta(competitionId);
+    [meta, logo] = await Promise.all([
+      fetchLiveCompetitionMeta(competitionId),
+      getLiveCompetitionLogo(competitionId).catch(() => null),
+    ]);
   } catch {
     notFound();
   }
@@ -44,8 +51,14 @@ export default async function LiveCompetitionLayout({
 
   return (
     <main className="grow container mx-auto px-4 py-8 space-y-6">
-      <LiveCompetitionHeader competition={meta} officialLiveUrl={officialUrl} />
-      {children}
+      <LiveCompetitionHeader
+        competition={meta}
+        logo={logo}
+        officialLiveUrl={officialUrl}
+      />
+      <LivePollingProvider enabled={!isCompetitionFinished(meta.endDate)}>
+        {children}
+      </LivePollingProvider>
     </main>
   );
 }

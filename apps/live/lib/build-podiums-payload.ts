@@ -6,9 +6,14 @@ import {
   type LivePodiumEventGroup,
 } from "./aggregate";
 import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
+import { extractLinkedRoundIdsByRound } from "./dual-rounds";
+import { getPublicWcif } from "./public-wcif";
 import type { LiveCompetitionMeta } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
-import { fetchLiveRounds } from "./wca";
+import {
+  fetchLiveRoundsResilient,
+  finishedFreshMs,
+} from "./round-details-cache";
 
 export type LivePodiumsPayload = {
   competition: LiveCompetitionMeta;
@@ -20,18 +25,33 @@ export async function buildLivePodiumsPayload(
   competitionId: string,
   meta: LiveCompetitionMeta,
 ): Promise<LivePodiumsPayload> {
-  const roundsResponse = await fetchLiveRounds(competitionId);
+  const roundsResponse = await fetchLiveRoundsResilient(
+    competitionId,
+    Date.now,
+    finishedFreshMs(meta.endDate),
+  );
   const allIds = roundsResponse.rounds.map((r) => r.id);
   const finals = finalRoundIds(roundsResponse.rounds);
+  const wcif = await getPublicWcif(competitionId).catch(() => null);
+  const linkedByRound = extractLinkedRoundIdsByRound(wcif);
+  // A dual final is ranked across both of its rounds, so fetch the sibling too.
+  const roundIds = [
+    ...new Set(
+      finals.flatMap((id) => {
+        const sibling = linkedByRound.get(id)?.[0];
+        return sibling && allIds.includes(sibling) ? [id, sibling] : [id];
+      }),
+    ),
+  ];
   const enriched = await fetchEnrichedLiveRoundDetailsBatch(
     competitionId,
-    finals,
+    roundIds,
     meta,
   );
 
   return {
     competition: meta,
-    groups: buildLivePodiumGroups(enriched, allIds),
+    groups: buildLivePodiumGroups(enriched, allIds, linkedByRound),
     officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),
   };
 }

@@ -24,6 +24,7 @@ vi.mock("@/lib/same-day-context", () => ({
 }));
 vi.mock("@/lib/enrich", () => ({
   enrichLiveRoundDetails,
+  prefetchPersonLookups: async () => {},
 }));
 
 import { GET } from "./route";

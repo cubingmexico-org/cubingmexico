@@ -43,6 +43,7 @@ vi.mock("@workspace/db", () => ({
 
 vi.mock("@/lib/enrich", () => ({
   enrichLiveRoundDetails,
+  prefetchPersonLookups: async () => {},
   getPersonStateMap: async () => new Map(),
   getPersonStateOverrideMap: async () => new Map(),
 }));
@@ -51,6 +52,7 @@ vi.mock("@/lib/public-wcif", () => ({
   getPublicWcif,
 }));
 
+import { clearRoundDetailsCache } from "@/lib/round-details-cache";
 import { GET } from "./route";
 
 const meta = {
@@ -90,6 +92,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearRoundDetailsCache();
   fetchLiveCompetitionMeta.mockReset();
   fetchLiveRounds.mockReset();
   fetchLiveRoundDetails.mockReset();

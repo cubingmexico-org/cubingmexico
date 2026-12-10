@@ -12,11 +12,13 @@ import {
 } from "@workspace/ui/components/table";
 import { RecordValue } from "@workspace/shared/components/record-badges";
 import type { LivePodiumEventGroup } from "@/lib/aggregate";
-import { formatLiveResultValue, liveMedalPlace } from "@/lib/format";
+import { liveMedalPlace } from "@/lib/format";
 import type { LiveCompetitionMeta } from "@/lib/types";
 import { livePlaceCellClassName } from "../../../_components/live-place-cell";
 import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
+import { LiveResultValue } from "../../../_components/live-result-value";
+import { liveCompetitorHref } from "@/lib/competitor-person-id";
 
 type LivePodiumsPayload = {
   competition: LiveCompetitionMeta;
@@ -128,7 +130,6 @@ export function LivePodiumsView({
                           ]),
                         );
                         const medal = liveMedalPlace(entry.place);
-                        const wcaId = competitor?.wca_id;
                         const name =
                           competitor?.name ??
                           `Registrant ${result.registration_id}`;
@@ -141,9 +142,12 @@ export function LivePodiumsView({
                               {entry.place}
                             </TableCell>
                             <TableCell>
-                              {wcaId ? (
+                              {competitor ? (
                                 <Link
-                                  href={`/persons/${wcaId}`}
+                                  href={liveCompetitorHref(
+                                    competitionId,
+                                    competitor,
+                                  )}
                                   prefetch={false}
                                   className="font-medium hover:underline"
                                 >
@@ -167,13 +171,15 @@ export function LivePodiumsView({
                                   key={i}
                                   className="text-right tabular-nums"
                                 >
-                                  {value == null
-                                    ? "—"
-                                    : formatLiveResultValue(
-                                        group.eventId,
-                                        value,
-                                        "single",
-                                      )}
+                                  {value == null ? (
+                                    "—"
+                                  ) : (
+                                    <LiveResultValue
+                                      eventId={group.eventId}
+                                      value={value}
+                                      type="single"
+                                    />
+                                  )}
                                 </TableCell>
                               );
                             })}
@@ -182,11 +188,13 @@ export function LivePodiumsView({
                                 regional={result.average_record_tag}
                                 state={result.stateAverageRecord}
                               >
-                                {formatLiveResultValue(
-                                  group.eventId,
-                                  result.average,
-                                  "average",
-                                )}
+                                {
+                                  <LiveResultValue
+                                    eventId={group.eventId}
+                                    value={result.average}
+                                    type="average"
+                                  />
+                                }
                               </RecordValue>
                             </TableCell>
                             <TableCell className="whitespace-nowrap pr-3 text-right">
@@ -194,11 +202,13 @@ export function LivePodiumsView({
                                 regional={result.single_record_tag}
                                 state={result.stateSingleRecord}
                               >
-                                {formatLiveResultValue(
-                                  group.eventId,
-                                  result.best,
-                                  "single",
-                                )}
+                                {
+                                  <LiveResultValue
+                                    eventId={group.eventId}
+                                    value={result.best}
+                                    type="single"
+                                  />
+                                }
                               </RecordValue>
                             </TableCell>
                           </TableRow>

@@ -10,6 +10,21 @@ import type {
 
 export type { LiveCompetitionMeta };
 
+/** A non-OK WCA live response; `status` lets callers treat rate limits (429) quietly. */
+export class WcaLiveError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "WcaLiveError";
+  }
+}
+
+export function isRateLimitError(error: unknown): boolean {
+  return error instanceof WcaLiveError && error.status === 429;
+}
+
 export async function fetchLiveCompetitionMeta(
   competitionId: string,
 ): Promise<LiveCompetitionMeta | null> {
@@ -66,8 +81,9 @@ export async function fetchLiveRounds(
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new WcaLiveError(
       `Failed to fetch live rounds for ${competitionId}: ${response.status}`,
+      response.status,
     );
   }
 
@@ -88,8 +104,9 @@ export async function fetchLiveRoundDetails(
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new WcaLiveError(
       `Failed to fetch live round ${roundId} for ${competitionId}: ${response.status}`,
+      response.status,
     );
   }
 

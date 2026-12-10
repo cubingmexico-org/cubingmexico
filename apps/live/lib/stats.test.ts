@@ -197,38 +197,79 @@ describe("kinch", () => {
     expect(kinchRatio("333mbf", 960200, 960200)).toBeCloseTo(100);
   });
 
-  it("ranks competitors and lets a record set in the competition count as 100", () => {
+  it("scores the best result of the competition as 100", () => {
     const rows = computeKinchRows({
       competitors: [
         stats("A", [["333", 900, 900]]),
         stats("B", [["333", 1000, 1000]]),
       ],
-      dbPbs: new Map(),
-      nationalBests: {
-        single: new Map(),
-        average: new Map([["333", 1000]]),
-      },
-      kinchEventIds: ["333", "222"],
+      kinchEventIds: ["333"],
     });
 
     expect(rows.map((r) => [r.key, r.rank])).toEqual([
       ["A", 1],
       ["B", 2],
     ]);
-    // A set the NR (900) in this competition: ratio 100 over 2 events.
-    expect(rows[0]?.overall).toBeCloseTo(50);
+    expect(rows[0]?.events["333"]).toBeCloseTo(100);
     expect(rows[1]?.events["333"]).toBeCloseTo(90);
   });
 
-  it("merges PBs from the rankings with live results", () => {
+  it("averages over every event, scoring 0 where a person did not compete", () => {
     const rows = computeKinchRows({
-      competitors: [stats("A", [["333", 1100, 1100]])],
-      dbPbs: new Map([
-        ["A", new Map([["333", { single: null, average: 1000 }]])],
-      ]),
-      nationalBests: { single: new Map(), average: new Map([["333", 800]]) },
+      competitors: [
+        stats("A", [
+          ["333", 900, 900],
+          ["222", 300, 300],
+        ]),
+        stats("B", [["333", 1000, 1000]]),
+      ],
+      kinchEventIds: ["333", "222"],
+    });
+
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    expect(byKey.get("A")?.overall).toBeCloseTo(100);
+    expect(byKey.get("B")?.overall).toBeCloseTo(45);
+    expect(byKey.get("B")?.events["222"]).toBe(0);
+  });
+
+  it("uses every competitor as reference, whatever their country", () => {
+    const rows = computeKinchRows({
+      competitors: [
+        stats("A", [["333", 1000, 1000]]),
+        stats("F", [["333", 800, 800]], { countryIso2: "US" }),
+      ],
       kinchEventIds: ["333"],
     });
-    expect(rows[0]?.events["333"]).toBeCloseTo(80);
+
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    expect(byKey.get("F")?.events["333"]).toBeCloseTo(100);
+    expect(byKey.get("F")?.countryIso2).toBe("US");
+    expect(byKey.get("A")?.events["333"]).toBeCloseTo(80);
+  });
+
+  it("ignores prior bests: only results of the competition count", () => {
+    const rows = computeKinchRows({
+      competitors: [stats("A", [["333", 1100, 1100]])],
+      kinchEventIds: ["333"],
+    });
+    expect(rows[0]?.events["333"]).toBeCloseTo(100);
+  });
+
+  it("takes the better of the single and average ratio in single events", () => {
+    const rows = computeKinchRows({
+      competitors: [
+        stats("A", [["333bf", 2000, 1250]]),
+        stats("B", [["333bf", 1250, 2000]]),
+        stats("C", [["333bf", 1000, 1000]]),
+      ],
+      kinchEventIds: ["333bf"],
+    });
+
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    // A: single 1000/2000 = 50, average 1000/1250 = 80.
+    expect(byKey.get("A")?.events["333bf"]).toBeCloseTo(80);
+    // B: single 1000/1250 = 80, average 1000/2000 = 50.
+    expect(byKey.get("B")?.events["333bf"]).toBeCloseTo(80);
+    expect(byKey.get("C")?.events["333bf"]).toBeCloseTo(100);
   });
 });

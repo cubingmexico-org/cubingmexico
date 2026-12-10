@@ -115,4 +115,72 @@ describe("dual rounds", () => {
     expect(merged.results.map((r) => r.registration_id)).toEqual([2, 1]);
     expect(merged.competitors).toHaveLength(2);
   });
+
+  it("detects a dual round from a first round without advancement", () => {
+    const map = extractLinkedRoundIdsByRound({
+      id: "Foo2026",
+      events: [
+        {
+          rounds: [
+            { id: "555bf-r1", advancementCondition: null },
+            { id: "555bf-r2", advancementCondition: null },
+          ],
+        },
+        {
+          rounds: [
+            { id: "333-r1", advancementCondition: { type: "ranking" } },
+            { id: "333-r2", advancementCondition: null },
+          ],
+        },
+      ],
+    });
+    expect(map.get("555bf-r1")).toEqual(["555bf-r2"]);
+    expect(map.get("555bf-r2")).toEqual(["555bf-r1"]);
+    expect(map.has("333-r1")).toBe(false);
+  });
+
+  it("never detects dual rounds before 2026", () => {
+    const map = extractLinkedRoundIdsByRound({
+      id: "Foo2025",
+      events: [
+        {
+          rounds: [
+            { id: "555bf-r1", advancementCondition: null },
+            { id: "555bf-r2", advancementCondition: null },
+          ],
+        },
+      ],
+    });
+    expect(map.size).toBe(0);
+  });
+
+  it("keeps each competitor's better round when a format is given", () => {
+    const merged = mergeDualRoundResults({
+      activeRoundId: "555bf-r2",
+      format: "3",
+      activeResults: [
+        result({
+          registration_id: 1,
+          result_id: 1,
+          local_pos: 3,
+          global_pos: 1,
+          best: -1,
+          attempts: [{ attempt_number: 1, value: -1 }],
+        }),
+      ],
+      activeCompetitors: [competitor(1, "Ana")],
+      siblingResults: [
+        result({
+          registration_id: 1,
+          result_id: 2,
+          local_pos: 1,
+          global_pos: 1,
+          best: 43421,
+          attempts: [{ attempt_number: 1, value: 43421 }],
+        }),
+      ],
+      siblingCompetitors: [competitor(1, "Ana")],
+    });
+    expect(merged.results[0]?.best).toBe(43421);
+  });
 });

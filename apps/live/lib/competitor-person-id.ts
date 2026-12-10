@@ -35,3 +35,12 @@ export function selectionPersonId(selected: {
   if (selected.registrantId != null) return `r-${selected.registrantId}`;
   return "";
 }
+
+/** Link to a competitor's page in the live app, falling back to the registrant ID without a WCA ID. */
+export function liveCompetitorHref(
+  competitionId: string,
+  competitor: { wca_id: string | null; registrant_id: number },
+): string {
+  const key = competitor.wca_id ?? `r-${competitor.registrant_id}`;
+  return `/${encodeURIComponent(competitionId)}/competitors/${encodeURIComponent(key)}`;
+}

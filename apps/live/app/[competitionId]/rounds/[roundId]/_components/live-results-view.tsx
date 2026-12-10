@@ -43,6 +43,8 @@ import {
 import { LiveRegion } from "../../../../_components/live-region";
 import { useVisiblePoll } from "../../../../_components/use-visible-poll";
 import { LiveProjector } from "./live-projector";
+import { LiveResultValue } from "@/app/_components/live-result-value";
+import { liveCompetitorHref } from "@/lib/competitor-person-id";
 
 type LiveRoundPayload = EnrichedLiveRoundDetails & {
   officialLiveUrl: string;
@@ -196,6 +198,7 @@ export function LiveResultsView({
         activeCompetitors: data.competitors,
         siblingResults: siblingData.results,
         siblingCompetitors: siblingData.competitors,
+        format: data.format,
       });
     }
     return {
@@ -212,6 +215,7 @@ export function LiveResultsView({
     activeRoundId,
     data.results,
     data.competitors,
+    data.format,
   ]);
 
   const competitorsById = useMemo(() => {
@@ -359,6 +363,7 @@ export function LiveResultsView({
                 <ResultRow
                   key={result.result_id}
                   result={result}
+                  competitionId={competitionId}
                   competitor={competitorsById.get(result.registration_id)}
                   attemptCount={attemptCount}
                   eventId={eventId}
@@ -376,6 +381,7 @@ export function LiveResultsView({
 }
 
 function ResultRow({
+  competitionId,
   result,
   competitor,
   attemptCount,
@@ -384,6 +390,7 @@ function ResultRow({
   hasPendingPlaces,
   combinedMode,
 }: {
+  competitionId: string;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | undefined;
   attemptCount: number;
@@ -399,7 +406,6 @@ function ResultRow({
     ? formatLiveResultPlace(result.global_pos, result.global_pos)
     : formatLiveResultPlace(result.local_pos, result.global_pos);
   const name = competitor?.name ?? `Registrant ${result.registration_id}`;
-  const wcaId = competitor?.wca_id;
   const place = combinedMode
     ? (result.global_pos ?? result.local_pos)
     : (result.local_pos ?? result.global_pos);
@@ -417,9 +423,9 @@ function ResultRow({
         {placeLabel}
       </TableCell>
       <TableCell>
-        {wcaId ? (
+        {competitor ? (
           <Link
-            href={`/persons/${wcaId}`}
+            href={liveCompetitorHref(competitionId, competitor)}
             prefetch={false}
             className="font-medium hover:underline"
           >
@@ -440,9 +446,11 @@ function ResultRow({
         const value = attemptsByNumber.get(i + 1);
         return (
           <TableCell key={i} className="text-right tabular-nums">
-            {value == null
-              ? "—"
-              : formatLiveResultValue(eventId, value, "single")}
+            {value == null ? (
+              "—"
+            ) : (
+              <LiveResultValue eventId={eventId} value={value} type="single" />
+            )}
           </TableCell>
         );
       })}
@@ -451,7 +459,13 @@ function ResultRow({
           regional={result.average_record_tag}
           state={result.stateAverageRecord}
         >
-          {formatLiveResultValue(eventId, result.average, "average")}
+          {
+            <LiveResultValue
+              eventId={eventId}
+              value={result.average}
+              type="average"
+            />
+          }
         </RecordValue>
       </TableCell>
       <TableCell className="whitespace-nowrap pr-3 text-right">
@@ -459,7 +473,13 @@ function ResultRow({
           regional={result.single_record_tag}
           state={result.stateSingleRecord}
         >
-          {formatLiveResultValue(eventId, result.best, "single")}
+          {
+            <LiveResultValue
+              eventId={eventId}
+              value={result.best}
+              type="single"
+            />
+          }
         </RecordValue>
       </TableCell>
     </TableRow>

@@ -6,7 +6,7 @@ import {
   TableBody,
   TableCell,
 } from "@workspace/ui/components/table";
-import { cn } from "@workspace/ui/lib/utils";
+import { kinchRatioClassName } from "@workspace/shared/kinch-style";
 import Link from "next/link";
 import { StateSelector } from "./_components/state-selector";
 import { getStates } from "@/db/queries";
@@ -118,12 +118,7 @@ export default async function Page(props: {
               {person.events.map((event) => (
                 <TableCell
                   key={event.eventId}
-                  className={cn(
-                    event.ratio === 0 &&
-                      "text-red-700 dark:text-red-400 font-semibold",
-                    event.ratio === 100 &&
-                      "text-green-800 dark:text-green-400 font-semibold",
-                  )}
+                  className={kinchRatioClassName(event.ratio)}
                 >
                   {(event.ratio ?? 0).toFixed(2)}
                 </TableCell>

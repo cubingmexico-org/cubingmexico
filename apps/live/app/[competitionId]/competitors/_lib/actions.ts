@@ -53,6 +53,14 @@ export async function setCompetitorState(input: {
       };
     }
 
+    if (data.stateId && target.countryIso2 !== "MX") {
+      return {
+        data: null,
+        error: "Solo se puede asignar estado a competidores de México.",
+        warning: null,
+      };
+    }
+
     let stateName: string | null = null;
     if (data.stateId) {
       const [row] = await db

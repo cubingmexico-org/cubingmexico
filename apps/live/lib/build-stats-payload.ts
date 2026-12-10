@@ -1,31 +1,28 @@
 import "server-only";
 
 import { db } from "@workspace/db";
-import {
-  competition,
-  event,
-  rankAverage,
-  rankSingle,
-  result,
-} from "@workspace/db/schema";
-import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { event } from "@workspace/db/schema";
+import { asc } from "drizzle-orm";
 import { KINCH_SKIPPED_EVENT_IDS } from "@workspace/shared/events";
 import { isOfficialEvent } from "@workspace/shared/official-events";
 import { buildLiveRecordEntries, roundsWorthFetching } from "./aggregate";
 import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
+import { getPriorBests } from "./prior-bests";
 import {
   buildPrStats,
   collectCompetitionBests,
   computeKinchRows,
   type ImprovementRow,
   type KinchRow,
-  type NationalBests,
   type PrLeaderRow,
   type PriorBests,
 } from "./stats";
 import type { LiveCompetitionMeta } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
-import { fetchLiveRounds } from "./wca";
+import {
+  fetchLiveRoundsResilient,
+  finishedFreshMs,
+} from "./round-details-cache";
 
 export type LiveStatsPayload = {
   competition: LiveCompetitionMeta;
@@ -46,125 +43,15 @@ export type LiveStatsPayload = {
 
 const MAX_IMPROVEMENTS = 10;
 
-function setBests(
-  map: PriorBests,
-  personId: string,
-  eventId: string,
-  key: "single" | "average",
-  value: number | null,
-) {
-  if (value == null || value <= 0) return;
-  const byEvent = map.get(personId) ?? new Map();
-  const bests = byEvent.get(eventId) ?? { single: null, average: null };
-  bests[key] = value;
-  byEvent.set(eventId, bests);
-  map.set(personId, byEvent);
-}
-
-/** Each person's best per event from results before `before` (excluding this competition). */
-async function getPriorBests(
-  competitionId: string,
-  before: Date,
-  wcaIds: string[],
-): Promise<PriorBests> {
-  const prior: PriorBests = new Map();
-  if (wcaIds.length === 0) return prior;
-
-  const rows = await db
-    .select({
-      personId: result.personId,
-      eventId: result.eventId,
-      single: sql<
-        number | null
-      >`min(${result.best}) filter (where ${result.best} > 0)`,
-      average: sql<
-        number | null
-      >`min(${result.average}) filter (where ${result.average} > 0)`,
-    })
-    .from(result)
-    .innerJoin(competition, eq(result.competitionId, competition.id))
-    .where(
-      and(
-        inArray(result.personId, wcaIds),
-        ne(result.competitionId, competitionId),
-        lt(competition.startDate, before),
-      ),
-    )
-    .groupBy(result.personId, result.eventId);
-
-  for (const row of rows) {
-    setBests(prior, row.personId, row.eventId, "single", Number(row.single));
-    setBests(prior, row.personId, row.eventId, "average", Number(row.average));
-  }
-  return prior;
-}
-
-/** Current PBs from the rankings tables, for the given people. */
-async function getRankedPbs(wcaIds: string[]): Promise<PriorBests> {
-  const pbs: PriorBests = new Map();
-  if (wcaIds.length === 0) return pbs;
-
-  const [singles, averages] = await Promise.all([
-    db
-      .select({
-        personId: rankSingle.personId,
-        eventId: rankSingle.eventId,
-        best: rankSingle.best,
-      })
-      .from(rankSingle)
-      .where(and(inArray(rankSingle.personId, wcaIds), gt(rankSingle.best, 0))),
-    db
-      .select({
-        personId: rankAverage.personId,
-        eventId: rankAverage.eventId,
-        best: rankAverage.best,
-      })
-      .from(rankAverage)
-      .where(
-        and(inArray(rankAverage.personId, wcaIds), gt(rankAverage.best, 0)),
-      ),
-  ]);
-
-  for (const row of singles) {
-    setBests(pbs, row.personId, row.eventId, "single", row.best);
-  }
-  for (const row of averages) {
-    setBests(pbs, row.personId, row.eventId, "average", row.best);
-  }
-  return pbs;
-}
-
-async function getNationalBests(): Promise<NationalBests> {
-  const [singles, averages] = await Promise.all([
-    db
-      .select({
-        eventId: rankSingle.eventId,
-        best: sql<number>`min(${rankSingle.best})`,
-      })
-      .from(rankSingle)
-      .where(and(eq(rankSingle.countryRank, 1), gt(rankSingle.best, 0)))
-      .groupBy(rankSingle.eventId),
-    db
-      .select({
-        eventId: rankAverage.eventId,
-        best: sql<number>`min(${rankAverage.best})`,
-      })
-      .from(rankAverage)
-      .where(and(eq(rankAverage.countryRank, 1), gt(rankAverage.best, 0)))
-      .groupBy(rankAverage.eventId),
-  ]);
-
-  return {
-    single: new Map(singles.map((row) => [row.eventId, Number(row.best)])),
-    average: new Map(averages.map((row) => [row.eventId, Number(row.best)])),
-  };
-}
-
 export async function buildLiveStatsPayload(
   competitionId: string,
   meta: LiveCompetitionMeta,
 ): Promise<LiveStatsPayload> {
-  const roundsResponse = await fetchLiveRounds(competitionId);
+  const roundsResponse = await fetchLiveRoundsResilient(
+    competitionId,
+    Date.now,
+    finishedFreshMs(meta.endDate),
+  );
   const roundIds = roundsWorthFetching(roundsResponse.rounds);
   const enriched = await fetchEnrichedLiveRoundDetailsBatch(
     competitionId,
@@ -181,7 +68,7 @@ export async function buildLiveStatsPayload(
     ? new Date(`${meta.startDate}T00:00:00.000Z`)
     : null;
 
-  const [eventRows, prior, rankedPbs, nationalBests] = await Promise.all([
+  const [eventRows, prior] = await Promise.all([
     db
       .select({ id: event.id, name: event.name, rank: event.rank })
       .from(event)
@@ -190,34 +77,27 @@ export async function buildLiveStatsPayload(
     startsOn && !Number.isNaN(startsOn.getTime())
       ? getPriorBests(competitionId, startsOn, mexicanWcaIds)
       : Promise.resolve<PriorBests>(new Map()),
-    getRankedPbs(mexicanWcaIds),
-    getNationalBests(),
   ]);
 
+  // Kinch only uses this competition's results (like Comp-Kinch): every event with
+  // results, each scored against the best result among all competitors.
+  const eventIdsWithResults = new Set<string>();
+  for (const competitor of competitors) {
+    for (const eventId of competitor.events.keys()) {
+      eventIdsWithResults.add(eventId);
+    }
+  }
   const skipped = new Set<string>(KINCH_SKIPPED_EVENT_IDS);
-  const kinchEventIds = eventRows
-    .map((row) => row.id)
-    .filter((id) => !skipped.has(id));
+  const events = eventRows
+    .filter((row) => eventIdsWithResults.has(row.id) && !skipped.has(row.id))
+    .map((row) => ({ id: row.id, name: row.name }));
 
   const kinch = computeKinchRows({
-    competitors: mexican,
-    dbPbs: rankedPbs,
-    nationalBests,
-    kinchEventIds,
+    competitors,
+    kinchEventIds: events.map((e) => e.id),
   });
 
   const pr = buildPrStats(mexican, prior);
-
-  const eventsWithResults = new Set<string>();
-  for (const competitor of competitors) {
-    for (const eventId of competitor.events.keys()) {
-      eventsWithResults.add(eventId);
-    }
-  }
-  const eventNameById = new Map(eventRows.map((row) => [row.id, row.name]));
-  const events = eventRows
-    .filter((row) => eventsWithResults.has(row.id))
-    .map((row) => ({ id: row.id, name: eventNameById.get(row.id) ?? row.id }));
 
   return {
     competition: meta,

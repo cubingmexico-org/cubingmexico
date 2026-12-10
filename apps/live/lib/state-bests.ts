@@ -18,7 +18,7 @@ function toBestMap(
   return map;
 }
 
-export async function getStateSingleBests(
+async function queryStateSingleBests(
   eventId: string,
   stateIds: string[],
 ): Promise<StateBestMap> {
@@ -44,7 +44,7 @@ export async function getStateSingleBests(
   return toBestMap(rows);
 }
 
-export async function getStateAverageBests(
+async function queryStateAverageBests(
   eventId: string,
   stateIds: string[],
 ): Promise<StateBestMap> {
@@ -72,4 +72,56 @@ export async function getStateAverageBests(
     .groupBy(person.stateId);
 
   return toBestMap(rows);
+}
+
+/**
+ * State bests come from the ranking tables, which only change when rankings are
+ * imported, but the query is slow and runs for every round of every request.
+ */
+const STATE_BESTS_TTL_MS = 5 * 60_000;
+const stateBestsCache = new Map<
+  string,
+  { promise: Promise<StateBestMap>; at: number }
+>();
+
+function cachedBests(
+  kind: "single" | "average",
+  eventId: string,
+  stateIds: string[],
+  query: (eventId: string, stateIds: string[]) => Promise<StateBestMap>,
+): Promise<StateBestMap> {
+  const unique = [...new Set(stateIds.filter(Boolean))].sort();
+  const key = `${kind}/${eventId}/${unique.join(",")}`;
+  const now = Date.now();
+  const cached = stateBestsCache.get(key);
+  if (cached && now - cached.at < STATE_BESTS_TTL_MS) return cached.promise;
+
+  const promise = query(eventId, unique);
+  stateBestsCache.set(key, { promise, at: now });
+  // Never keep a failure around.
+  promise.catch(() => {
+    if (stateBestsCache.get(key)?.promise === promise) {
+      stateBestsCache.delete(key);
+    }
+  });
+  if (stateBestsCache.size > 500) {
+    for (const [k, v] of stateBestsCache) {
+      if (now - v.at >= STATE_BESTS_TTL_MS) stateBestsCache.delete(k);
+    }
+  }
+  return promise;
+}
+
+export function getStateSingleBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  return cachedBests("single", eventId, stateIds, queryStateSingleBests);
+}
+
+export function getStateAverageBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  return cachedBests("average", eventId, stateIds, queryStateAverageBests);
 }

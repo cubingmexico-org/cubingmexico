@@ -84,7 +84,11 @@ export type PersonStateEnrichment = {
   stateName: string | null;
 };
 
-export type EnrichedLiveCompetitor = LiveCompetitor & PersonStateEnrichment;
+export type EnrichedLiveCompetitor = LiveCompetitor &
+  PersonStateEnrichment & {
+    /** WCA profile picture (from the public WCIF) when available. */
+    avatarUrl?: string | null;
+  };
 
 export type EnrichedLiveRoundDetails = Omit<
   LiveRoundDetails,

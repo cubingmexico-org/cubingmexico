@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Table,
@@ -10,6 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { cn } from "@workspace/ui/lib/utils";
+import { kinchRatioClassName } from "@workspace/shared/kinch-style";
 import { formatLiveResultValue } from "@/lib/format";
 import type { LiveStatsPayload } from "@/lib/build-stats-payload";
 import { LiveRegion } from "../../../_components/live-region";
@@ -44,6 +46,16 @@ export function LiveStatsView({
 }) {
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const failuresRef = useRef(0);
+
+  // A single failed poll (e.g. WCA rate limiting) is invisible: we keep the data we
+  // have and only warn after consecutive failures.
+  const recordFailure = useCallback(() => {
+    failuresRef.current += 1;
+    if (failuresRef.current >= 2) {
+      setError("No se pudieron actualizar las estadísticas.");
+    }
+  }, []);
 
   const poll = useCallback(async () => {
     try {
@@ -51,7 +63,7 @@ export function LiveStatsView({
         `/api/live/${encodeURIComponent(competitionId)}/stats`,
       );
       if (!response.ok) {
-        setError("No se pudieron actualizar las estadísticas.");
+        recordFailure();
         return;
       }
       const json = (await response.json()) as {
@@ -61,11 +73,12 @@ export function LiveStatsView({
       if (json.success && json.data) {
         setData(json.data);
         setError(null);
+        failuresRef.current = 0;
       }
     } catch {
-      setError("No se pudieron actualizar las estadísticas.");
+      recordFailure();
     }
-  }, [competitionId]);
+  }, [competitionId, recordFailure]);
 
   useVisiblePoll(poll, 30_000);
 
@@ -105,15 +118,14 @@ export function LiveStatsView({
         <div className="space-y-1">
           <h3 className="text-base font-semibold">Kinch</h3>
           <p className="text-sm text-muted-foreground">
-            Competidores mexicanos. Promedio de la razón entre el récord
-            nacional y la mejor marca personal en cada evento oficial, contando
-            los resultados de esta competencia.
+            Con los resultados de esta competencia (todas las rondas). En cada
+            evento, la mejor marca entre todos los competidores vale 100 y las
+            demás se miden contra ella. El Kinch es el promedio de todos los
+            eventos.
           </p>
         </div>
         {data.kinch.length === 0 ? (
-          <p className="text-muted-foreground">
-            Todavía no hay resultados de competidores mexicanos.
-          </p>
+          <p className="text-muted-foreground">Todavía no hay resultados.</p>
         ) : (
           <div className="overflow-x-auto rounded-xl border">
             <Table>
@@ -147,7 +159,7 @@ export function LiveStatsView({
                     </TableCell>
                     <TableCell>
                       <LiveRegion
-                        countryIso2="MX"
+                        countryIso2={row.countryIso2}
                         stateId={row.stateId}
                         stateName={row.stateName}
                       />
@@ -160,9 +172,12 @@ export function LiveStatsView({
                       return (
                         <TableCell
                           key={event.id}
-                          className="text-right tabular-nums text-muted-foreground"
+                          className={cn(
+                            "text-right tabular-nums",
+                            kinchRatioClassName(ratio),
+                          )}
                         >
-                          {ratio > 0 ? ratio.toFixed(1) : "—"}
+                          {ratio.toFixed(1)}
                         </TableCell>
                       );
                     })}

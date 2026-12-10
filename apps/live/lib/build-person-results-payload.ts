@@ -17,11 +17,26 @@ import {
   roundsWorthFetching,
   type LivePersonResultEntry,
 } from "./aggregate";
+import { liveRoundEventId } from "./format";
 import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
+import {
+  getPersonAffiliations,
+  type PersonAffiliations,
+} from "./person-affiliations";
+import { getPriorBests } from "./prior-bests";
+import {
+  collectCompetitionBests,
+  computePersonalRecords,
+  summarizePersonalRecords,
+  type PersonPrSummary,
+} from "./stats";
 import type { LiveCompetitionMeta, PersonStateEnrichment } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
 import { extractLiveWcifPersons, type LiveWcifPerson } from "./wcif-persons";
-import { fetchLiveRounds } from "./wca";
+import {
+  fetchLiveRoundsResilient,
+  finishedFreshMs,
+} from "./round-details-cache";
 
 /** Event IDs from the WCIF, falling back to those persons registered for. */
 function collectEventIds(wcif: unknown, persons: LiveWcifPerson[]): string[] {
@@ -50,6 +65,14 @@ export type LivePersonResultsPayload = {
   /** Whether the current user may set states of stateless competitors. */
   canEditStates: boolean;
   results: LivePersonResultEntry[];
+  /**
+   * Personal records set in this competition by the selected person. Null when it
+   * can't be computed (no results, newcomer or foreign competitor: our history only
+   * covers Mexican persons with a WCA ID).
+   */
+  prs: PersonPrSummary | null;
+  /** Team and communities of the selected person (null when unknown). */
+  affiliations: PersonAffiliations | null;
   selected: {
     wcaId: string | null;
     registrantId: number | null;
@@ -57,13 +80,43 @@ export type LivePersonResultsPayload = {
   officialLiveUrl: string;
 };
 
+async function computePersonPrs(
+  competitionId: string,
+  meta: LiveCompetitionMeta,
+  enriched: Parameters<typeof collectCompetitionBests>[0],
+  results: LivePersonResultEntry[],
+): Promise<PersonPrSummary | null> {
+  const competitor = results[0]?.competitor;
+  const personWcaId = competitor?.wca_id;
+  if (!personWcaId || competitor.country_iso2 !== "MX") return null;
+
+  const startsOn = meta.startDate
+    ? new Date(`${meta.startDate}T00:00:00.000Z`)
+    : null;
+  if (!startsOn || Number.isNaN(startsOn.getTime())) return null;
+
+  const person = collectCompetitionBests(enriched).get(personWcaId);
+  if (!person) return null;
+
+  try {
+    const prior = await getPriorBests(competitionId, startsOn, [personWcaId]);
+    return summarizePersonalRecords(computePersonalRecords(person, prior));
+  } catch {
+    return null;
+  }
+}
+
 export async function buildLivePersonResultsPayload(
   competitionId: string,
   meta: LiveCompetitionMeta,
   filter: { wcaId?: string | null; registrantId?: number | null },
 ): Promise<LivePersonResultsPayload> {
   const [roundsResponse, wcif] = await Promise.all([
-    fetchLiveRounds(competitionId),
+    fetchLiveRoundsResilient(
+      competitionId,
+      Date.now,
+      finishedFreshMs(meta.endDate),
+    ),
     getPublicWcif(competitionId).catch(() => null),
   ]);
 
@@ -168,14 +221,48 @@ export async function buildLivePersonResultsPayload(
       : null;
 
   let results: LivePersonResultEntry[] = [];
+  let prs: PersonPrSummary | null = null;
+  const selectedWcaId =
+    wcaId ??
+    persons.find((p) => registrantId != null && p.registrantId === registrantId)
+      ?.wcaId ??
+    null;
+  const affiliationsPromise = selectedWcaId
+    ? getPersonAffiliations(selectedWcaId).catch(() => null)
+    : Promise.resolve(null);
   if (wcaId || registrantId != null) {
-    const roundIds = roundsWorthFetching(roundsResponse.rounds);
+    // Only the person's registered events can hold their results, so skip the rest
+    // (a competition can have 30+ rounds; fetching them all is slow and trips WCA's
+    // rate limit). Fall back to every round when we don't know their events.
+    const selectedPerson = persons.find(
+      (p) =>
+        (wcaId != null && p.wcaId === wcaId) ||
+        (registrantId != null && p.registrantId === registrantId),
+    );
+    const personEvents =
+      selectedPerson && selectedPerson.eventIds.length > 0
+        ? new Set(selectedPerson.eventIds)
+        : null;
+    const roundIds = roundsWorthFetching(roundsResponse.rounds).filter(
+      (id) => !personEvents || personEvents.has(liveRoundEventId(id)),
+    );
+    const lockedRounds = new Set(
+      roundsResponse.rounds
+        .filter((r) => r.state === "locked")
+        .map((r) => r.id),
+    );
     const enriched = await fetchEnrichedLiveRoundDetailsBatch(
       competitionId,
       roundIds,
       meta,
+      undefined,
+      {
+        // Locked rounds rarely change, so reuse them for a minute.
+        freshMsForRound: (id) => (lockedRounds.has(id) ? 60_000 : undefined),
+      },
     );
     results = filterLivePersonResults(enriched, { wcaId, registrantId });
+    prs = await computePersonPrs(competitionId, meta, enriched, results);
   }
 
   return {
@@ -186,6 +273,8 @@ export async function buildLivePersonResultsPayload(
     allStates,
     canEditStates: editAccess.allowed,
     results,
+    prs,
+    affiliations: await affiliationsPromise,
     selected: { wcaId, registrantId },
     officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),
   };

@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@workspace/db";
 import { competition, state } from "@workspace/db/schema";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 export type InProgressLiveCompetition = {
@@ -47,6 +47,38 @@ export async function getInProgressLiveCompetitions(): Promise<
     .orderBy(asc(competition.startDate), asc(competition.name));
 }
 
+/** Mexican competitions that ended within the last 30 days, most recent first. */
+export async function getRecentPastLiveCompetitions(): Promise<
+  InProgressLiveCompetition[]
+> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("live-recent");
+
+  return db
+    .select({
+      id: competition.id,
+      name: competition.name,
+      logo: competition.logo,
+      stateName: state.name,
+      startDate: competition.startDate,
+      endDate: competition.endDate,
+      cityName: competition.cityName,
+    })
+    .from(competition)
+    .leftJoin(state, eq(competition.stateId, state.id))
+    .where(
+      and(
+        eq(competition.countryId, "Mexico"),
+        sql`
+          ${competition.endDate} + INTERVAL '1 day' < NOW()
+          AND ${competition.endDate} >= NOW() - INTERVAL '30 days'
+        `,
+      ),
+    )
+    .orderBy(desc(competition.endDate), asc(competition.name));
+}
+
 /** Count of Mexican competitions currently in progress. */
 export async function getInProgressLiveCompetitionsCount(): Promise<number> {
   "use cache";
@@ -59,4 +91,21 @@ export async function getInProgressLiveCompetitionsCount(): Promise<number> {
     .where(inProgressMexicoWhere);
 
   return row?.count ?? 0;
+}
+
+/** Logo URL stored for a competition, or null when unknown / missing. */
+export async function getLiveCompetitionLogo(
+  competitionId: string,
+): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("live-competition-logo", `live-competition-logo-${competitionId}`);
+
+  const [row] = await db
+    .select({ logo: competition.logo })
+    .from(competition)
+    .where(eq(competition.id, competitionId))
+    .limit(1);
+
+  return row?.logo?.trim() || null;
 }

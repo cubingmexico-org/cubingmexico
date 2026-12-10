@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const fetchLiveCompetitionMeta = vi.hoisted(() => vi.fn());
 const fetchLiveRoundDetails = vi.hoisted(() => vi.fn());
 const enrichLiveRoundDetails = vi.hoisted(() => vi.fn());
@@ -22,6 +24,7 @@ vi.mock("@/lib/enrich", () => ({
   enrichLiveRoundDetails,
 }));
 
+import { clearRoundDetailsCache } from "@/lib/round-details-cache";
 import { GET } from "./route";
 
 function request(competitionId: string, roundId: string) {
@@ -35,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearRoundDetailsCache();
   fetchLiveCompetitionMeta.mockReset();
   fetchLiveRoundDetails.mockReset();
   enrichLiveRoundDetails.mockReset();
