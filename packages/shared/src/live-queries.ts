@@ -47,6 +47,38 @@ export async function getInProgressLiveCompetitions(): Promise<
     .orderBy(asc(competition.startDate), asc(competition.name));
 }
 
+/** Mexican competitions starting within the next 15 days, soonest first. */
+export async function getUpcomingLiveCompetitions(): Promise<
+  InProgressLiveCompetition[]
+> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("live-upcoming");
+
+  return db
+    .select({
+      id: competition.id,
+      name: competition.name,
+      logo: competition.logo,
+      stateName: state.name,
+      startDate: competition.startDate,
+      endDate: competition.endDate,
+      cityName: competition.cityName,
+    })
+    .from(competition)
+    .leftJoin(state, eq(competition.stateId, state.id))
+    .where(
+      and(
+        eq(competition.countryId, "Mexico"),
+        sql`
+          ${competition.startDate} > NOW()
+          AND ${competition.startDate} <= NOW() + INTERVAL '15 days'
+        `,
+      ),
+    )
+    .orderBy(asc(competition.startDate), asc(competition.name));
+}
+
 /** Mexican competitions that ended within the last 30 days, most recent first. */
 export async function getRecentPastLiveCompetitions(): Promise<
   InProgressLiveCompetition[]

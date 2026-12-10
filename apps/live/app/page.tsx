@@ -21,15 +21,16 @@ export default function LiveHubPage() {
         </PageHeading>
         <p className="max-w-2xl text-muted-foreground">
           Resultados en tiempo casi real de competencias en México, incluyendo
-          las de los últimos 30 días. Los tiempos se capturan en el sistema
-          oficial de la WCA; aquí los mostramos con contexto mexicano.
+          las próximas y las de los últimos 30 días. Los tiempos se capturan en
+          el sistema oficial de la WCA; aquí los mostramos con contexto
+          mexicano.
         </p>
       </div>
 
       <Suspense
         fallback={
           <div className="space-y-10">
-            {Array.from({ length: 2 }, (_, section) => (
+            {Array.from({ length: 3 }, (_, section) => (
               <div key={section} className="space-y-4">
                 <Skeleton className="h-6 w-28" />
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
