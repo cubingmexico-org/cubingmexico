@@ -13,7 +13,8 @@ import {
 } from "@workspace/ui/components/avatar";
 import { SignOut } from "./auth-components";
 import { CubingMexico } from "@workspace/icons";
-import { Award, Globe } from "lucide-react";
+import { Award, Globe, Radio } from "lucide-react";
+import { liveUrl } from "@workspace/shared/live-urls";
 import type { User } from "better-auth";
 import { WEB_APP_URL } from "@/lib/constants";
 
@@ -66,6 +67,12 @@ export function Header({ user }: { user: User }) {
                 <a href={WEB_APP_URL} className="cursor-pointer">
                   <Globe className="mr-2 h-4 w-4" />
                   Cubing México
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={liveUrl()} className="cursor-pointer">
+                  <Radio className="mr-2 h-4 w-4" />
+                  En vivo
                 </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

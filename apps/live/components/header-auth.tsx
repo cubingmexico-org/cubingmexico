@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, LoaderCircle, LogOut } from "lucide-react";
+import { Award, Globe, LoaderCircle, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { WcaMonochrome } from "@workspace/icons";
 import { Button } from "@workspace/ui/components/button";
@@ -21,7 +21,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { reportError } from "@workspace/shared/report-error";
 import { authClient } from "@/lib/auth-client";
-import { WEB_APP_URL } from "@/lib/site";
+import { ORGANIZER_APP_URL, WEB_APP_URL } from "@/lib/site";
 
 export function HeaderAuth() {
   const { data: session, isPending } = authClient.useSession();
@@ -29,7 +29,9 @@ export function HeaderAuth() {
   const router = useRouter();
 
   if (isPending) {
-    return <Skeleton className="size-12 rounded-full bg-white/20" />;
+    return (
+      <Skeleton className="size-11 rounded-full bg-primary-foreground/20 md:size-12" />
+    );
   }
 
   if (!session?.user) {
@@ -38,7 +40,7 @@ export function HeaderAuth() {
         type="button"
         variant="ghost"
         disabled={signingIn}
-        className="text-white hover:bg-white/10 hover:text-white focus:bg-white/10 focus:text-white dark:hover:bg-white/10 dark:focus:bg-white/10"
+        className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground focus:bg-primary-foreground/10 focus:text-primary-foreground dark:hover:bg-primary-foreground/10 dark:focus:bg-primary-foreground/10"
         onClick={() => {
           startTransition(async () => {
             try {
@@ -65,19 +67,38 @@ export function HeaderAuth() {
     );
   }
 
+  const initials =
+    session.user.name
+      ?.split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) ?? "U";
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full">
-        <Avatar className="size-12">
-          <AvatarImage src={session.user.image ?? undefined} />
-          <AvatarFallback>U</AvatarFallback>
+      <DropdownMenuTrigger className="group rounded-full outline-none ring-2 ring-transparent transition-all hover:ring-primary-foreground/20 focus-visible:ring-primary-foreground/40">
+        <Avatar className="size-11 border-2 border-primary-foreground/20 transition-all group-hover:border-primary-foreground/40 md:size-12">
+          <AvatarImage
+            src={session.user.image ?? undefined}
+            alt={session.user.name ?? "User"}
+          />
+          <AvatarFallback className="bg-primary-foreground/10 text-sm font-semibold">
+            {initials}
+          </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem asChild>
           <a href={WEB_APP_URL} className="w-full cursor-pointer">
             <Globe />
             Cubing México
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={ORGANIZER_APP_URL} className="w-full cursor-pointer">
+            <Award />
+            Organización
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

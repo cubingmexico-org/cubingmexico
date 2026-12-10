@@ -11,7 +11,9 @@ import {
   Shield,
   Award,
   Target,
+  Radio,
 } from "lucide-react";
+import { liveUrl } from "@workspace/shared/live-urls";
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -161,6 +163,12 @@ export function UserDropdown({
           <Award />
           <a href={ORGANIZER_APP_URL} className="w-full">
             Organización
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <Radio />
+          <a href={liveUrl()} className="w-full">
+            En vivo
           </a>
         </DropdownMenuItem>
         {isSuperadmin ? (

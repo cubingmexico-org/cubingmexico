@@ -16,6 +16,8 @@ import { formatLiveResultValue } from "@/lib/format";
 import type { LiveStatsPayload } from "@/lib/build-stats-payload";
 import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
+import { LiveShareButton } from "../../../_components/share/live-share-button";
+import { buildStatsShareCard } from "../../../_components/share/live-share-data";
 
 function EventIcon({ eventId, name }: { eventId: string; name?: string }) {
   return (
@@ -89,12 +91,26 @@ export function LiveStatsView({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Estadísticas</h2>
-        <p className="text-sm text-muted-foreground">
-          Kinch, récords personales y más, calculados con los resultados de esta
-          competencia.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Estadísticas</h2>
+          <p className="text-sm text-muted-foreground">
+            Kinch, récords personales y más, calculados con los resultados de
+            esta competencia.
+          </p>
+        </div>
+        {data.kinch.length > 0 || data.prLeaders.length > 0 ? (
+          <LiveShareButton
+            competitionId={competitionId}
+            path="stats"
+            title="Estadísticas"
+            filename={`${competitionId}-estadisticas`}
+            card={buildStatsShareCard({
+              competitionName: data.competition.name,
+              data,
+            })}
+          />
+        ) : null}
       </div>
 
       {error ? (

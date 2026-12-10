@@ -16,14 +16,17 @@
     "@sentry/nextjs": "catalog:",
     "@workspace/auth": "workspace:*",
     "@workspace/db": "workspace:*",
+    "@workspace/icons": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/wca": "workspace:*",
     "drizzle-orm": "catalog:",
+    "html-to-image": "^1.11.13",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",
     "server-only": "^0.0.1",
+    "sonner": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

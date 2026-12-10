@@ -42,6 +42,8 @@ import {
 } from "../../../../_components/live-place-cell";
 import { LiveRegion } from "../../../../_components/live-region";
 import { useVisiblePoll } from "../../../../_components/use-visible-poll";
+import { LiveShareButton } from "../../../../_components/share/live-share-button";
+import { buildRoundShareCard } from "../../../../_components/share/live-share-data";
 import { LiveProjector } from "./live-projector";
 import { LiveResultValue } from "@/app/_components/live-result-value";
 import { liveCompetitorHref } from "@/lib/competitor-person-id";
@@ -320,6 +322,25 @@ export function LiveResultsView({
                 Resultados combinados
               </Label>
             </div>
+          ) : null}
+          {sortedResults.length > 0 ? (
+            <LiveShareButton
+              competitionId={competitionId}
+              path={`rounds/${encodeURIComponent(activeRoundId)}`}
+              title={title}
+              filename={`${competitionId}-${activeRoundId}`}
+              card={buildRoundShareCard({
+                competitionName,
+                eventId,
+                title,
+                status: liveRoundSpectatorLabel(data),
+                results: sortedResults,
+                competitorsById,
+                isFinal,
+                hasPendingPlaces,
+                combinedMode: combinedMode && Boolean(siblingData),
+              })}
+            />
           ) : null}
           <Button
             type="button"

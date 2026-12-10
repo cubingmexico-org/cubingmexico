@@ -58,6 +58,8 @@ import {
   groupAssignmentsByDay,
 } from "../../assignments/_components/format";
 import { LiveResultValue } from "../../../_components/live-result-value";
+import { LiveShareButton } from "../../../_components/share/live-share-button";
+import { buildCompetitorShareCard } from "../../../_components/share/live-share-data";
 
 type LivePersonResultsPayload = {
   competition: LiveCompetitionMeta;
@@ -752,7 +754,23 @@ export function LiveCompetitorsView({
                   ? `Resultados de ${selectedPerson.name}`
                   : "Resultados"}
             </h3>
-            {data.prs ? <PrCounter prs={data.prs} /> : null}
+            <div className="flex flex-wrap items-center gap-3">
+              {data.prs ? <PrCounter prs={data.prs} /> : null}
+              {selectedPerson ? (
+                <LiveShareButton
+                  competitionId={competitionId}
+                  path={`competitors/${encodeURIComponent(competitorPersonId(selectedPerson))}`}
+                  title={selectedPerson.name}
+                  filename={`${competitionId}-${selectedPerson.wcaId ?? selectedPerson.registrantId}`}
+                  card={buildCompetitorShareCard({
+                    competitionName: data.competition.name,
+                    person: selectedPerson,
+                    results: data.results,
+                    prs: data.prs,
+                  })}
+                />
+              ) : null}
+            </div>
           </div>
           {groupResultsByEvent(data.results).map(([eventId, entries]) => {
             const attemptCount = Math.max(

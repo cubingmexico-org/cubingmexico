@@ -17,6 +17,8 @@ import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import { LiveResultValue } from "../../../_components/live-result-value";
 import { liveCompetitorHref } from "@/lib/competitor-person-id";
+import { LiveShareButton } from "../../../_components/share/live-share-button";
+import { buildRecordsShareCard } from "../../../_components/share/live-share-data";
 
 type LiveRecordsPayload = {
   competition: LiveCompetitionMeta;
@@ -60,11 +62,25 @@ export function LiveRecordsView({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Récords</h2>
-        <p className="text-sm text-muted-foreground">
-          WR, NAR, NR y SR batidos en esta competencia.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Récords</h2>
+          <p className="text-sm text-muted-foreground">
+            WR, NAR, NR y SR batidos en esta competencia.
+          </p>
+        </div>
+        {data.records.length > 0 ? (
+          <LiveShareButton
+            competitionId={competitionId}
+            path="records"
+            title="Récords"
+            filename={`${competitionId}-records`}
+            card={buildRecordsShareCard({
+              competitionName: data.competition.name,
+              records: data.records,
+            })}
+          />
+        ) : null}
       </div>
 
       {error ? (

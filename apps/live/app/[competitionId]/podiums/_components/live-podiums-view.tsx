@@ -19,6 +19,11 @@ import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import { LiveResultValue } from "../../../_components/live-result-value";
 import { liveCompetitorHref } from "@/lib/competitor-person-id";
+import { LiveShareButton } from "../../../_components/share/live-share-button";
+import {
+  buildPodiumEventShareCard,
+  buildPodiumOverviewShareCard,
+} from "../../../_components/share/live-share-data";
 
 type LivePodiumsPayload = {
   competition: LiveCompetitionMeta;
@@ -62,7 +67,21 @@ export function LivePodiumsView({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold">Podios</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Podios</h2>
+        {data.groups.length > 0 ? (
+          <LiveShareButton
+            competitionId={competitionId}
+            path="podiums"
+            title="Podios"
+            filename={`${competitionId}-podios`}
+            card={buildPodiumOverviewShareCard({
+              competitionName: data.competition.name,
+              groups: data.groups,
+            })}
+          />
+        ) : null}
+      </div>
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
@@ -96,6 +115,18 @@ export function LivePodiumsView({
                   >
                     {group.roundLabel}
                   </Link>
+                  <div className="ml-auto">
+                    <LiveShareButton
+                      competitionId={competitionId}
+                      path={`rounds/${encodeURIComponent(group.roundId)}`}
+                      title={`Podio ${group.eventName}`}
+                      filename={`${competitionId}-podio-${group.eventId}`}
+                      card={buildPodiumEventShareCard({
+                        competitionName: data.competition.name,
+                        group,
+                      })}
+                    />
+                  </div>
                 </div>
                 <div className="overflow-x-auto rounded-xl border">
                   <Table>
