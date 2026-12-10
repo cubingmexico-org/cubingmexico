@@ -14,7 +14,7 @@ import type { Team } from "./teams";
 import { useRouter } from "next/navigation";
 import { getMapTileConfig } from "@/lib/map-tiles";
 import { normalizeSearchText } from "@/lib/search";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 interface TeamsStateMapProps {
   teams: Team[];

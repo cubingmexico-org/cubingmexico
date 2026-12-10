@@ -4,7 +4,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@workspace/ui/components/avatar";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { Stat } from "../../../../_components/summary-stat";
 import { SummaryYearNav } from "../../../../_components/summary-year-nav";
 import { teamInitials } from "../../../../_lib/format";

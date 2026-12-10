@@ -4,7 +4,7 @@ import * as z from "zod";
 import { getPersonsWithoutState } from "@/db/queries";
 import { getSessionUserId, hasTeamPermission } from "@/lib/team-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseSearchParams, stateIdSchema } from "@/lib/route-input";
 
 const querySchema = z.object({

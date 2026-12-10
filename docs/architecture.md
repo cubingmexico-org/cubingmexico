@@ -7,6 +7,7 @@ flowchart LR
   subgraph vercel [Vercel]
     web["web (Next.js)"]
     organizer["organizer (Next.js)"]
+    live["live (Next.js)"]
   end
 
   subgraph gcp [Google Cloud]
@@ -24,6 +25,8 @@ flowchart LR
 
   web -->|Drizzle| db
   organizer -->|Drizzle| db
+  live -->|Drizzle| db
+  live -->|"/api/roster-refresh, CRON_SECRET"| web
   backend -->|psycopg| db
 
   web -->|"admin ops, social, state updates, CRON_SECRET"| backend
@@ -38,6 +41,7 @@ flowchart LR
   backend -->|CSV export| cc
   web -->|OAuth| wca
   organizer -->|"OAuth, WCIF"| wca
+  live -->|"OAuth, WCIF read and write, live results"| wca
   backend -->|publish posts| meta
   web -->|uploads| uploadthing
 ```
@@ -48,7 +52,7 @@ flowchart LR
 
 - Single source of truth for the Postgres schema (Drizzle), migrations, and seed data.
 - The Flask backend reads and writes the same tables with raw SQL. Any schema change goes through a Drizzle migration first. `pnpm --filter @workspace/db export-columns` writes [`fixtures/schema/columns.json`](../fixtures/schema/columns.json) from the schema (CI fails if it's stale), and the backend's `tests/test_schema_columns.py` checks every column its `INSERT`, `UPDATE` and `ON CONFLICT DO UPDATE` statements write against it. The one table the backend creates itself is `social_temp_media` (short-lived Instagram media, in `social/media_store.py`); the test fails if another `CREATE TABLE` appears.
-- Schema changes and deploys: on push, the `migrate` job in CI applies migrations only after lint, tests and build pass, while Vercel (web and organizer, promoted to production only after the CI checks pass) and a Cloud Build trigger (backend, gated on its own lint and unit tests; see its README) deploy independently, usually before the migration runs. Every migration must work with both the old and the new code. Use expand/contract: add the new column or table in one PR, ship the code that uses it in a later PR, and drop the old one after that. The `Migrate database` workflow is only for manual re-runs.
+- Schema changes and deploys: on push, the `migrate` job in CI applies migrations only after lint, tests and build pass, while Vercel (web, organizer and live, promoted to production only after the CI checks pass) and a Cloud Build trigger (backend, gated on its own lint and unit tests; see its README) deploy independently, usually before the migration runs. Every migration must work with both the old and the new code. Use expand/contract: add the new column or table in one PR, ship the code that uses it in a later PR, and drop the old one after that. The `Migrate database` workflow is only for manual re-runs.
 
 **backend (Flask)** ([apps/backend](../apps/backend))
 
@@ -75,15 +79,29 @@ flowchart LR
 - Printables (certificates, badges, scorecards), the competition desk, and groups. See [organizacion-roadmap.md](./organizacion-roadmap.md).
 - Reads WCIF from the WCA, and its own designs, teams, states and competitors' states from Postgres via Drizzle. It doesn't call the Flask backend.
 
+**live (Next.js)** ([apps/live](../apps/live), `live.cubingmexico.net`)
+
+- Live competition results for Mexican competitions: hub at `/`, then `/<competitionId>/...` (rounds, schedule, assignments, check-in, podiums, records, stats, competitors, projector). JSON endpoints for the pages live under `/api/live/...`.
+- Reads WCA Live / ILR results and the public WCIF, enriches them with state data from Postgres (Drizzle), and keeps check-in status and competitor state overrides in its own tables (`competition_check_ins`, `person_state_overrides`).
+- Writes staff reassignments back to the WCA WCIF using the signed-in organizer's `manage_competitions` token.
+- Shares the Better Auth session with web and organizer (same `BETTER_AUTH_SECRET`, `AUTH_COOKIE_DOMAIN=cubingmexico.net`); its own WCA OAuth redirect URI is `https://live.cubingmexico.net/api/auth/callback/wca`.
+- After a competitor's state is set it calls web's `POST /api/roster-refresh` (bearer `CRON_SECRET`), which recomputes state ranks and invalidates web's caches. If that fails the save still stands and the UI shows a "pending refresh" notice; the nightly run catches up.
+- web and organizer link to it through `NEXT_PUBLIC_LIVE_URL` (default `https://live.cubingmexico.net`).
+
+**`@workspace/shared`** ([packages/shared](../packages/shared))
+
+- Source-only package used by web, organizer and live for code that must not be copied: Sentry options and error reporting, state flags, event constants, result/time formatting, the SR marker rules, session and superadmin helpers, WCIF read/write helpers, the in-progress live competitions query and the live URL helpers, plus a few UI pieces (state flag, theme toggle, record badges, page heading).
+- The state flag SVGs are owned by `apps/web/public/flags/states`; organizer and live copy them at dev/build time with `packages/shared/scripts/sync-state-flags.mjs`.
+
 ## Known duplication
 
 State ranks and state records are computed only by the backend ([`routes/admin/state.py`](../apps/backend/routes/admin/state.py)): for every state after each WCA import, and for one state when the web calls `POST /update-state-ranks/<state_id>` and `/update-state-records/<state_id>` after a roster change.
 
-The SR rule itself has a TypeScript copy: [`lib/mark-state-records.ts`](../apps/web/lib/mark-state-records.ts) tags UNR/USR for Cubing Contests results on the fly. Both suites run [`fixtures/parity/state-records.json`](../fixtures/parity/state-records.json) against it and `_mark_state_records`.
+The SR rule itself has a TypeScript copy: [`mark-state-records.ts`](../packages/shared/src/mark-state-records.ts) tags UNR/USR for Cubing Contests results on the fly. Both suites run [`fixtures/parity/state-records.json`](../fixtures/parity/state-records.json) against it and `_mark_state_records`.
 
 Nemesis counts are computed twice: [`nemesis_stats.py`](../apps/backend/nemesis_stats.py) (all pairs, fed by `update_nemesis_stats`) and `apps/web/app/(root)/persons/_lib/nemesis-queries.ts` (one person at a time). The web reads the stored counts, but computes each person's lists (nemeses, almost-nemeses, victims) and the what-if page live, since those can't be precomputed for every pair. Both integration suites check the counts against [`fixtures/parity/nemesis.json`](../fixtures/parity/nemesis.json), in both event scopes. That fixture covers ties, `333mbf`, deprecated and unofficial events, and its `expectedLists` also pins the web's lists and their closest or missing slot.
 
-Both sides must apply the same rules: tie handling, official events, the 9i2 effective date, and the marker hierarchy described in [state-records.md](./state-records.md). An event is official when `events.rank < 800`, matching the WCA's `Event.official`. Use the shared helpers (`apps/web/lib/official-events.ts`, `OFFICIAL_EVENTS_SUBQUERY` in `apps/backend/common.py`) rather than event id lists. When you change ranking or record logic, update both implementations.
+Both sides must apply the same rules: tie handling, official events, the 9i2 effective date, and the marker hierarchy described in [state-records.md](./state-records.md). An event is official when `events.rank < 800`, matching the WCA's `Event.official`. Use the shared helpers (`packages/shared/src/official-events.ts`, `OFFICIAL_EVENTS_SUBQUERY` in `apps/backend/common.py`) rather than event id lists. When you change ranking or record logic, update both implementations.
 
 ## Event scopes
 

@@ -24,6 +24,8 @@ import { PersonStaffCompetitionsTab } from "./staff-competitions-tab";
 import { PersonUpcomingCompetitionsTab } from "./upcoming-competitions-tab";
 import { PersonUnofficialTab } from "./unofficial-tab";
 import { MapContainer } from "./map-container";
+import { AchievementsGrid } from "@/components/achievements-grid";
+import type { AchievementUnlock } from "@/lib/achievements/types";
 import type {
   PersonResultsByEventGroup,
   PersonResultsEventOption,
@@ -51,6 +53,7 @@ const TAB_VALUES = [
   "pr-streaks",
   "podiums",
   "championship-podiums",
+  "achievements",
   "nemesis",
   "map",
   "staff-competitions",
@@ -76,6 +79,7 @@ type PersonTabsProps = {
   showStaffCompetitionsTab: boolean;
   showUpcomingTab: boolean;
   showUnofficialTab: boolean;
+  achievements: AchievementUnlock[];
 };
 
 export function PersonTabs({
@@ -88,7 +92,9 @@ export function PersonTabs({
   showStaffCompetitionsTab,
   showUpcomingTab,
   showUnofficialTab,
+  achievements,
 }: PersonTabsProps) {
+  const showAchievementsTab = achievements.length > 0;
   const [{ tab, event, ccEvent }, setQuery] = useQueryStates({
     tab: parseAsStringLiteral(TAB_VALUES).withDefault("results-by-event"),
     event: parseAsString.withDefault(eventOptions[0]?.eventId ?? ""),
@@ -166,7 +172,8 @@ export function PersonTabs({
       (tab === "championship-podiums" && !showChampionshipPodiumsTab) ||
       (tab === "staff-competitions" && !showStaffCompetitionsTab) ||
       (tab === "upcoming" && !showUpcomingTab) ||
-      (tab === "unofficial" && !showUnofficialTab)
+      (tab === "unofficial" && !showUnofficialTab) ||
+      (tab === "achievements" && !showAchievementsTab)
     ) {
       void setQuery({ tab: "results-by-event" });
     }
@@ -177,6 +184,7 @@ export function PersonTabs({
     showStaffCompetitionsTab,
     showUpcomingTab,
     showUnofficialTab,
+    showAchievementsTab,
     setQuery,
   ]);
 
@@ -225,6 +233,8 @@ export function PersonTabs({
       className="mt-6"
     >
       <PersonTabsList
+        activeTab={tab}
+        showAchievementsTab={showAchievementsTab}
         showRecordsTab={showRecordsTab}
         showChampionshipPodiumsTab={showChampionshipPodiumsTab}
         showStaffCompetitionsTab={showStaffCompetitionsTab}
@@ -300,6 +310,15 @@ export function PersonTabs({
           ) : (
             <PersonChampionshipPodiumsTab podiums={championshipPodiums} />
           )}
+        </TabsContent>
+      )}
+
+      {showAchievementsTab && (
+        <TabsContent value="achievements" className="mt-6">
+          <AchievementsGrid
+            unlocks={achievements}
+            description="Hitos desbloqueados a lo largo de su carrera"
+          />
         </TabsContent>
       )}
 

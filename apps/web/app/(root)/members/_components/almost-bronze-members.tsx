@@ -1,4 +1,4 @@
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { TableRow, TableCell } from "@workspace/ui/components/table";
 import Link from "next/link";
 

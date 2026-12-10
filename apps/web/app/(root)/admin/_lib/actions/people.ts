@@ -5,7 +5,7 @@ import { competition, person, state, teamMember } from "@workspace/db/schema";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { invalidateStateMemberTags } from "@/lib/cache-tags";
 import { requireSuperadmin } from "@/lib/superadmin";
 import {

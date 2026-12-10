@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { LoadMoreButton, useLoadMore } from "@/components/load-more";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type {
   NemesisReport,
   PersonNemesis,

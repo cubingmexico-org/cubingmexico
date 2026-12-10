@@ -6,7 +6,7 @@ import {
   SiInstagram,
 } from "@icons-pack/react-simple-icons";
 import Link from "next/link";
-import { ThemeToggle } from "./theme-toggle";
+import { ThemeToggle } from "@workspace/shared/components/theme-toggle";
 
 export function FooterSkeleton() {
   return (

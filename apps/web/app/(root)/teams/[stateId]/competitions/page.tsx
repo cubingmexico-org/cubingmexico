@@ -5,7 +5,7 @@ import { buttonVariants } from "@workspace/ui/components/button";
 import { Calendar, MapPin, Users } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { getCompetitionsPageData } from "./_lib/queries";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 
 type Props = {
   params: Promise<{ stateId: string }>;

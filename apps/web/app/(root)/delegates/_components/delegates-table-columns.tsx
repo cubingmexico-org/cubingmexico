@@ -11,7 +11,7 @@ import {
   getDelegateLevelFilterOptions,
   type DelegateLevel,
 } from "@/lib/delegate-level";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;

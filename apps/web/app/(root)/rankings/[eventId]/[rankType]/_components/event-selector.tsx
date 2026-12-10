@@ -19,7 +19,7 @@ import { usePathname } from "next/navigation";
 import type { EventId } from "@/types/wca";
 import { AsOfDatePicker } from "@/components/as-of-date-picker";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { rankTypeForEvent } from "@/lib/selectors";
 
 const searchParams = {

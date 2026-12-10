@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { getNemesisStateBreakdown } from "../_lib/queries";
 
 const numberFormat = new Intl.NumberFormat("es-MX", {

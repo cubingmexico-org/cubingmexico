@@ -26,7 +26,7 @@ import {
 } from "@workspace/ui/components/select";
 import { Switch } from "@workspace/ui/components/switch";
 import type { Person } from "@workspace/db/schema";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { GroupMember } from "../_types";
 import {
   updateGroupMemberHideFromRoster,

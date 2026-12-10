@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { GeoJSONProps } from "react-leaflet";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { getStatesGeoJSON } from "@/db/queries";
 import type { StateVisitors } from "../_lib/queries";
 import { formatShare } from "../_lib/format";

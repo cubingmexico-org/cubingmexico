@@ -1,7 +1,7 @@
 import { connection, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/team-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { isSuperadmin } from "@/lib/superadmin";
 import { deleteSocialPost } from "@/app/(root)/admin/_lib/queries";
 

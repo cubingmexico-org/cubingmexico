@@ -1,6 +1,7 @@
 import { Radio } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
-import { getInProgressLiveCompetitionsCount } from "@/lib/live/queries";
+import { getInProgressLiveCompetitionsCount } from "@workspace/shared/live-queries";
+import { liveUrl } from "@workspace/shared/live-urls";
 import { HeaderNavLink } from "./header-nav-link";
 
 export async function HeaderLiveNavLink({
@@ -14,7 +15,7 @@ export async function HeaderLiveNavLink({
 
   return (
     <HeaderNavLink
-      href="/live"
+      href={liveUrl()}
       className={className}
       linkClassName={linkClassName}
     >

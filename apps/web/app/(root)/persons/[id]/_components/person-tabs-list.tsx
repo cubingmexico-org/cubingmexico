@@ -1,64 +1,106 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { cn } from "@workspace/ui/lib/utils";
 
+const triggerClassName = "flex-1 shrink-0 px-3";
+
 export function PersonTabsList({
+  activeTab,
   showRecordsTab,
   showChampionshipPodiumsTab,
   showStaffCompetitionsTab,
   showUpcomingTab,
   showUnofficialTab,
+  showAchievementsTab,
 }: {
+  activeTab: string;
   showRecordsTab: boolean;
   showChampionshipPodiumsTab: boolean;
   showStaffCompetitionsTab: boolean;
   showUpcomingTab: boolean;
   showUnofficialTab: boolean;
+  showAchievementsTab: boolean;
 }) {
-  // Always: results, chart, pr-streaks, podiums, nemesis, map
-  const tabCount =
-    6 +
-    (showRecordsTab ? 1 : 0) +
-    (showChampionshipPodiumsTab ? 1 : 0) +
-    (showStaffCompetitionsTab ? 1 : 0) +
-    (showUpcomingTab ? 1 : 0) +
-    (showUnofficialTab ? 1 : 0);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active tab visible when the list overflows horizontally.
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[data-state="active"]');
+    if (!list || !active) return;
+    const listRect = list.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    if (activeRect.left < listRect.left) {
+      list.scrollBy({
+        left: activeRect.left - listRect.left - 8,
+        behavior: "smooth",
+      });
+    } else if (activeRect.right > listRect.right) {
+      list.scrollBy({
+        left: activeRect.right - listRect.right + 8,
+        behavior: "smooth",
+      });
+    }
+  }, [activeTab]);
 
   return (
     <TabsList
+      ref={listRef}
       className={cn(
-        "flex flex-col h-auto w-full gap-1.5 p-1.5",
-        "md:h-10 md:grid",
-        tabCount === 2 && "md:grid-cols-2",
-        tabCount === 3 && "md:grid-cols-3",
-        tabCount === 4 && "md:grid-cols-4",
-        tabCount === 5 && "md:grid-cols-5",
-        tabCount === 6 && "md:grid-cols-6",
-        tabCount === 7 && "md:grid-cols-7",
-        tabCount === 8 && "md:grid-cols-8",
-        tabCount === 9 && "md:grid-cols-9",
-        tabCount >= 10 && "md:grid-cols-10",
+        // Single row that scrolls horizontally instead of overflowing the page.
+        "h-10 w-full max-w-full justify-start gap-1 overflow-x-auto overflow-y-hidden",
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       )}
     >
-      <TabsTrigger value="results-by-event">Resultados</TabsTrigger>
-      <TabsTrigger value="results-chart">Gráfica</TabsTrigger>
-      {showRecordsTab && <TabsTrigger value="records">Récords</TabsTrigger>}
-      <TabsTrigger value="pr-streaks">Rachas</TabsTrigger>
-      <TabsTrigger value="podiums">Podios</TabsTrigger>
+      <TabsTrigger className={triggerClassName} value="results-by-event">
+        Resultados
+      </TabsTrigger>
+      <TabsTrigger className={triggerClassName} value="results-chart">
+        Gráfica
+      </TabsTrigger>
+      {showRecordsTab && (
+        <TabsTrigger className={triggerClassName} value="records">
+          Récords
+        </TabsTrigger>
+      )}
+      <TabsTrigger className={triggerClassName} value="pr-streaks">
+        Rachas
+      </TabsTrigger>
+      <TabsTrigger className={triggerClassName} value="podiums">
+        Podios
+      </TabsTrigger>
       {showChampionshipPodiumsTab && (
-        <TabsTrigger value="championship-podiums">
+        <TabsTrigger className={triggerClassName} value="championship-podiums">
           Podios en Campeonatos
         </TabsTrigger>
       )}
-      <TabsTrigger value="nemesis">Némesis</TabsTrigger>
-      <TabsTrigger value="map">Mapa</TabsTrigger>
-      {showStaffCompetitionsTab && (
-        <TabsTrigger value="staff-competitions">Organización</TabsTrigger>
+      {showAchievementsTab && (
+        <TabsTrigger className={triggerClassName} value="achievements">
+          Logros
+        </TabsTrigger>
       )}
-      {showUpcomingTab && <TabsTrigger value="upcoming">Próximas</TabsTrigger>}
+      <TabsTrigger className={triggerClassName} value="nemesis">
+        Némesis
+      </TabsTrigger>
+      <TabsTrigger className={triggerClassName} value="map">
+        Mapa
+      </TabsTrigger>
+      {showStaffCompetitionsTab && (
+        <TabsTrigger className={triggerClassName} value="staff-competitions">
+          Organización
+        </TabsTrigger>
+      )}
+      {showUpcomingTab && (
+        <TabsTrigger className={triggerClassName} value="upcoming">
+          Próximas
+        </TabsTrigger>
+      )}
       {showUnofficialTab && (
-        <TabsTrigger value="unofficial">No oficiales</TabsTrigger>
+        <TabsTrigger className={triggerClassName} value="unofficial">
+          No oficiales
+        </TabsTrigger>
       )}
     </TabsList>
   );

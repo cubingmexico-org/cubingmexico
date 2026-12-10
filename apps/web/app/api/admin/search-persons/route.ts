@@ -2,7 +2,7 @@ import { connection, NextResponse } from "next/server";
 import * as z from "zod";
 import { getSessionUserId } from "@/lib/team-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseSearchParams } from "@/lib/route-input";
 import { isSuperadmin } from "@/lib/superadmin";
 import { searchPersons } from "@/app/(root)/admin/_lib/queries";

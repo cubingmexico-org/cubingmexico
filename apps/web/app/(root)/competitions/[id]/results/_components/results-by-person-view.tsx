@@ -24,7 +24,7 @@ import {
   formatBestResult,
   type ResultsByPersonGroup,
 } from "../../_lib/results";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import {
   formatAttemptValue,
   formatResultPlace,

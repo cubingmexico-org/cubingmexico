@@ -31,6 +31,7 @@
     "@workspace/icons": "workspace:*",
     "@workspace/next-config": "workspace:*",
     "@workspace/public-api": "workspace:*",
+    "@workspace/shared": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/wca": "workspace:*",
     "better-auth": "catalog:",

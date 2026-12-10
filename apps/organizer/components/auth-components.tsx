@@ -6,7 +6,7 @@ import { LoaderCircle, LogOut } from "lucide-react";
 import { WcaMonochrome } from "@workspace/icons";
 import { useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 

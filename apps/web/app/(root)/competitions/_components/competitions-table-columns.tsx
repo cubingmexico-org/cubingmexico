@@ -8,10 +8,10 @@ import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { formatStatusName, getStatusIcon } from "../_lib/utils";
-import { ExternalLink, Radio, Trophy } from "lucide-react";
-import { StateLabel } from "@/components/state-flag";
-import { CompetitionLogo } from "@/components/competition-logo";
-import { competitionsTableLiveHref } from "@/lib/live/urls";
+import { Radio, Trophy } from "lucide-react";
+import { StateLabel } from "@workspace/shared/components/state-flag";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
+import { competitionsTableLiveHref } from "@workspace/shared/live-urls";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;
@@ -168,29 +168,6 @@ export function getColumns({
         );
       },
       enableSorting: true,
-      enableHiding: false,
-    },
-    {
-      accessorKey: "kinch",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Kinch Ranks" />
-      ),
-      cell: ({ row }) => {
-        return (
-          <div className="flex space-x-2">
-            <Link
-              className="flex items-center truncate hover:underline"
-              href={`https://comp-kinch.sylvermyst.com/#/competition/${row.original.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Comp-Kinch
-              <ExternalLink className="ml-1 size-4" />
-            </Link>
-          </div>
-        );
-      },
-      enableSorting: false,
       enableHiding: false,
     },
     {

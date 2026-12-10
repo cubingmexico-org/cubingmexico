@@ -1,0 +1,9 @@
+{
+  "extends": "@workspace/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["src", "scripts", "vitest.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

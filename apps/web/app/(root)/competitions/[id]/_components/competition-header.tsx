@@ -1,5 +1,5 @@
 import { Award, MapPin } from "lucide-react";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import type { Competition } from "@/types/wca";
 import { formatDate } from "../_lib/format";
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { liveUrl } from "@workspace/shared/live-urls";
 import { HomeHero } from "@/components/home-hero";
 import { HomeUpcomingCompetitions } from "@/components/home-upcoming-competitions";
 import { HomeRecentRecords } from "@/components/home-recent-records";
@@ -16,7 +17,7 @@ const shortcuts = [
   { href: "/teams", label: "Teams" },
   { href: "/communities", label: "Comunidades locales" },
   { href: "/kinch", label: "Kinch" },
-  { href: "/live", label: "En vivo" },
+  { href: liveUrl(), label: "En vivo" },
 ];
 
 export default async function Page() {

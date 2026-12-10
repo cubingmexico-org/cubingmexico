@@ -11,7 +11,7 @@ import { wcaFetch } from "@workspace/wca";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { extractRoundEndDatesFromWcif } from "@/lib/competition-round-dates";
 import { competitionIdSchema } from "./schemas";

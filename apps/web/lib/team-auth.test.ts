@@ -4,8 +4,11 @@ const limit = vi.hoisted(() => vi.fn());
 const isSuperadmin = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
-vi.mock("@/lib/superadmin", () => ({ isSuperadmin }));
+vi.mock("@workspace/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@workspace/shared/session", () => ({
+  isSuperadmin,
+  getSessionUserId: vi.fn(),
+}));
 vi.mock("@workspace/db", () => ({
   db: {
     select: () => ({

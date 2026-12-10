@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
 import type { Competition } from "@/types/wca";
-import { isCompetitionDateInProgress } from "@/lib/live/competition-status";
-import { cubingMexicoLiveUrl } from "@/lib/live/urls";
+import { isCompetitionDateInProgress } from "@workspace/shared/competition-status";
+import { cubingMexicoLiveUrl } from "@workspace/shared/live-urls";
 import { cn } from "@workspace/ui/lib/utils";
 
 export function CompetitionLiveBanner({

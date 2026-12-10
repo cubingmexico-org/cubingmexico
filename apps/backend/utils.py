@@ -327,7 +327,7 @@ def _walk_activities(activities, timezone: str, acc: dict):
 def extract_round_end_dates_from_wcif(wcif) -> list[dict]:
     """
     Derive per-round local end dates from a WCA WCIF schedule (regulation 9i2).
-    Mirrors apps/web/lib/competition-round-dates.ts.
+    Mirrors packages/shared/src/competition-round-dates.ts.
     Returns list of {eventId, roundTypeId, endDate}.
     """
     if not wcif or not isinstance(wcif, dict):

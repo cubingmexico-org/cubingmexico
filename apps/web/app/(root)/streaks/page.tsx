@@ -10,7 +10,7 @@ import {
 } from "./_lib/queries";
 import { getValidFilters } from "@/lib/data-table";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
 
 interface PageProps {

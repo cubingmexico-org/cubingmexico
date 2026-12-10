@@ -27,9 +27,9 @@ const QR_DATA_SOURCE_PREVIEW: Record<
   Exclude<NonNullable<CanvasElement["qrDataSource"]>, "wca-live">,
   string
 > = {
-  "cubing-mexico-live": "https://www.cubingmexico.net/live/",
+  "cubing-mexico-live": "https://live.cubingmexico.net/",
   "cubing-mexico-assignments":
-    "https://www.cubingmexico.net/live/Example2025/competitors/",
+    "https://live.cubingmexico.net/Example2025/competitors/",
   "wca-integrated-results":
     "https://www.worldcubeassociation.org/competitions/Example2025/live",
   "competition-groups": "https://www.competitiongroups.com/",

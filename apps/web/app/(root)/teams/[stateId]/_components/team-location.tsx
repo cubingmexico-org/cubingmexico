@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import type { GeoJSONProps } from "react-leaflet";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { StateFlag } from "@/components/state-flag";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 
 const TeamStateMap = dynamic(
   () => import("./team-state-map").then((mod) => mod.TeamStateMap),

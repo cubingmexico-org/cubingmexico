@@ -1,10 +1,8 @@
-import { headers } from "next/headers";
 import { unauthorized } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { person, teamMember } from "@workspace/db/schema";
-import { auth } from "@/lib/auth";
-import { isSuperadmin } from "@/lib/superadmin";
+import { getSessionUserId, isSuperadmin } from "@workspace/shared/session";
 import {
   canManageTeam,
   roleHasPermission,
@@ -15,12 +13,7 @@ import {
 export type { TeamPermission, TeamRole };
 export { canManageTeam, roleHasPermission };
 
-export async function getSessionUserId(): Promise<string | null> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  return session?.user?.wcaId ?? null;
-}
+export { getSessionUserId };
 
 export async function getTeamRole(
   stateId: string,

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Swords } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { TableCell } from "@workspace/ui/components/table";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { formatAttemptValue } from "@/lib/utils";
 import type { NemesisSlot, PersonNemesis } from "../_lib/nemesis-queries";
 

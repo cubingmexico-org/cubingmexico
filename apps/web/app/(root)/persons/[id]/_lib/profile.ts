@@ -39,7 +39,7 @@ import {
   medalTierCountsFromMergedSql,
   mergedPodiumRowsSql,
 } from "@/lib/medals";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { cacheLife, cacheTag } from "next/cache";
 
 type RecordWithStateRank = {

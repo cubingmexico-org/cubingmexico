@@ -1,0 +1,192 @@
+import "server-only";
+
+import { db } from "@workspace/db";
+import { event, personStateOverride, state } from "@workspace/db/schema";
+import { asc, eq, inArray } from "drizzle-orm";
+import { getPublicWcif } from "@/lib/public-wcif";
+import {
+  getPersonStateMap,
+  getPersonStateOverrideMap,
+  type PersonStateOverrideLookup,
+} from "./enrich";
+import type { StoredCheckInStatus } from "./check-in";
+import { getCheckInStatusMap } from "./check-in-store";
+import { canEditCompetitorStates } from "./state-edit-access";
+import {
+  filterLivePersonResults,
+  roundsWorthFetching,
+  type LivePersonResultEntry,
+} from "./aggregate";
+import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
+import type { LiveCompetitionMeta, PersonStateEnrichment } from "./types";
+import { officialLiveUrl } from "@workspace/shared/live-urls";
+import { extractLiveWcifPersons, type LiveWcifPerson } from "./wcif-persons";
+import { fetchLiveRounds } from "./wca";
+
+/** Event IDs from the WCIF, falling back to those persons registered for. */
+function collectEventIds(wcif: unknown, persons: LiveWcifPerson[]): string[] {
+  const ids = new Set<string>();
+  const wcifEvents = (wcif as { events?: { id?: string }[] } | null)?.events;
+  if (Array.isArray(wcifEvents)) {
+    for (const e of wcifEvents) {
+      if (e?.id) ids.add(e.id);
+    }
+  }
+  for (const p of persons) {
+    for (const id of p.eventIds) ids.add(id);
+  }
+  return [...ids];
+}
+
+export type LivePersonResultsPayload = {
+  competition: LiveCompetitionMeta;
+  persons: LiveWcifPerson[];
+  /** Events in the competition, ordered like official WCA events. */
+  events: { id: string; name: string }[];
+  /** States of the competitors that have a known state. */
+  states: { id: string; name: string }[];
+  /** Every state, used by the picker to assign a state to a competitor. */
+  allStates: { id: string; name: string }[];
+  /** Whether the current user may set states of stateless competitors. */
+  canEditStates: boolean;
+  results: LivePersonResultEntry[];
+  selected: {
+    wcaId: string | null;
+    registrantId: number | null;
+  };
+  officialLiveUrl: string;
+};
+
+export async function buildLivePersonResultsPayload(
+  competitionId: string,
+  meta: LiveCompetitionMeta,
+  filter: { wcaId?: string | null; registrantId?: number | null },
+): Promise<LivePersonResultsPayload> {
+  const [roundsResponse, wcif] = await Promise.all([
+    fetchLiveRounds(competitionId),
+    getPublicWcif(competitionId).catch(() => null),
+  ]);
+
+  const basePersons = extractLiveWcifPersons(wcif);
+  const [stateMap, overrideMap, allStates, editAccess, checkIns] =
+    await Promise.all([
+      getPersonStateMap(
+        basePersons.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
+      ).catch(() => new Map<string, PersonStateEnrichment>()),
+      getPersonStateOverrideMap(
+        basePersons.flatMap((p) => (p.wcaUserId != null ? [p.wcaUserId] : [])),
+      ).catch(() => new Map<number, PersonStateOverrideLookup>()),
+      db
+        .select({ id: state.id, name: state.name })
+        .from(state)
+        .orderBy(asc(state.name))
+        .catch(() => [] as { id: string; name: string }[]),
+      canEditCompetitorStates(wcif).catch(() => ({
+        allowed: false,
+        userId: null,
+      })),
+      getCheckInStatusMap(competitionId).catch(
+        () => new Map<number, StoredCheckInStatus>(),
+      ),
+    ]);
+
+  const overridesToLink: { wcaUserId: number; wcaId: string }[] = [];
+  const persons = basePersons.map((person): LiveWcifPerson => {
+    const p: LiveWcifPerson = {
+      ...person,
+      checkInStatus:
+        person.wcaUserId != null
+          ? (checkIns.get(person.wcaUserId) ?? "pending")
+          : "pending",
+    };
+
+    // The `persons` state wins; overrides cover newcomers and stateless people.
+    const fromPersons = p.wcaId ? stateMap.get(p.wcaId) : undefined;
+    if (fromPersons?.stateId) {
+      return {
+        ...p,
+        stateId: fromPersons.stateId,
+        stateName: fromPersons.stateName,
+      };
+    }
+
+    const override =
+      p.wcaUserId != null ? overrideMap.get(p.wcaUserId) : undefined;
+    if (override && p.wcaUserId != null && p.wcaId && !override.wcaId) {
+      overridesToLink.push({ wcaUserId: p.wcaUserId, wcaId: p.wcaId });
+    }
+    return {
+      ...p,
+      stateId: override?.stateId ?? null,
+      stateName: override?.stateName ?? null,
+    };
+  });
+
+  if (overridesToLink.length > 0) {
+    // Remember the WCA ID so the importer can promote the state to `persons`.
+    await Promise.all(
+      overridesToLink.map((link) =>
+        db
+          .update(personStateOverride)
+          .set({ wcaId: link.wcaId })
+          .where(eq(personStateOverride.wcaUserId, link.wcaUserId)),
+      ),
+    ).catch(() => undefined);
+  }
+
+  const eventIds = collectEventIds(wcif, persons);
+  const eventRows =
+    eventIds.length > 0
+      ? await db
+          .select({ id: event.id, name: event.name, rank: event.rank })
+          .from(event)
+          .where(inArray(event.id, eventIds))
+          .orderBy(asc(event.rank))
+          .catch(() => [])
+      : [];
+  const rowById = new Map(eventRows.map((row) => [row.id, row]));
+  const events = [...eventIds]
+    .sort(
+      (a, b) =>
+        (rowById.get(a)?.rank ?? Number.MAX_SAFE_INTEGER) -
+        (rowById.get(b)?.rank ?? Number.MAX_SAFE_INTEGER),
+    )
+    .map((id) => ({ id, name: rowById.get(id)?.name ?? id }));
+
+  const stateById = new Map<string, string>();
+  for (const p of persons) {
+    if (p.stateId && p.stateName) stateById.set(p.stateId, p.stateName);
+  }
+  const states = [...stateById.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+  const wcaId = filter.wcaId?.trim() || null;
+  const registrantId =
+    filter.registrantId != null && Number.isFinite(filter.registrantId)
+      ? filter.registrantId
+      : null;
+
+  let results: LivePersonResultEntry[] = [];
+  if (wcaId || registrantId != null) {
+    const roundIds = roundsWorthFetching(roundsResponse.rounds);
+    const enriched = await fetchEnrichedLiveRoundDetailsBatch(
+      competitionId,
+      roundIds,
+      meta,
+    );
+    results = filterLivePersonResults(enriched, { wcaId, registrantId });
+  }
+
+  return {
+    competition: meta,
+    persons,
+    events,
+    states,
+    allStates,
+    canEditStates: editAccess.allowed,
+    results,
+    selected: { wcaId, registrantId },
+    officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),
+  };
+}

@@ -12,7 +12,7 @@ import {
   updateTeamIcon,
   updateTeamLogo,
 } from "@/db/mutations";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import {
   invalidateGroupMemberTags,
   invalidateStateMemberTags,

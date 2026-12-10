@@ -45,6 +45,13 @@
     "competition_id",
     "id"
   ],
+  "competition_check_ins": [
+    "competition_id",
+    "status",
+    "updated_at",
+    "updated_by",
+    "wca_user_id"
+  ],
   "competition_delegates": [
     "competition_id",
     "delegate_id"
@@ -212,6 +219,13 @@
     "id",
     "person_id",
     "status"
+  ],
+  "person_state_overrides": [
+    "created_at",
+    "set_by",
+    "state_id",
+    "wca_id",
+    "wca_user_id"
   ],
   "persons": [
     "gender",

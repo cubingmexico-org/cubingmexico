@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Radio } from "lucide-react";
 import { formatCityState } from "@/lib/format";
-import type { InProgressLiveCompetition } from "@/lib/live/queries";
+import type { InProgressLiveCompetition } from "@workspace/shared/live-queries";
+import { cubingMexicoLiveUrl, liveUrl } from "@workspace/shared/live-urls";
 import { cn } from "@workspace/ui/lib/utils";
 
 type HomeLiveBannerProps = {
@@ -12,7 +13,7 @@ export function HomeLiveBanner({ competitions }: HomeLiveBannerProps) {
   if (competitions.length === 0) return null;
 
   const single = competitions.length === 1 ? competitions[0] : null;
-  const href = single ? `/live/${single.id}` : "/live";
+  const href = single ? cubingMexicoLiveUrl(single.id) : liveUrl();
   const location = single
     ? formatCityState(single.cityName, single.stateName)
     : null;

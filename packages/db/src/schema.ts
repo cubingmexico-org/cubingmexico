@@ -189,6 +189,47 @@ export const person = pgTable(
 
 export type Person = InferSelectModel<typeof person>;
 
+/**
+ * State assigned to a competitor by their WCA user id, so newcomers (no WCA ID,
+ * hence no `persons` row) keep their state once they get a WCA ID.
+ */
+export const personStateOverride = pgTable(
+  "person_state_overrides",
+  {
+    wcaUserId: integer("wca_user_id").primaryKey(),
+    stateId: varchar("state_id", { length: 3 })
+      .notNull()
+      .references(() => state.id, { onDelete: "cascade" }),
+    wcaId: varchar("wca_id", { length: 10 }),
+    setBy: varchar("set_by", { length: 10 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("person_state_override_wca_id_idx").on(t.wcaId)],
+);
+
+export type PersonStateOverride = InferSelectModel<typeof personStateOverride>;
+
+/**
+ * Live check-in of a competitor, keyed by competition and WCA user id (works
+ * for newcomers). No row means pending.
+ */
+export const competitionCheckIn = pgTable(
+  "competition_check_ins",
+  {
+    competitionId: varchar("competition_id", { length: 64 }).notNull(),
+    wcaUserId: integer("wca_user_id").notNull(),
+    status: varchar("status", { length: 10 }).notNull(),
+    updatedBy: varchar("updated_by", { length: 10 }),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.competitionId, t.wcaUserId] }),
+    index("competition_check_in_competition_idx").on(t.competitionId),
+  ],
+);
+
+export type CompetitionCheckIn = InferSelectModel<typeof competitionCheckIn>;
+
 export const organizer = pgTable("organizers", {
   id: varchar("id", { length: 128 }).primaryKey(),
   personId: varchar("person_id", { length: 10 }).references(

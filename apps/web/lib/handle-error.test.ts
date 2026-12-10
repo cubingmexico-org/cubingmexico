@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getErrorMessage } from "./handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { unauthorizedError } from "@/test/session";
 
 describe("getErrorMessage", () => {

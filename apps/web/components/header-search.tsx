@@ -28,9 +28,9 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog";
 import { cn } from "@workspace/ui/lib/utils";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { filterSitePages, type SitePage } from "@/lib/site-pages";
 import {
   SITE_SEARCH_MAX_LENGTH,

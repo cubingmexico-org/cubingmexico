@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

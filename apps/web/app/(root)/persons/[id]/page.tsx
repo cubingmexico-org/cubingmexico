@@ -9,7 +9,7 @@ import {
 import Image from "next/image";
 import { getEvents, getPerson } from "@/db/queries";
 import { getTier } from "@/lib/utils";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { WcaMonochrome } from "@workspace/icons";
@@ -40,7 +40,6 @@ import {
 import { getPersonNemesisStats } from "../_lib/nemesis-queries";
 import { getPersonGroups } from "@/app/(root)/groups/_lib/queries";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
-import { AchievementsGrid } from "@/components/achievements-grid";
 import {
   computePersonAchievements,
   personHoldsAnyCurrentNr,
@@ -270,15 +269,8 @@ async function PersonPageContent({
       {showUnofficialTab && (
         <UnofficialHonorsTables honors={unofficialHonors} />
       )}
-      {achievements.length > 0 ? (
-        <div className="mt-6">
-          <AchievementsGrid
-            unlocks={achievements}
-            description="Hitos desbloqueados a lo largo de su carrera"
-          />
-        </div>
-      ) : null}
       <PersonTabs
+        achievements={achievements}
         wcaId={id}
         personName={person.name ?? id}
         eventOptions={eventOptions}
