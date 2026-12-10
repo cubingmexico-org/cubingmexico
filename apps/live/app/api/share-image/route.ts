@@ -1,25 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const ALLOWED_HOSTS = new Set([
-  "avatars.worldcubeassociation.org",
-  "www.worldcubeassociation.org",
-  "worldcubeassociation.org",
-]);
+/**
+ * Allowed image hosts mapped to a fixed origin. The upstream request is built
+ * from the constant origin plus the requested path, never from the raw URL.
+ */
+const ALLOWED_ORIGINS: Record<string, string> = {
+  "avatars.worldcubeassociation.org":
+    "https://avatars.worldcubeassociation.org",
+  "www.worldcubeassociation.org": "https://www.worldcubeassociation.org",
+  "worldcubeassociation.org": "https://worldcubeassociation.org",
+};
 
-function isAllowedImageUrl(raw: string): URL | null {
+function resolveUpstream(raw: string): string | null {
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:") return null;
-    if (ALLOWED_HOSTS.has(url.hostname)) return url;
-    // Team / community uploads on our own domains or Vercel Blob.
-    if (
-      url.hostname.endsWith(".public.blob.vercel-storage.com") ||
-      url.hostname === "www.cubingmexico.net" ||
-      url.hostname === "cubingmexico.net"
-    ) {
-      return url;
-    }
-    return null;
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const origin = Object.hasOwn(ALLOWED_ORIGINS, url.hostname)
+      ? ALLOWED_ORIGINS[url.hostname]
+      : undefined;
+    if (!origin) return null;
+    return `${origin}${url.pathname}${url.search}`;
   } catch {
     return null;
   }
@@ -35,13 +35,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing url" }, { status: 400 });
   }
 
-  const target = isAllowedImageUrl(raw);
-  if (!target) {
+  const upstreamUrl = resolveUpstream(raw);
+  if (!upstreamUrl) {
     return NextResponse.json({ error: "URL not allowed" }, { status: 400 });
   }
 
   try {
-    const upstream = await fetch(target, {
+    const upstream = await fetch(upstreamUrl, {
       next: { revalidate: 86_400 },
       signal: AbortSignal.timeout(8_000),
     });
