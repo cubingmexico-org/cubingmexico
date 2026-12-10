@@ -7,7 +7,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { SponsorsSupportNotice } from "@/components/sponsors-support-notice";
 import { normalizeSearchText } from "@/lib/search";
 import type { GroupKind } from "@workspace/db/schema";

@@ -9,7 +9,7 @@ import { RankTypeSelector } from "../_components/rank-type-selector";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
 
 export const metadata: Metadata = {

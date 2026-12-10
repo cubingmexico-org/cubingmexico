@@ -9,7 +9,7 @@ import {
 } from "@workspace/ui/components/card";
 import { buttonVariants } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import type { TeamOverviewData } from "../_lib/queries";
 
 export function TeamUpcomingCompetitionsCard({

@@ -4,7 +4,7 @@ import { securityHeaders } from "@workspace/next-config/security-headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@workspace/ui", "@workspace/db"],
+  transpilePackages: ["@workspace/ui", "@workspace/db", "@workspace/shared"],
   cacheComponents: true,
   // Off for Vercel free-tier prefetch costs; see docs/web-hosting-constraints.md.
   partialPrefetching: false,

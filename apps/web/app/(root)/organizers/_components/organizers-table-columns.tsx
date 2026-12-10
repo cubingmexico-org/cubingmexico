@@ -10,7 +10,7 @@ import {
   getOrganizerLevelFilterOptions,
   type OrganizerLevelFilter,
 } from "@/lib/organizer-level";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;

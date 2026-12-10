@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import { formatCityState } from "@/lib/format";
 import { formatDate } from "@/lib/utils";
 

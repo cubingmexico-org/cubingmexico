@@ -10,7 +10,7 @@ vi.mock("next/cache", () => ({
   revalidatePath: () => {},
   updateTag: () => {},
 }));
-vi.mock("@/lib/auth", async () => ({
+vi.mock("@workspace/auth", async () => ({
   auth: (await import("./session")).fakeAuth,
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));

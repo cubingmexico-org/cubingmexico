@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { createTeam } from "@/db/mutations";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { requireSuperadmin } from "@/lib/superadmin";
 
 const createTeamSchema = z.object({

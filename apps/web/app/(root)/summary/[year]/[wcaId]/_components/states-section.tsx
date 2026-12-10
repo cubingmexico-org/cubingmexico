@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { AccentCell, Stat } from "../../../_components/summary-stat";
 import type { AnnualSummary } from "../_lib/queries";
 import { takeTopNamedCounts } from "../_lib/section-share";

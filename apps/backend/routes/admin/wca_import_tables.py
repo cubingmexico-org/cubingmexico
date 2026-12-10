@@ -111,6 +111,19 @@ def import_persons(z, file_name):
                     row,
                 )
 
+            # Newcomers get their state from person_state_overrides (keyed by WCA user id) before
+            # having a WCA ID. Once they are in persons, carry that state over; never overwrite one.
+            cur.execute(
+                """
+                UPDATE persons p
+                SET state_id = o.state_id
+                FROM person_state_overrides o
+                WHERE o.wca_id = p.wca_id
+                  AND p.state_id IS NULL
+                """
+            )
+            log.info("Promoted %s person state overrides to persons", cur.rowcount)
+
 
 def import_ranks_average(z, file_name):
     log.info("Processing file: %s", file_name)

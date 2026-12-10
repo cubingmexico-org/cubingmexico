@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import { ResultsTabs, type ResultsTab } from "./results-tabs";
 
 interface ResultsHeaderProps {

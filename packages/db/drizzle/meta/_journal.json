@@ -197,6 +197,20 @@
       "when": 1795878850512,
       "tag": "0027_person_specialties",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796927943022,
+      "tag": "0028_person_state_overrides",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796929169093,
+      "tag": "0029_competition_check_ins",
+      "breakpoints": true
     }
   ]
 }

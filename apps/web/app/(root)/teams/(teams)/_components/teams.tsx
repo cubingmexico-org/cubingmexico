@@ -17,7 +17,7 @@ import {
 import { Search } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { normalizeSearchText } from "@/lib/search";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { TeamCard } from "./team-card";
 
 const TeamsStateMap = dynamic(

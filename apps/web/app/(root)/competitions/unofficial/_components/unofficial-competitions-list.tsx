@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Calendar, MapPin, Shapes } from "lucide-react";
 import { buttonVariants } from "@workspace/ui/components/button";
-import { CompetitionLogo } from "@/components/competition-logo";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import { CcEventIcon } from "@/components/cubing-contests/cc-event-icon";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { formatDate } from "@/lib/utils";
 import type { CompetitionWithUnofficialEvents } from "../_lib/queries";
 

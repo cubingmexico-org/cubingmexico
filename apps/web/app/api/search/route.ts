@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import * as z from "zod";
 import { searchSite } from "@/db/site-search";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseSearchParams } from "@/lib/route-input";
 import {
   SITE_SEARCH_MAX_LENGTH,

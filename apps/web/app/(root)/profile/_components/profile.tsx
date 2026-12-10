@@ -23,7 +23,7 @@ import {
 import type { User } from "better-auth";
 import { Label } from "@workspace/ui/components/label";
 import { State } from "@workspace/db/schema";
-import { StateFlag } from "@/components/state-flag";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 import { EventsCheckboxes } from "@/components/events-checkboxes";
 import { Check, Info, X } from "lucide-react";
 import { useActionState } from "react";

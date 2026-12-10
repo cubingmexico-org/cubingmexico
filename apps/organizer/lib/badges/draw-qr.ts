@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import type { CanvasElement } from "@/types/canvas";
-import { WEB_APP_URL } from "@/lib/constants";
+import { liveUrl } from "@workspace/shared/live-urls";
 import { drawTintedImage, loadImage } from "./canvas-images";
 import { isBlankBadge } from "./placeholders";
 import type { BadgePreviewData } from "./preview-canvas";
@@ -26,7 +26,7 @@ const QR_LOGOS: Partial<
 };
 
 function cubingMexicoLiveUrl(competitionId: string): string {
-  return `${WEB_APP_URL.replace(/\/$/, "")}/live/${competitionId}`;
+  return liveUrl(`/${competitionId}`);
 }
 
 function cubingMexicoCompetitorPersonKey(person: {

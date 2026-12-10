@@ -6,7 +6,7 @@ Relevant code:
 
 - Web: [`apps/web/lib/update-state-records.ts`](../apps/web/lib/update-state-records.ts)
 - Backend (global recompute / cron): [`apps/backend/routes/admin/state.py`](../apps/backend/routes/admin/state.py) (`update_state_records`)
-- Round dates (WCIF / manual): `competition_round_dates` table; extractor [`apps/web/lib/competition-round-dates.ts`](../apps/web/lib/competition-round-dates.ts)
+- Round dates (WCIF / manual): `competition_round_dates` table; extractor [`packages/shared/src/competition-round-dates.ts`](../packages/shared/src/competition-round-dates.ts)
 - History (read): [`apps/web/app/(root)/records/_lib/queries.ts`](<../apps/web/app/(root)/records/_lib/queries.ts>) (`getRecordHistory`)
 
 ---

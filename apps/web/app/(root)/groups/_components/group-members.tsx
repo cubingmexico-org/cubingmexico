@@ -9,7 +9,7 @@ import {
 } from "@workspace/ui/components/table";
 import { Badge } from "@workspace/ui/components/badge";
 import type { GroupKind } from "@workspace/db/schema";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { getGroupMembers } from "../_lib/queries";
 import { redirectIfSponsorHasNoRoster } from "../_lib/roster";
 

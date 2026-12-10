@@ -36,7 +36,7 @@ New behavior needs tests. Pure logic goes in `*.test.ts`, React components in `*
 
 ## Rankings, records and event scopes
 
-- An event is official when `events.rank < 800`. Every query that counts, ranks or compares results must apply an event scope through the shared helpers (`apps/web/lib/official-events.ts`, `events_subquery` in `apps/backend/common.py`). Never hardcode a list of event ids. The rules are in [`.cursor/rules/official-events.mdc`](./.cursor/rules/official-events.mdc).
+- An event is official when `events.rank < 800`. Every query that counts, ranks or compares results must apply an event scope through the shared helpers (`packages/shared/src/official-events.ts`, `events_subquery` in `apps/backend/common.py`). Never hardcode a list of event ids. The rules are in [`.cursor/rules/official-events.mdc`](./.cursor/rules/official-events.mdc).
 - Unofficial results from Cubing Contests live only in the `cc_*` tables and never join scoped queries.
 - Some rules exist in both TypeScript and Python (state records, nemesis). Change both and update the parity fixtures in `fixtures/parity/`.
 

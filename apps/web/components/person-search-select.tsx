@@ -17,7 +17,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import type {
   SiteSearchPerson,
   SiteSearchResults,

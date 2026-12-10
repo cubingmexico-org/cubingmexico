@@ -7,7 +7,7 @@ import { formatAttemptValue, formatTime, formatTime333mbf } from "@/lib/utils";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { ResultAverage, ResultSingle } from "../_types";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { EventId } from "@/types/wca";
 
 interface GetColumnsProps {

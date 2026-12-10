@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { CcAttribution } from "@/components/cubing-contests/cc-attribution";
 import { CC_SITE_URL } from "@/lib/cubing-contests";
 

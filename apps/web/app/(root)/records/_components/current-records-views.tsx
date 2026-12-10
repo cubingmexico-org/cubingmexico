@@ -9,7 +9,7 @@ import {
 } from "@workspace/ui/components/table";
 import type { CurrentRecord } from "../_lib/queries";
 import { formatRecordResult, formatRecordSolves } from "../_lib/format";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 function RecordResult({
   eventId,

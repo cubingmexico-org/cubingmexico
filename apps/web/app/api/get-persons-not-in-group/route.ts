@@ -4,7 +4,7 @@ import * as z from "zod";
 import { getPersonsNotInGroup } from "@/app/(root)/groups/_lib/person-search";
 import { unauthorizedResponse } from "@/lib/api-auth";
 import { getSessionUserId, hasGroupPermission } from "@/lib/group-auth";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseSearchParams } from "@/lib/route-input";
 
 const querySchema = z.object({

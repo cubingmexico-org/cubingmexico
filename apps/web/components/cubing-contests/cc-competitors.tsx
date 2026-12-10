@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { CcCompetitor } from "@/lib/cubing-contests";
 
 export function CcCompetitorName({ competitor }: { competitor: CcCompetitor }) {

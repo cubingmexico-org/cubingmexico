@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { State } from "@workspace/db/schema";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { StateSelector as SharedStateSelector } from "@/components/state-selector";
 import { useDeprecatedQuery } from "@/components/deprecated-events-switch";
 

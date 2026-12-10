@@ -1,7 +1,7 @@
 import type { WCIF } from "@/types/wcif";
 import type { Competition } from "@/types/wca";
 import { wcifLatestUrl } from "@/lib/wcif-api";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { db } from "@workspace/db";
 import {
   competition as competitionTable,

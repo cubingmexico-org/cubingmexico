@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache";
 import * as z from "zod";
 import { getSessionUserId } from "@/lib/team-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseJsonBody } from "@/lib/route-input";
 import { isSuperadmin } from "@/lib/superadmin";
 import {

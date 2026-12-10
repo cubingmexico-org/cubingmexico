@@ -4,7 +4,7 @@ import { securityHeaders } from "@workspace/next-config/security-headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@workspace/ui"],
+  transpilePackages: ["@workspace/ui", "@workspace/shared"],
   images: {
     unoptimized: true,
   },

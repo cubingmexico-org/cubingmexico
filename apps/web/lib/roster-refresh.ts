@@ -7,7 +7,7 @@ import {
   invalidateCurrentUserTeam,
   invalidateStateMemberTags,
 } from "@/lib/cache-tags";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import {
   clearPersonStateRanks,
   clearPersonStateRecords,

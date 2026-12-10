@@ -3,7 +3,7 @@ import * as z from "zod";
 import { getSessionUserId, hasTeamPermission } from "@/lib/team-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
 import { invalidateAfterStateRecordsChange } from "@/lib/cache-tags";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseJsonBody, stateIdSchema } from "@/lib/route-input";
 import { updateStateRanks, updateStateRecords } from "@/lib/state-updates";
 

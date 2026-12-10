@@ -261,6 +261,27 @@ async function fetchDelegateUnlock(
   };
 }
 
+/** Distinct start dates (ascending) of competitions the person competed in during `year`. */
+async function getCompetitionDatesInYear(
+  wcaId: string,
+  year: number,
+): Promise<Date[]> {
+  const { start, end } = yearBounds(year);
+  const rows = await db
+    .selectDistinct({ startDate: competition.startDate })
+    .from(result)
+    .innerJoin(competition, eq(result.competitionId, competition.id))
+    .where(
+      and(
+        eq(result.personId, wcaId),
+        gte(competition.startDate, start),
+        lt(competition.startDate, end),
+      ),
+    )
+    .orderBy(asc(competition.startDate));
+  return rows.map((r) => new Date(r.startDate));
+}
+
 async function fetchMollerzUnlocks(
   wcaId: string,
 ): Promise<AchievementUnlock[]> {
@@ -287,15 +308,44 @@ async function fetchMollerzUnlocks(
     const tierIdx = TIER_ORDER.indexOf(tier);
     if (tierIdx < 0) continue;
 
-    for (let i = highestReached + 1; i <= tierIdx; i++) {
-      const t = TIER_ORDER[i]!;
-      unlocks.push({
-        id: mollerzTierId(t),
-        category: "role",
-        label: mollerzTierLabel(t),
-        // Approximate unlock at year-end boundary (same as rewind Mollerz).
-        unlockedAt: `${year}-12-31`,
-      });
+    if (tierIdx > highestReached) {
+      const compDates = await getCompetitionDatesInYear(wcaId, year);
+      const tierIdxCache = new Map<number, number>();
+      const tierIdxAsOf = async (date: Date): Promise<number> => {
+        const key = date.getTime();
+        const cached = tierIdxCache.get(key);
+        if (cached !== undefined) return cached;
+        const asOfTier = getTier(
+          await getMembershipAsOf(wcaId, eventIds, date),
+        );
+        const idx = asOfTier ? TIER_ORDER.indexOf(asOfTier) : -1;
+        tierIdxCache.set(key, idx);
+        return idx;
+      };
+
+      for (let i = highestReached + 1; i <= tierIdx; i++) {
+        const t = TIER_ORDER[i]!;
+        // Earliest competition date in the year where the tier was reached
+        // (membership is monotonic in time, so binary search).
+        let lo = 0;
+        let hi = compDates.length - 1;
+        let found: Date | null = null;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if ((await tierIdxAsOf(compDates[mid]!)) >= i) {
+            found = compDates[mid]!;
+            hi = mid - 1;
+          } else {
+            lo = mid + 1;
+          }
+        }
+        unlocks.push({
+          id: mollerzTierId(t),
+          category: "role",
+          label: mollerzTierLabel(t),
+          unlockedAt: found ? toIsoDate(found) : `${year}-12-31`,
+        });
+      }
     }
     highestReached = Math.max(highestReached, tierIdx);
     if (highestReached >= TIER_ORDER.length - 1) break;

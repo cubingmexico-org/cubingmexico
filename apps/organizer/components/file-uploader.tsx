@@ -15,7 +15,7 @@ import {
 import { Upload, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 
 export function FileUploader({
   files,

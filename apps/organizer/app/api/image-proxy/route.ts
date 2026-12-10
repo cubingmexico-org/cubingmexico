@@ -9,7 +9,7 @@ import {
   parseAllowedRedirectUrl,
   parseAllowedSourceUrl,
 } from "@/lib/image-proxy-policy";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 
 const UPSTREAM_HEADERS = {
   Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",

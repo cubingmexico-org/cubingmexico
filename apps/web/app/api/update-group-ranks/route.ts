@@ -3,7 +3,7 @@ import * as z from "zod";
 import { getSessionUserId, hasGroupPermission } from "@/lib/group-auth";
 import { unauthorizedResponse } from "@/lib/api-auth";
 import { invalidateAfterGroupRecordsChange } from "@/lib/cache-tags";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { parseJsonBody } from "@/lib/route-input";
 import { updateGroupRanks, updateGroupRecords } from "@/lib/group-updates";
 

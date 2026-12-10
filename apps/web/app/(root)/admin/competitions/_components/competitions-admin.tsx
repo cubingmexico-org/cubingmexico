@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { updateCompetitionState } from "../../_lib/actions";
-import { StateFlag } from "@/components/state-flag";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 import { CompetitionLogoCell } from "./competition-logo-cell";
 import { CompetitionScheduleCell } from "./competition-schedule-cell";
 

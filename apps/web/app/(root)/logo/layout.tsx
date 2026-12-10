@@ -4,7 +4,7 @@ import { Card, CardContent } from "@workspace/ui/components/card";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 
 export const metadata: Metadata = {
   title: "Logotipo | Cubing México",

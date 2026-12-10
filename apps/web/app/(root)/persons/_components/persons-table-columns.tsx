@@ -5,7 +5,7 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Person } from "../_types";
 import Link from "next/link";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;

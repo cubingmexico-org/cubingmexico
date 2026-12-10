@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { StateFlag } from "@/components/state-flag";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 import { applyPersonStateGuesses } from "../../_lib/actions";
 import type {
   PersonStateGuess,

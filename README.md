@@ -11,15 +11,17 @@ This is a **Turborepo** monorepo managed with **pnpm workspaces**.
 - **[web](./apps/web)** - Main web application with competition management features (Next.js 16)
 - **[backend](./apps/backend)** - Python Flask service for WCA TSV processing, state ranks, and computation endpoints
 - **[organizer](./apps/organizer)** - Organización suite (certificates + badges today); roadmap — [`docs/organizacion-roadmap.md`](./docs/organizacion-roadmap.md)
+- **[live](./apps/live)** - Live competition results, check-in and staff reassignment (`live.cubingmexico.net`)
 
 ### Packages
 
 - **[@workspace/db](./packages/db)** - Shared Drizzle schema, migrations, and seed (source of truth for Postgres)
 - **[@workspace/ui](./packages/ui)** - Shared UI component library built with shadcn/ui and Radix UI
-- **[@workspace/auth](./packages/auth)** - Better Auth setup with WCA OAuth, shared by web and organizer
+- **[@workspace/auth](./packages/auth)** - Better Auth setup with WCA OAuth, shared by web, organizer and live
+- **[@workspace/shared](./packages/shared)** - Code shared by the apps: Sentry setup, error handling, state flags, event constants, result formatting, session helpers, WCIF write helpers and the live URLs/queries
 - **[@workspace/wca](./packages/wca)** - WCA API client (`wcaFetch`, `wcaUrl`) with timeouts and retries
 - **[@workspace/icons](./packages/icons)** - Centralized icon components
-- **[@workspace/next-config](./packages/next-config)** - Security headers shared by the web and organizer `next.config.mjs`
+- **[@workspace/next-config](./packages/next-config)** - Security headers shared by the web, organizer and live `next.config.mjs`
 - **[@workspace/eslint-config](./packages/eslint-config)** - Shared ESLint configurations
 - **[@workspace/typescript-config](./packages/typescript-config)** - Shared TypeScript configurations
 
@@ -57,7 +59,9 @@ WCA_CLIENT_SECRET=...
 UPLOADTHING_TOKEN=...
 ```
 
-Use the **same** `BETTER_AUTH_SECRET` (and WCA client) in `apps/organizer/.env.local` with `BETTER_AUTH_URL=http://localhost:3001`. Cookies on `localhost` are shared across ports 3000/3001.
+Use the **same** `BETTER_AUTH_SECRET` (and WCA client) in `apps/organizer/.env.local` with `BETTER_AUTH_URL=http://localhost:3001`. Cookies on `localhost` are shared across ports 3000/3001/3002.
+
+The live app (`apps/live`, port 3002) takes the same `BETTER_AUTH_SECRET`/WCA client with `BETTER_AUTH_URL=http://localhost:3002` (see `apps/live/.env.example`), and the same `CRON_SECRET` as web: after a competitor's state is set, live calls web's `POST /api/roster-refresh` to recompute state ranks. Register `http://localhost:3002/api/auth/callback/wca` in the WCA OAuth app. Set `NEXT_PUBLIC_LIVE_URL=http://localhost:3002` in `apps/web` and `apps/organizer` so their live links point at your local live app.
 Optional backend env: `apps/backend/.env` (see `apps/backend/.env.example`). Compose already injects `DB_URL`, `CRON_SECRET`, and related defaults.
 
 ### 3. Start Postgres, migrate, and backend
@@ -128,6 +132,7 @@ Other apps:
 
 ```bash
 pnpm dev:organizer   # http://localhost:3001
+pnpm dev:live        # http://localhost:3002
 # or all apps:
 pnpm dev
 ```
@@ -153,11 +158,12 @@ pnpm services:up
 | `pnpm db:down`                 | Stop Compose services                                  |
 | `pnpm dev:web`                 | Next.js web app (Turbo)                                |
 | `pnpm dev:organizer`           | Organización app (Turbo)                               |
+| `pnpm dev:live`                | Live results app (Turbo)                               |
 | `pnpm dev`                     | All apps in development mode                           |
 | `pnpm build`                   | Build all apps and packages                            |
 | `pnpm lint`                    | Lint all apps and packages (ruff for backend)          |
 | `pnpm check-types`             | Typecheck apps and packages (pyright for backend)      |
-| `pnpm test`                    | Run unit tests (web, organizer, backend pytest)        |
+| `pnpm test`                    | Run unit tests (web, organizer, live, backend pytest)  |
 | `pnpm test:integration`        | Run web and backend integration tests against Postgres |
 | `pnpm format`                  | Format with Prettier                                   |
 | `pnpm clean`                   | Remove Turbo cache, build outputs, node_modules        |
@@ -178,7 +184,7 @@ pnpm services:up
 - **Organizer smoke tests (Playwright):** `apps/organizer/e2e/*.spec.ts` sign in through the real Better Auth flow against a fake WCA OAuth server and API (`apps/organizer/e2e/fake-wca.ts`, started by the suite on port 4010), then download a participation certificate PDF and load the badges, groups and desk pages. With `DATABASE_URL` pointing at a migrated and seeded throwaway database, build with `WCA_ORIGIN=http://localhost:4010`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` set to `http://localhost:3101`, and `NEXT_PUBLIC_GROUPS_ENABLED=true NEXT_PUBLIC_DESK_ENABLED=true`, then run `pnpm --filter organizer test:e2e`. CI runs the same steps in the `e2e-organizer` job.
 - **Organizer printables:** scorecards, task cards, group sheets and certificates have snapshot tests built from the WCIF in `apps/organizer/test/wcif-fixture.ts`. After an intended layout change, review the diff and update them with `pnpm --filter organizer exec vitest run -u`.
 - **Security scanning:** the `CodeQL` workflow analyzes the TypeScript, Python and workflow code on every pull request and weekly. The `Dependency audit` workflow runs `pnpm audit` (production dependencies, high and critical) and `pip-audit` (backend runtime lock) weekly and on lockfile changes; it is separate from CI so a new advisory doesn't block unrelated pull requests. CodeQL results show up under Security → Code scanning. The workflow is an advanced setup, so CodeQL's default setup must stay off in Settings → Code security, or GitHub rejects the uploads.
-- **TypeScript/Python parity:** state ranks and state records (SR) are computed only in `apps/backend/routes/admin/state.py` (the web calls its single-state routes after roster edits), but the SR rule also lives in `apps/web/lib/mark-state-records.ts`, which tags Cubing Contests UNR/USR. Both test suites run `fixtures/parity/state-records.json`. Nemesis counts are checked the same way: `fixtures/parity/nemesis.json` runs through the backend's `nemesis_stats` job and the web's nemesis queries in their integration suites. If you change either rule, update those fixtures so both implementations stay in sync.
+- **TypeScript/Python parity:** state ranks and state records (SR) are computed only in `apps/backend/routes/admin/state.py` (the web calls its single-state routes after roster edits), but the SR rule also lives in `packages/shared/src/mark-state-records.ts`, which tags Cubing Contests UNR/USR. Both test suites run `fixtures/parity/state-records.json`. Nemesis counts are checked the same way: `fixtures/parity/nemesis.json` runs through the backend's `nemesis_stats` job and the web's nemesis queries in their integration suites. If you change either rule, update those fixtures so both implementations stay in sync.
 
 ## Deployment
 

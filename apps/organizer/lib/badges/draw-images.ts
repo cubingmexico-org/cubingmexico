@@ -1,6 +1,6 @@
 import type { CanvasElement } from "@/types/canvas";
 import { roundedRectClip } from "@/lib/canvas-draw";
-import { getStateFlagUrl } from "@/lib/state-flags";
+import { getStateFlagUrl } from "@workspace/shared/state-flags";
 import { drawTintedImage, loadImage } from "./canvas-images";
 import { communityLogoUrl } from "./communities";
 import { isBlankBadge } from "./placeholders";

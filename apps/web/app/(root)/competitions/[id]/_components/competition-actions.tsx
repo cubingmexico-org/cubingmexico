@@ -3,8 +3,8 @@ import { ExternalLink, Radio } from "lucide-react";
 import { buttonVariants } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import type { Competition } from "@/types/wca";
-import { isCompetitionDateInProgress } from "@/lib/live/competition-status";
-import { cubingMexicoLiveUrl } from "@/lib/live/urls";
+import { isCompetitionDateInProgress } from "@workspace/shared/competition-status";
+import { cubingMexicoLiveUrl } from "@workspace/shared/live-urls";
 import { RegistrationButton } from "./registration-button";
 import { AddToCalendarButton } from "./add-to-calendar-button";
 

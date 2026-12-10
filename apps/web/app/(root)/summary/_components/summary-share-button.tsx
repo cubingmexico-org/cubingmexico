@@ -5,7 +5,7 @@ import { toBlob } from "html-to-image";
 import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 
 type Props = {
   filename: string;

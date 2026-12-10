@@ -96,18 +96,6 @@ export default function Page(): React.JSX.Element {
 
       <div className="border rounded-md mb-8">
         <div className="p-6 border-b">
-          <h3 className="text-xl font-semibold">Comp Kinchs</h3>
-          <p className="my-2">
-            Calcula y compara puntajes Kinch de competidores en eventos WCA.
-          </p>
-          <ToolLinks
-            siteHref="https://comp-kinch.sylvermyst.com/"
-            sourceHref="https://github.com/AlphaSheep/Comp-Kinch"
-            sourceLabel="Código fuente (Brendan Gray)"
-          />
-        </div>
-
-        <div className="p-6 border-b">
           <h3 className="text-xl font-semibold">WCA Statistics</h3>
           <p className="my-2">
             Estadísticas a partir de la base de datos de la WCA.

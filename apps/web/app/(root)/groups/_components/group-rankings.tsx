@@ -10,7 +10,7 @@ import {
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
 import type { GroupKind } from "@workspace/db/schema";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { getEvents } from "@/db/queries";
 import { formatAttemptValue } from "@/lib/utils";
 import { groupBasePath } from "@/lib/groups";

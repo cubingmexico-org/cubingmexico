@@ -9,7 +9,7 @@ import {
 } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
 import type { Competition } from "@/types/wca";
-import { cubingMexicoLiveUrl } from "@/lib/live/urls";
+import { cubingMexicoLiveUrl } from "@workspace/shared/live-urls";
 import { extractEmail } from "../_lib/format";
 
 export function QuickActions({ competition }: { competition: Competition }) {

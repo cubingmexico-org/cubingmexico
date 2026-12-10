@@ -16,7 +16,7 @@ import {
 import { Badge } from "@workspace/ui/components/badge";
 import { formatDate } from "@/lib/utils";
 import type { PersonStaffCompetition } from "../_lib/queries";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 type PersonStaffCompetitionsTabProps = {
   organized: PersonStaffCompetition[];

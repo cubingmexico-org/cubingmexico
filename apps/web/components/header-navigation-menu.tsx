@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { liveUrl } from "@workspace/shared/live-urls";
 import {
   ChartNoAxesColumnIncreasing,
   Medal,
@@ -72,7 +73,7 @@ export function HeaderNavigationMenu() {
                 <Suspense
                   fallback={
                     <HeaderNavLink
-                      href="/live"
+                      href={liveUrl()}
                       linkClassName={dropdownLinkClass}
                     >
                       <Radio className="size-4" />

@@ -10,7 +10,7 @@ import {
 import { roundRank } from "@/lib/utils";
 import type { RecordHistoryEntry } from "../_lib/queries";
 import { formatRecordResult, formatRecordSolves } from "../_lib/format";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 
 /** Format a calendar date key (YYYY-MM-DD) without local timezone day shifts. */
 function formatCircaDate(dateKey: string): string {

@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import { useCanvasStore } from "@/lib/canvas-store";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 import { DEFAULT_BADGE_DESIGN } from "@/data/badges";
 import type { BadgeDesignFile } from "@/types/canvas";
 

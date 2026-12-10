@@ -77,7 +77,7 @@ export function useAddCanvasElements() {
       height: 150,
       opacity: 1,
       rotation: 0,
-      qrData: "https://www.cubingmexico.net/live/",
+      qrData: "https://live.cubingmexico.net/",
       qrDataSource: "cubing-mexico-live",
       qrForeground: "#000000",
       qrBackground: "#ffffff",

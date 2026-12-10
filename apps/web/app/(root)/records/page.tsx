@@ -13,7 +13,7 @@ import { ShowSelector } from "./_components/show-selector";
 import { ClearFiltersButton } from "./_components/clear-filters-button";
 import { AsOfDatePicker } from "@/components/as-of-date-picker";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
-import { PageHeading } from "@/components/page-heading";
+import { PageHeading } from "@workspace/shared/components/page-heading";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
 import {
   MixedRecordsTable,

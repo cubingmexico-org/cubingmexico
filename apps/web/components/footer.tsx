@@ -11,7 +11,7 @@ import {
 } from "@workspace/ui/components/tooltip";
 import { Clock, Trophy } from "lucide-react";
 import Link from "next/link";
-import { ThemeToggle } from "./theme-toggle";
+import { ThemeToggle } from "@workspace/shared/components/theme-toggle";
 import {
   getDataSourceDates,
   getLastCompetitionWithResults,

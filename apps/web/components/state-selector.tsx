@@ -17,7 +17,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { cn } from "@workspace/ui/lib/utils";
-import { StateFlag } from "@/components/state-flag";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 
 export type StateOption = {
   id: string;

@@ -17,7 +17,7 @@ import {
   updateGroupMemberHideFromRoster as setGroupMemberHideFromRoster,
   updateGroupMemberRole as setGroupMemberRole,
 } from "@/db/group-mutations";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { requireGroupPermission } from "@/lib/group-auth";
 import {
   GROUP_ROSTER_REFRESH_PENDING,

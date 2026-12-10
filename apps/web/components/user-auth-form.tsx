@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useTransition } from "react";
 import { SignInButton } from "./sign-in-button";
 import { authClient } from "@/lib/auth-client";
-import { reportError } from "@/lib/report-error";
+import { reportError } from "@workspace/shared/report-error";
 
 export function UserAuthForm(): React.JSX.Element {
   const [pending, startTransition] = useTransition();

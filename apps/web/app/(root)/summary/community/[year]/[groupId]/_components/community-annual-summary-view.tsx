@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { AchievementsGrid } from "@/components/achievements-grid";
-import { StateLabel } from "@/components/state-flag";
+import { StateLabel } from "@workspace/shared/components/state-flag";
 import { MedalBreakdown } from "../../../../_components/medal-breakdown";
 import { SrByEventTable } from "../../../../_components/sr-by-event-table";
 import { AccentCell, Stat } from "../../../../_components/summary-stat";

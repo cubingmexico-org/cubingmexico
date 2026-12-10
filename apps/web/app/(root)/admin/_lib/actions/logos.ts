@@ -5,7 +5,7 @@ import { competition } from "@workspace/db/schema";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { getErrorMessage } from "@/lib/handle-error";
+import { getErrorMessage } from "@workspace/shared/handle-error";
 import { deleteUploadedFileIfUnused } from "@/lib/uploadthing-files";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { competitionIdSchema } from "./schemas";

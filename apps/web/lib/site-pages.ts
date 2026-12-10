@@ -1,3 +1,4 @@
+import { liveUrl } from "@workspace/shared/live-urls";
 import { normalizeSearchText } from "@/lib/search";
 
 export type SitePage = {
@@ -16,7 +17,7 @@ export const SITE_PAGES: SitePage[] = [
   },
   {
     title: "En vivo",
-    href: "/live",
+    href: liveUrl(),
     keywords: ["live", "resultados en vivo", "ilr", "wca live"],
   },
   {
