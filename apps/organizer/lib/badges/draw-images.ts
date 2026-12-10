@@ -1,8 +1,8 @@
 import type { CanvasElement } from "@/types/canvas";
 import { roundedRectClip } from "@/lib/canvas-draw";
 import { getStateFlagUrl } from "@workspace/shared/state-flags";
-import { drawTintedImage, loadImage } from "./canvas-images";
-import { communityLogoUrl } from "./communities";
+import { drawTintedImage, loadImage, loadSvgImage } from "./canvas-images";
+import { allowedCommunityIds, groupLogoUrl } from "./communities";
 import { isBlankBadge } from "./placeholders";
 import type { BadgePreviewData } from "./preview-canvas";
 
@@ -12,35 +12,51 @@ const PERSON_IMAGES = new Set([
   "/country.svg",
   "/state-flag.svg",
   "/community-logo.svg",
+  "/sponsor-logo.svg",
 ]);
 
+const DEFAULT_FALLBACK_URL = "/logo.svg";
+
+/**
+ * URL to draw for a source, or null when the person has nothing for it and the
+ * element asks for an empty space.
+ */
 function resolveImageUrl(
   imageUrl: string,
   element: CanvasElement,
   { person, teams, competitionLogoUrl }: BadgePreviewData,
-): string {
-  if (imageUrl === "/avatar.png" && person.avatar) {
-    return `/api/image-proxy?url=${encodeURIComponent(person.avatar.url)}`;
+): string | null {
+  const fallback =
+    element.imageFallback === "none" ? null : DEFAULT_FALLBACK_URL;
+
+  switch (imageUrl) {
+    case "/avatar.png":
+      if (person.avatar) {
+        return `/api/image-proxy?url=${encodeURIComponent(person.avatar.url)}`;
+      }
+      return element.imageFallback === "none" ? null : imageUrl;
+    case "/team-logo.svg": {
+      const team = teams.find((t) => t.stateId === person.stateId);
+      return team?.icon || team?.image || fallback;
+    }
+    case "/community-logo.svg":
+      return (
+        groupLogoUrl(person.communities, allowedCommunityIds(element)) ??
+        fallback
+      );
+    case "/sponsor-logo.svg":
+      return groupLogoUrl(person.sponsors, element.sponsorIds) ?? fallback;
+    case "/competition-logo.svg":
+      return competitionLogoUrl
+        ? `/api/image-proxy?url=${encodeURIComponent(competitionLogoUrl)}`
+        : fallback;
+    case "/country.svg":
+      return `https://flagcdn.com/h240/${person.countryIso2.toLowerCase()}.png`;
+    case "/state-flag.svg":
+      return getStateFlagUrl(person.stateId) || fallback;
+    default:
+      return imageUrl;
   }
-  if (imageUrl === "/team-logo.svg") {
-    const team = teams.find((t) => t.stateId === person.stateId);
-    return team?.icon || team?.image || "/logo.svg";
-  }
-  if (imageUrl === "/community-logo.svg") {
-    return communityLogoUrl(person.communities, element.communityId);
-  }
-  if (imageUrl === "/competition-logo.svg") {
-    return competitionLogoUrl
-      ? `/api/image-proxy?url=${encodeURIComponent(competitionLogoUrl)}`
-      : "/logo.svg";
-  }
-  if (imageUrl === "/country.svg") {
-    return `https://flagcdn.com/h240/${person.countryIso2.toLowerCase()}.png`;
-  }
-  if (imageUrl === "/state-flag.svg") {
-    return getStateFlagUrl(person.stateId) || "/logo.svg";
-  }
-  return imageUrl;
 }
 
 async function drawEventIcons(
@@ -104,9 +120,14 @@ export async function drawImage(
   }
 
   const imageUrl = resolveImageUrl(element.imageUrl, element, data);
-  const img = await loadImage(imageUrl, {
-    crossOrigin: imageUrl.startsWith("http") ? "anonymous" : undefined,
-  });
+  if (!imageUrl) return;
+
+  const img =
+    element.imageUrl === "/state-flag.svg" && imageUrl.endsWith(".svg")
+      ? await loadSvgImage(imageUrl)
+      : await loadImage(imageUrl, {
+          crossOrigin: imageUrl.startsWith("http") ? "anonymous" : undefined,
+        });
   if (!img) {
     console.error("Failed to load image:", imageUrl);
     return;
