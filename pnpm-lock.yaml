@@ -510,9 +510,6 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.16.0)(kysely@0.29.7)(pg@8.18.0)(postgres@3.4.8)
-      html-to-image:
-        specifier: ^1.11.13
-        version: 1.11.13
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -792,6 +789,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../db
+      '@workspace/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@workspace/ui':
         specifier: workspace:*
         version: link:../ui
@@ -801,6 +801,9 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.16.0)(kysely@0.29.7)(pg@8.18.0)(postgres@3.4.8)
+      html-to-image:
+        specifier: ^1.11.13
+        version: 1.11.13
       lucide-react:
         specifier: 'catalog:'
         version: 0.548.0(react@19.3.1)
@@ -816,6 +819,9 @@ importers:
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
+      sonner:
+        specifier: 'catalog:'
+        version: 2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
