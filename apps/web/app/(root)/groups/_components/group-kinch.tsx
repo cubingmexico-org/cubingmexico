@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { kinchRatioClassName } from "@workspace/shared/kinch-style";
 import {
   Table,
   TableBody,
@@ -7,7 +8,6 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { cn } from "@workspace/ui/lib/utils";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
 import { crossEventIds } from "@/lib/constants";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
@@ -102,12 +102,7 @@ export async function GroupKinch({
                   {person.events.map((event) => (
                     <TableCell
                       key={event.eventId}
-                      className={cn(
-                        event.ratio === 0 &&
-                          "text-red-700 dark:text-red-400 font-semibold",
-                        event.ratio === 100 &&
-                          "text-green-800 dark:text-green-400 font-semibold",
-                      )}
+                      className={kinchRatioClassName(event.ratio)}
                     >
                       {(event.ratio ?? 0).toFixed(2)}
                     </TableCell>

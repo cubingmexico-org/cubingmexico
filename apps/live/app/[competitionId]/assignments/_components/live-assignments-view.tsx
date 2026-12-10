@@ -4,36 +4,38 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
+import { Card } from "@workspace/ui/components/card";
 import { Input } from "@workspace/ui/components/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table";
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@workspace/ui/components/toggle-group";
 import {
-  liveAssignmentCodeLabel,
+  type LiveAssignmentRow,
   type LiveAssignmentsPayload,
 } from "@/lib/assignments";
 import { normalizeSearchText } from "@workspace/shared/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
+import { AssignmentItem } from "./assignment-item";
+import { assignmentRoleKind, groupAssignmentsByDay } from "./format";
 
-function formatAssignmentTime(iso: string): string {
-  if (!iso) return "—";
-  try {
-    return new Intl.DateTimeFormat("es-MX", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
+const ROLE_FILTERS = [
+  { value: "all", label: "Todos" },
+  { value: "competitor", label: "Competidor" },
+  { value: "judge", label: "Juez" },
+  { value: "scrambler", label: "Mezclador" },
+  { value: "runner", label: "Corredor" },
+] as const;
+
+type RoleFilter = (typeof ROLE_FILTERS)[number]["value"];
+
+type PersonGroup = {
+  wcaUserId: number;
+  personName: string;
+  wcaId: string | null;
+  registrantId: number | null;
+  rows: LiveAssignmentRow[];
+};
 
 export function LiveAssignmentsView({
   competitionId,
@@ -45,6 +47,7 @@ export function LiveAssignmentsView({
   const [data, setData] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
 
   useEffect(() => {
     setData(initial);
@@ -80,23 +83,48 @@ export function LiveAssignmentsView({
     [data.absentUserIds],
   );
 
-  const filteredRows = useMemo(() => {
+  const groups = useMemo<PersonGroup[]>(() => {
     const normalizedQuery = normalizeSearchText(searchQuery.trim());
-    if (!normalizedQuery) return data.rows;
 
-    return data.rows.filter((row) => {
-      const name = normalizeSearchText(row.personName);
-      const wcaId = normalizeSearchText(row.wcaId);
-      const activity = normalizeSearchText(row.activityName);
-      const code = normalizeSearchText(row.activityCode);
-      return (
-        name.includes(normalizedQuery) ||
-        wcaId.includes(normalizedQuery) ||
-        activity.includes(normalizedQuery) ||
-        code.includes(normalizedQuery)
-      );
-    });
-  }, [data.rows, searchQuery]);
+    const byPerson = new Map<number, PersonGroup>();
+    for (const row of data.rows) {
+      if (
+        roleFilter !== "all" &&
+        assignmentRoleKind(row.assignmentCode) !== roleFilter
+      ) {
+        continue;
+      }
+      if (normalizedQuery) {
+        const matches =
+          normalizeSearchText(row.personName).includes(normalizedQuery) ||
+          normalizeSearchText(row.wcaId).includes(normalizedQuery) ||
+          normalizeSearchText(row.activityName).includes(normalizedQuery) ||
+          normalizeSearchText(row.activityCode).includes(normalizedQuery);
+        if (!matches) continue;
+      }
+      const existing = byPerson.get(row.wcaUserId);
+      if (existing) {
+        existing.rows.push(row);
+      } else {
+        byPerson.set(row.wcaUserId, {
+          wcaUserId: row.wcaUserId,
+          personName: row.personName,
+          wcaId: row.wcaId,
+          registrantId: row.registrantId,
+          rows: [row],
+        });
+      }
+    }
+
+    return [...byPerson.values()].sort((a, b) =>
+      a.personName.localeCompare(b.personName, "es"),
+    );
+  }, [data.rows, searchQuery, roleFilter]);
+
+  const totalPeople = useMemo(
+    () => new Set(data.rows.map((row) => row.wcaUserId)).size,
+    [data.rows],
+  );
 
   return (
     <div className="space-y-6">
@@ -118,107 +146,117 @@ export function LiveAssignmentsView({
         </p>
       ) : (
         <>
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Buscar por nombre, WCA ID o actividad…"
-              aria-label="Buscar asignaciones"
-              className="pl-9"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Buscar por nombre, WCA ID o actividad…"
+                aria-label="Buscar asignaciones"
+                className="pl-9"
+              />
+            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={roleFilter}
+              onValueChange={(value) =>
+                setRoleFilter((value || "all") as RoleFilter)
+              }
+              aria-label="Filtrar por rol"
+              className="flex-wrap"
+            >
+              {ROLE_FILTERS.map((filter) => (
+                <ToggleGroupItem
+                  key={filter.value}
+                  value={filter.value}
+                  className="px-3"
+                >
+                  {filter.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
 
-          <div className="rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Persona</TableHead>
-                  <TableHead>Inicio</TableHead>
-                  <TableHead>Actividad</TableHead>
-                  <TableHead>Sala</TableHead>
-                  <TableHead>Rol</TableHead>
-                  <TableHead>Estación</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="text-center text-muted-foreground"
-                    >
-                      Sin coincidencias.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredRows.map((row) => {
-                    const personKey =
-                      row.wcaId ||
-                      (row.registrantId != null
-                        ? `r-${row.registrantId}`
-                        : null);
-                    return (
-                      <TableRow
-                        key={`${row.wcaUserId}-${row.activityId}-${row.assignmentCode}`}
-                        className={row.orphan ? "bg-destructive/5" : undefined}
-                      >
-                        <TableCell>
-                          {personKey ? (
-                            <Link
-                              href={`/${competitionId}/competitors/${encodeURIComponent(personKey)}`}
-                              prefetch={false}
-                              className="font-medium hover:underline"
-                            >
-                              {row.personName}
-                            </Link>
-                          ) : (
-                            <span className="font-medium">
-                              {row.personName}
-                            </span>
-                          )}
-                          {row.wcaId ? (
-                            <div className="text-xs text-muted-foreground font-mono">
-                              {row.wcaId}
-                            </div>
-                          ) : null}
-                          {absentUserIds.has(row.wcaUserId) ? (
-                            <Badge variant="destructive" className="mt-1">
-                              Ausente
-                            </Badge>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="tabular-nums whitespace-nowrap">
-                          {formatAssignmentTime(row.startTime)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium">{row.activityName}</div>
-                          <div className="text-xs text-muted-foreground font-mono">
-                            {row.activityCode}
-                            {row.groupNumber != null
-                              ? ` · G${row.groupNumber}`
-                              : ""}
+          <p className="text-sm text-muted-foreground">
+            {groups.length === totalPeople
+              ? `${totalPeople} personas con asignaciones`
+              : `${groups.length} de ${totalPeople} personas`}
+          </p>
+
+          {groups.length === 0 ? (
+            <p className="text-center text-muted-foreground">
+              Sin coincidencias.
+            </p>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {groups.map((group) => {
+                const personKey =
+                  group.wcaId ||
+                  (group.registrantId != null
+                    ? `r-${group.registrantId}`
+                    : null);
+                const days = groupAssignmentsByDay(group.rows);
+                return (
+                  <Card
+                    key={group.wcaUserId}
+                    className="gap-3 py-4 shadow-none"
+                  >
+                    <div className="flex items-start justify-between gap-3 px-4">
+                      <div className="min-w-0">
+                        {personKey ? (
+                          <Link
+                            href={`/${competitionId}/competitors/${encodeURIComponent(personKey)}`}
+                            prefetch={false}
+                            className="font-semibold leading-snug hover:underline"
+                          >
+                            {group.personName}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold leading-snug">
+                            {group.personName}
+                          </span>
+                        )}
+                        {group.wcaId ? (
+                          <div className="font-mono text-xs text-muted-foreground">
+                            {group.wcaId}
                           </div>
-                          {row.orphan ? (
-                            <Badge variant="destructive" className="mt-1">
-                              Sin actividad
-                            </Badge>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {absentUserIds.has(group.wcaUserId) ? (
+                          <Badge variant="destructive">Ausente</Badge>
+                        ) : null}
+                        <Badge variant="secondary" className="tabular-nums">
+                          {group.rows.length}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 px-2">
+                      {days.map((day) => (
+                        <div key={day.key} className="space-y-1.5">
+                          {days.length > 1 ? (
+                            <p className="px-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                              {day.label}
+                            </p>
                           ) : null}
-                        </TableCell>
-                        <TableCell>{row.roomName}</TableCell>
-                        <TableCell>
-                          {liveAssignmentCodeLabel(row.assignmentCode)}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {row.stationNumber ?? "—"}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                          {day.rows.map((row) => (
+                            <AssignmentItem
+                              key={`${row.activityId}-${row.assignmentCode}`}
+                              row={row}
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
     </div>

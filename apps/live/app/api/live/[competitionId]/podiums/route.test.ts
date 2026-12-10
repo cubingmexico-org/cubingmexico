@@ -24,6 +24,7 @@ vi.mock("@/lib/same-day-context", () => ({
 }));
 vi.mock("@/lib/enrich", () => ({
   enrichLiveRoundDetails,
+  prefetchPersonLookups: async () => {},
 }));
 
 import { GET } from "./route";
@@ -76,7 +77,7 @@ describe("GET /api/live/[competitionId]/podiums", () => {
     expect(fetchLiveRounds).not.toHaveBeenCalled();
   });
 
-  it("returns podium groups with cache headers", async () => {
+  it("returns podium groups with long cache headers for a finished competition", async () => {
     fetchLiveCompetitionMeta.mockResolvedValue(meta);
     fetchLiveRounds.mockResolvedValue({
       rounds: [
@@ -139,7 +140,7 @@ describe("GET /api/live/[competitionId]/podiums", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe(
-      "public, s-maxage=10, stale-while-revalidate=20",
+      "public, s-maxage=3600, stale-while-revalidate=86400",
     );
     expect(body.success).toBe(true);
     expect(body.data.groups).toHaveLength(1);

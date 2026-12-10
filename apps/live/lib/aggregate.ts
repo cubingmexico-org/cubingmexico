@@ -1,4 +1,5 @@
 import { eventNames } from "@workspace/shared/events";
+import { mergeDualRoundResults } from "./dual-rounds";
 import {
   isLiveFinalRound,
   liveMedalPlace,
@@ -81,10 +82,34 @@ function eventLabel(eventId: string): string {
 export function buildLivePodiumGroups(
   rounds: readonly EnrichedLiveRoundDetails[],
   allRoundIds: readonly string[],
+  /** Dual (linked) rounds: the podium combines both rounds of the pair. */
+  linkedByRound: ReadonlyMap<string, string[]> = new Map(),
 ): LivePodiumEventGroup[] {
-  const finals = rounds.filter((round) =>
-    isLiveFinalRound(round.id, allRoundIds),
-  );
+  const roundsById = new Map(rounds.map((round) => [round.id, round]));
+  const finals = rounds
+    .filter((round) => isLiveFinalRound(round.id, allRoundIds))
+    .map((round): EnrichedLiveRoundDetails => {
+      const siblingId = linkedByRound.get(round.id)?.[0];
+      const sibling = siblingId ? roundsById.get(siblingId) : undefined;
+      if (!sibling) return round;
+      const merged = mergeDualRoundResults({
+        activeRoundId: round.id,
+        activeResults: round.results,
+        activeCompetitors: round.competitors,
+        siblingResults: sibling.results,
+        siblingCompetitors: sibling.competitors,
+        format: round.format,
+      });
+      return {
+        ...round,
+        results: merged.results.map((result) => ({
+          ...result,
+          // Combined place across both rounds.
+          local_pos: result.global_pos ?? result.local_pos,
+        })),
+        competitors: merged.competitors,
+      };
+    });
 
   const groups: LivePodiumEventGroup[] = [];
 

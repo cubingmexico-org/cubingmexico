@@ -4,6 +4,7 @@ import * as React from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { cn } from "@workspace/ui/lib/utils";
+import { kinchRatioClassName } from "@workspace/shared/kinch-style";
 import { KinchRanks } from "../_types";
 import Link from "next/link";
 import { crossEventIds, type EventScope } from "@/lib/constants";
@@ -34,10 +35,7 @@ function makeEventColumn(eventId: string): ColumnDef<KinchRanks> {
         <div
           className={cn(
             "flex space-x-2 justify-center",
-            event?.ratio === 100 &&
-              "text-green-800 dark:text-green-400 font-semibold",
-            event?.ratio === 0 &&
-              "text-red-700 dark:text-red-400 font-semibold",
+            kinchRatioClassName(event?.ratio),
           )}
         >
           {event?.ratio.toFixed(2)}

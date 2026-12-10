@@ -7,20 +7,22 @@ import { cacheLife } from "next/cache";
 import { getPublicWcif } from "@/lib/public-wcif";
 import { extractRoundEndDayKeysByRoundId } from "@workspace/shared/competition-round-dates";
 import { reportError } from "@workspace/shared/report-error";
-import { enrichLiveRoundDetails } from "./enrich";
+import { enrichLiveRoundDetails, prefetchPersonLookups } from "./enrich";
+import { liveRoundEventId } from "./format";
 import { roundsWorthFetching } from "./aggregate";
 import type {
   RecordResultType,
   SameDayRecordContext,
   SameDayReferenceEntry,
 } from "./same-day-records";
-import type { EnrichedLiveRoundDetails } from "./types";
+import type { EnrichedLiveRoundDetails, LiveRoundDetails } from "./types";
 import { usesClassicWcaLive } from "@workspace/shared/live-urls";
 import {
-  fetchLiveCompetitionMeta,
-  fetchLiveRoundDetails,
-  fetchLiveRounds,
-} from "./wca";
+  fetchLiveRoundDetailsCached,
+  fetchLiveRoundsResilient,
+  finishedFreshMs,
+} from "./round-details-cache";
+import { fetchLiveCompetitionMeta } from "./wca";
 
 const REFERENCE_CONCURRENCY = 4;
 
@@ -112,6 +114,9 @@ function toReferenceEntries(
  */
 async function getCompetitionReference(
   competitionId: string,
+  /** Only rounds on these calendar days and in these events can matter. */
+  days: string[],
+  eventIds: string[],
 ): Promise<SameDayReferenceEntry[]> {
   "use cache";
   cacheLife("seconds");
@@ -120,7 +125,11 @@ async function getCompetitionReference(
   if (!meta || usesClassicWcaLive(meta.scoretakingSoftware)) return [];
 
   const [roundsResponse, wcif] = await Promise.all([
-    fetchLiveRounds(competitionId),
+    fetchLiveRoundsResilient(
+      competitionId,
+      Date.now,
+      finishedFreshMs(meta.endDate),
+    ),
     getPublicWcif(competitionId).catch(() => null),
   ]);
   const dayKeyByRoundId = extractRoundEndDayKeysByRoundId(
@@ -128,26 +137,41 @@ async function getCompetitionReference(
   );
   if (dayKeyByRoundId.size === 0) return [];
 
-  const roundIds = roundsWorthFetching(roundsResponse.rounds);
-  const enriched: EnrichedLiveRoundDetails[] = [];
+  const daySet = new Set(days);
+  const eventSet = new Set(eventIds);
+  const roundIds = roundsWorthFetching(roundsResponse.rounds).filter(
+    (id) =>
+      daySet.has(dayKeyByRoundId.get(id) ?? "") &&
+      eventSet.has(liveRoundEventId(id)),
+  );
+  const raw: LiveRoundDetails[] = [];
   let index = 0;
   async function worker() {
     while (index < roundIds.length) {
       const roundId = roundIds[index++]!;
-      const round = await fetchLiveRoundDetails(competitionId, roundId);
-      if (!round) continue;
-      enriched.push(
-        await enrichLiveRoundDetails(round, {
-          competitionName: meta!.name,
-          scoretakingSoftware: meta!.scoretakingSoftware,
-        }),
+      const round = await fetchLiveRoundDetailsCached(
+        competitionId,
+        roundId,
+        Date.now,
+        finishedFreshMs(meta!.endDate),
       );
+      if (round) raw.push(round);
     }
   }
   await Promise.all(
     Array.from(
       { length: Math.min(REFERENCE_CONCURRENCY, roundIds.length) },
       () => worker(),
+    ),
+  );
+
+  await prefetchPersonLookups(raw).catch(() => undefined);
+  const enriched: EnrichedLiveRoundDetails[] = await Promise.all(
+    raw.map((round) =>
+      enrichLiveRoundDetails(round, {
+        competitionName: meta.name,
+        scoretakingSoftware: meta.scoretakingSoftware,
+      }),
     ),
   );
 
@@ -160,7 +184,57 @@ async function getCompetitionReference(
  * days. Returns null when it can't be computed (callers fall back to the
  * competition's own tags).
  */
-export async function loadSameDayRecordContext(
+const SAME_DAY_FRESH_MS = 60_000;
+const SAME_DAY_STALE_MS = 30 * 60_000;
+type SameDayEntry = {
+  promise: Promise<SameDayRecordContext | null>;
+  at: number;
+  refreshing: boolean;
+};
+const sameDayCache = new Map<string, SameDayEntry>();
+
+/**
+ * Same-day context is expensive (it reads every overlapping competition) but changes
+ * slowly, so serve it from memory: fresh for a minute, then stale-while-revalidate.
+ */
+export function loadSameDayRecordContext(
+  competitionId: string,
+  /** Reuse the context for this long (finished competitions no longer change). */
+  freshMs: number = SAME_DAY_FRESH_MS,
+): Promise<SameDayRecordContext | null> {
+  const cached = sameDayCache.get(competitionId);
+  const age = cached ? Date.now() - cached.at : Infinity;
+
+  if (cached && age < freshMs) return cached.promise;
+
+  if (cached && age < Math.max(SAME_DAY_STALE_MS, freshMs)) {
+    if (!cached.refreshing) {
+      cached.refreshing = true;
+      void computeSameDayRecordContext(competitionId).then((context) => {
+        if (context) {
+          sameDayCache.set(competitionId, {
+            promise: Promise.resolve(context),
+            at: Date.now(),
+            refreshing: false,
+          });
+        } else {
+          cached.refreshing = false;
+        }
+      });
+    }
+    return cached.promise;
+  }
+
+  const promise = computeSameDayRecordContext(competitionId);
+  sameDayCache.set(competitionId, {
+    promise,
+    at: Date.now(),
+    refreshing: false,
+  });
+  return promise;
+}
+
+async function computeSameDayRecordContext(
   competitionId: string,
 ): Promise<SameDayRecordContext | null> {
   try {
@@ -172,13 +246,18 @@ export async function loadSameDayRecordContext(
 
     const otherIds = await getOverlappingCompetitionIds(competitionId);
     const days = new Set(dayKeyByRoundId.values());
+    const eventIds = [
+      ...new Set([...dayKeyByRoundId.keys()].map(liveRoundEventId)),
+    ].sort();
 
     const references = await Promise.all(
       otherIds.map((id) =>
-        getCompetitionReference(id).catch((error) => {
-          reportError(error, { competitionId: id });
-          return [] as SameDayReferenceEntry[];
-        }),
+        getCompetitionReference(id, [...days].sort(), eventIds).catch(
+          (error) => {
+            reportError(error, { competitionId: id });
+            return [] as SameDayReferenceEntry[];
+          },
+        ),
       ),
     );
 

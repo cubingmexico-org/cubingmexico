@@ -10,7 +10,10 @@ import {
 } from "./schedule";
 import type { LiveCompetitionMeta } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
-import { fetchLiveRounds } from "./wca";
+import {
+  fetchLiveRoundsResilient,
+  finishedFreshMs,
+} from "./round-details-cache";
 
 export type LiveRoundsPayload = {
   competition: LiveCompetitionMeta;
@@ -23,7 +26,11 @@ export async function buildLiveRoundsPayload(
   meta: LiveCompetitionMeta,
 ): Promise<LiveRoundsPayload> {
   const [roundsResponse, wcif] = await Promise.all([
-    fetchLiveRounds(competitionId),
+    fetchLiveRoundsResilient(
+      competitionId,
+      Date.now,
+      finishedFreshMs(meta.endDate),
+    ),
     getPublicWcif(competitionId).catch(() => null),
   ]);
 

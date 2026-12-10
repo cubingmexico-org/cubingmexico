@@ -47,6 +47,7 @@ import {
   collectPodiumEntries,
   LiveProjectorPodiumSlide,
 } from "./live-projector-podium-slide";
+import { LiveResultValue } from "@/app/_components/live-result-value";
 
 const ROW_HEIGHT_PX = 52;
 const CHROME_HEIGHT_PX = 148;
@@ -447,9 +448,15 @@ export function LiveProjector({
                       const value = attemptsByNumber.get(i + 1);
                       return (
                         <td key={i} className="px-3 text-right tabular-nums">
-                          {value == null
-                            ? "—"
-                            : formatLiveResultValue(eventId, value, "single")}
+                          {value == null ? (
+                            "—"
+                          ) : (
+                            <LiveResultValue
+                              eventId={eventId}
+                              value={value}
+                              type="single"
+                            />
+                          )}
                         </td>
                       );
                     })}
@@ -458,11 +465,13 @@ export function LiveProjector({
                         regional={result.average_record_tag}
                         state={result.stateAverageRecord}
                       >
-                        {formatLiveResultValue(
-                          eventId,
-                          result.average,
-                          "average",
-                        )}
+                        {
+                          <LiveResultValue
+                            eventId={eventId}
+                            value={result.average}
+                            type="average"
+                          />
+                        }
                       </RecordValue>
                     </td>
                     <td className="whitespace-nowrap px-3 text-right">
@@ -470,7 +479,13 @@ export function LiveProjector({
                         regional={result.single_record_tag}
                         state={result.stateSingleRecord}
                       >
-                        {formatLiveResultValue(eventId, result.best, "single")}
+                        {
+                          <LiveResultValue
+                            eventId={eventId}
+                            value={result.best}
+                            type="single"
+                          />
+                        }
                       </RecordValue>
                     </td>
                   </tr>

@@ -133,6 +133,27 @@ export function computePersonalRecords(
   return out;
 }
 
+export type PersonPrSummary = {
+  total: number;
+  single: number;
+  average: number;
+  /** PRs that are a first result in an event (included in `total`). */
+  firstTime: number;
+  eventIds: string[];
+};
+
+export function summarizePersonalRecords(
+  prs: PersonalRecord[],
+): PersonPrSummary {
+  return {
+    total: prs.length,
+    single: prs.filter((p) => p.type === "single").length,
+    average: prs.filter((p) => p.type === "average").length,
+    firstTime: prs.filter((p) => p.previous == null).length,
+    eventIds: [...new Set(prs.map((p) => p.eventId))],
+  };
+}
+
 export type PrLeaderRow = {
   key: string;
   name: string;
@@ -214,16 +235,12 @@ export function buildPrStats(
 
 // --- Kinch ------------------------------------------------------------------
 
-export type NationalBests = {
-  single: Map<string, number>;
-  average: Map<string, number>;
-};
-
 export type KinchRow = {
   key: string;
   rank: number;
   name: string;
   wcaId: string | null;
+  countryIso2: string;
   stateId: string | null;
   stateName: string | null;
   overall: number;
@@ -263,52 +280,60 @@ function minPositive(
 const SINGLE_EVENT_SET = new Set<string>(SINGLE_EVENTS);
 
 /**
- * Kinch scores (same model as the national Kinch ranks: average of
- * NR/PB ratios over all official events; singles for blind/FMC/MBF events),
- * using each competitor's PBs merged with their results in this competition.
- * The national records are merged too, so a record set here counts as 100.
+ * Kinch scores using only the results of this competition (all rounds), following
+ * https://github.com/AlphaSheep/Comp-Kinch. In each event the best result among
+ * `competitors` (everyone in the competition, whatever their country) is the reference and scores 100; everyone
+ * else gets reference / their best. Same rules as the national Kinch ranks: averages
+ * for every event, plus singles for blind/FMC/MBF events (the better ratio wins), and
+ * the overall is the mean over `kinchEventIds` (0 for events a person didn't compete in).
  */
 export function computeKinchRows({
   competitors,
-  dbPbs,
-  nationalBests,
   kinchEventIds,
 }: {
-  /** Mexican competitors of the competition. */
+  /** Competitors to rank; also define the reference results. */
   competitors: StatsCompetitor[];
-  /** PBs from the rankings tables by WCA ID. */
-  dbPbs: PriorBests;
-  nationalBests: NationalBests;
   kinchEventIds: string[];
 }): KinchRow[] {
   if (kinchEventIds.length === 0) return [];
 
-  const nr = {
-    single: new Map(nationalBests.single),
-    average: new Map(nationalBests.average),
+  const reference = {
+    single: new Map<string, number>(),
+    average: new Map<string, number>(),
   };
   for (const competitor of competitors) {
     for (const [eventId, bests] of competitor.events) {
-      const single = minPositive(nr.single.get(eventId), bests.single);
-      if (single != null) nr.single.set(eventId, single);
-      const average = minPositive(nr.average.get(eventId), bests.average);
-      if (average != null) nr.average.set(eventId, average);
+      const single = minPositive(reference.single.get(eventId), bests.single);
+      if (single != null) reference.single.set(eventId, single);
+      const average = minPositive(
+        reference.average.get(eventId),
+        bests.average,
+      );
+      if (average != null) reference.average.set(eventId, average);
     }
   }
 
   const rows = competitors.map((competitor) => {
-    const dbEvents = competitor.wcaId ? dbPbs.get(competitor.wcaId) : undefined;
     const events: Record<string, number> = {};
     let sum = 0;
 
     for (const eventId of kinchEventIds) {
-      const useSingle = SINGLE_EVENT_SET.has(eventId);
-      const type = useSingle ? "single" : "average";
-      const pb = minPositive(
-        dbEvents?.get(eventId)?.[type],
-        competitor.events.get(eventId)?.[type],
-      );
-      const ratio = kinchRatio(eventId, pb, nr[type].get(eventId));
+      // Same as the national Kinch ranks: averages for every event, plus singles
+      // for blind/FMC/MBF events, keeping whichever ratio is higher.
+      const types: ("single" | "average")[] = SINGLE_EVENT_SET.has(eventId)
+        ? ["single", "average"]
+        : ["average"];
+      let ratio = 0;
+      for (const type of types) {
+        ratio = Math.max(
+          ratio,
+          kinchRatio(
+            eventId,
+            competitor.events.get(eventId)?.[type],
+            reference[type].get(eventId),
+          ),
+        );
+      }
       events[eventId] = ratio;
       sum += ratio;
     }
@@ -317,6 +342,7 @@ export function computeKinchRows({
       key: competitor.key,
       name: competitor.name,
       wcaId: competitor.wcaId,
+      countryIso2: competitor.countryIso2,
       stateId: competitor.stateId,
       stateName: competitor.stateName,
       overall: sum / kinchEventIds.length,

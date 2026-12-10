@@ -12,10 +12,11 @@ import {
 } from "@workspace/ui/components/table";
 import { RecordValue } from "@workspace/shared/components/record-badges";
 import type { LiveRecordEntry } from "@/lib/aggregate";
-import { formatLiveResultValue } from "@/lib/format";
 import type { LiveCompetitionMeta } from "@/lib/types";
 import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
+import { LiveResultValue } from "../../../_components/live-result-value";
+import { liveCompetitorHref } from "@/lib/competitor-person-id";
 
 type LiveRecordsPayload = {
   competition: LiveCompetitionMeta;
@@ -90,7 +91,6 @@ export function LiveRecordsView({
             </TableHeader>
             <TableBody>
               {data.records.map((entry) => {
-                const wcaId = entry.competitor?.wca_id;
                 const name =
                   entry.competitor?.name ??
                   `Registrant ${entry.result.registration_id}`;
@@ -116,17 +116,22 @@ export function LiveRecordsView({
                         regional={entry.regionalTag}
                         state={entry.stateTag}
                       >
-                        {formatLiveResultValue(
-                          entry.eventId,
-                          entry.value,
-                          entry.resultType,
-                        )}
+                        {
+                          <LiveResultValue
+                            eventId={entry.eventId}
+                            value={entry.value}
+                            type={entry.resultType}
+                          />
+                        }
                       </RecordValue>
                     </TableCell>
                     <TableCell>
-                      {wcaId ? (
+                      {entry.competitor ? (
                         <Link
-                          href={`/persons/${wcaId}`}
+                          href={liveCompetitorHref(
+                            competitionId,
+                            entry.competitor,
+                          )}
                           prefetch={false}
                           className="font-medium hover:underline"
                         >

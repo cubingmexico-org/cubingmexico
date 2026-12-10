@@ -8,7 +8,7 @@ import {
   isValidCompetitionId,
 } from "@/lib/api-guard";
 import { buildLiveAssignmentsPayload } from "@/lib/build-assignments-payload";
-import { LIVE_CACHE_HEADERS } from "@/lib/cache-headers";
+import { liveCacheHeaders } from "@/lib/cache-headers";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
 
 type RouteContext = {
@@ -40,7 +40,7 @@ export async function GET(
 
     return NextResponse.json(
       { success: true, data },
-      { headers: LIVE_CACHE_HEADERS },
+      { headers: liveCacheHeaders(meta) },
     );
   } catch (error) {
     reportError(error);

@@ -5,6 +5,8 @@ export type LiveWcifPerson = {
   /** WCA account id; stable for newcomers before they get a WCA ID. */
   wcaUserId: number | null;
   countryIso2: string | null;
+  /** WCA profile picture (thumbnail when available). */
+  avatarUrl?: string | null;
   /** Event IDs the person is registered for (WCIF `registration.eventIds`). */
   eventIds: string[];
   /** Cubing México state, filled in from the database when known. */
@@ -20,12 +22,32 @@ type WcifPersonLike = {
   wcaUserId?: number | null;
   registrantId?: number | null;
   countryIso2?: string | null;
+  avatar?: { url?: string | null; thumbUrl?: string | null } | null;
   registration?: {
     status?: string;
     isCompeting?: boolean;
     eventIds?: string[];
   } | null;
 };
+
+/** WCA user id → profile picture URL, from a public WCIF. */
+export function extractWcifAvatarsByUserId(wcif: unknown): Map<number, string> {
+  const persons = (
+    wcif as {
+      persons?: {
+        wcaUserId?: number | null;
+        avatar?: { url?: string | null; thumbUrl?: string | null } | null;
+      }[];
+    } | null
+  )?.persons;
+  const map = new Map<number, string>();
+  if (!Array.isArray(persons)) return map;
+  for (const person of persons) {
+    const url = person.avatar?.thumbUrl || person.avatar?.url;
+    if (person.wcaUserId != null && url) map.set(person.wcaUserId, url);
+  }
+  return map;
+}
 
 /**
  * Registered competitors from a public WCIF (non-null registrantId).
@@ -48,6 +70,7 @@ export function extractLiveWcifPersons(wcif: unknown): LiveWcifPerson[] {
       registrantId: person.registrantId,
       wcaUserId: person.wcaUserId ?? null,
       countryIso2: person.countryIso2 ?? null,
+      avatarUrl: person.avatar?.thumbUrl || person.avatar?.url || null,
       eventIds: Array.isArray(person.registration?.eventIds)
         ? person.registration.eventIds
         : [],

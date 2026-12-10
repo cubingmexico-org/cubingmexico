@@ -1,8 +1,15 @@
 "use client";
 
-import { formatLiveResultValue } from "@/lib/format";
+import { LiveRegion } from "@/app/_components/live-region";
 import type { EnrichedLiveCompetitor, EnrichedLiveResult } from "@/lib/types";
+import { RecordValue } from "@workspace/shared/components/record-badges";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar";
 import { cn } from "@workspace/ui/lib/utils";
+import { LiveResultValue } from "@/app/_components/live-result-value";
 
 export type PodiumPlace = 1 | 2 | 3;
 
@@ -58,14 +65,47 @@ function initialsFromName(name: string): string {
   return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
 }
 
-function displayTime(eventId: string, result: EnrichedLiveResult): string {
+/** Headline value: the average when there is one, otherwise the best single. */
+function PodiumMainValue({
+  eventId,
+  result,
+}: {
+  eventId: string;
+  result: EnrichedLiveResult;
+}) {
   if (result.average > 0) {
-    return formatLiveResultValue(eventId, result.average, "average");
+    return (
+      <RecordValue
+        regional={result.average_record_tag}
+        state={result.stateAverageRecord}
+      >
+        {
+          <LiveResultValue
+            eventId={eventId}
+            value={result.average}
+            type="average"
+          />
+        }
+      </RecordValue>
+    );
   }
   if (result.best > 0) {
-    return formatLiveResultValue(eventId, result.best, "single");
+    return (
+      <RecordValue
+        regional={result.single_record_tag}
+        state={result.stateSingleRecord}
+      >
+        {
+          <LiveResultValue
+            eventId={eventId}
+            value={result.best}
+            type="single"
+          />
+        }
+      </RecordValue>
+    );
   }
-  return "—";
+  return <span>—</span>;
 }
 
 export function collectPodiumEntries(
@@ -103,11 +143,14 @@ function PodiumColumn({
   const name =
     entry.competitor?.name ?? `Registrant ${entry.result.registration_id}`;
   const isFirst = entry.place === 1;
+  const avatarUrl = entry.competitor?.avatarUrl;
+  const wcaId = entry.competitor?.wca_id;
+  const showBestSingle = entry.result.average > 0 && entry.result.best > 0;
 
   return (
     <div
       className={cn(
-        "flex flex-1 flex-col items-center justify-end gap-3 min-w-0",
+        "flex flex-1 flex-col items-center justify-end gap-8 min-w-0",
         isFirst && "z-10",
       )}
     >
@@ -115,18 +158,23 @@ function PodiumColumn({
         className={cn(
           "flex w-full max-w-[11rem] sm:max-w-[14rem] flex-col items-center gap-3 rounded-xl border bg-zinc-900/80 px-3 py-4",
           style.cardBorder,
-          isFirst && "scale-105 sm:scale-110",
+          isFirst && "max-w-[13rem] sm:max-w-[17rem] py-6",
         )}
       >
-        <div
+        <Avatar
           className={cn(
-            "flex size-20 sm:size-28 items-center justify-center rounded-lg bg-zinc-800 text-2xl sm:text-3xl font-bold tracking-wide text-zinc-100 ring-2",
+            "rounded-lg bg-zinc-800 ring-2",
+            isFirst ? "size-24 sm:size-32" : "size-20 sm:size-28",
             style.medalRing,
           )}
-          aria-hidden
         >
-          {initialsFromName(name)}
-        </div>
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
+          ) : null}
+          <AvatarFallback className="rounded-lg bg-zinc-800 text-2xl sm:text-3xl font-bold tracking-wide text-zinc-100">
+            {initialsFromName(name)}
+          </AvatarFallback>
+        </Avatar>
         <div className="w-full text-center space-y-1">
           <p
             className={cn(
@@ -136,15 +184,51 @@ function PodiumColumn({
           >
             {name}
           </p>
-          <p className="tabular-nums text-zinc-300 text-sm sm:text-base">
-            {displayTime(eventId, entry.result)}
+          <div className="flex justify-center text-sm text-zinc-300">
+            <LiveRegion
+              countryIso2={entry.competitor?.country_iso2}
+              stateId={entry.competitor?.stateId}
+              stateName={entry.competitor?.stateName}
+              size={16}
+              nameClassName="text-sm text-zinc-300"
+            />
+          </div>
+          {wcaId ? (
+            <p className="font-mono text-xs text-zinc-500">{wcaId}</p>
+          ) : null}
+          <p
+            className={cn(
+              "tabular-nums text-zinc-100",
+              isFirst ? "text-xl sm:text-2xl" : "text-lg sm:text-xl",
+            )}
+          >
+            <PodiumMainValue eventId={eventId} result={entry.result} />
           </p>
+          {showBestSingle ? (
+            <p className="tabular-nums text-xs sm:text-sm text-zinc-400">
+              Mejor:{" "}
+              <RecordValue
+                regional={entry.result.single_record_tag}
+                state={entry.result.stateSingleRecord}
+                className="font-medium"
+              >
+                {
+                  <LiveResultValue
+                    eventId={eventId}
+                    value={entry.result.best}
+                    type="single"
+                  />
+                }
+              </RecordValue>
+            </p>
+          ) : null}
         </div>
       </div>
 
       <div
         className={cn(
           "relative flex w-full max-w-[11rem] sm:max-w-[14rem] flex-col items-center justify-start rounded-t-md border border-zinc-700/80 bg-zinc-900",
+          isFirst && "max-w-[13rem] sm:max-w-[17rem]",
           style.pedestalHeight,
         )}
       >
