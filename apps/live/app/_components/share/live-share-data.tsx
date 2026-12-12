@@ -7,6 +7,7 @@ import type { LiveStatsPayload } from "@/lib/build-stats-payload";
 import {
   formatLiveResultValue,
   liveMedalPlace,
+  livePlaceHighlight,
   parseLiveRoundId,
 } from "@/lib/format";
 import type { PersonPrSummary } from "@/lib/stats";
@@ -91,7 +92,10 @@ export function buildRoundShareCard({
       place: combinedMode
         ? formatLiveResultPlace(result.global_pos, result.global_pos)
         : formatLiveResultPlace(result.local_pos, result.global_pos),
-      medal: isFinal ? liveMedalPlace(place, { hasPendingPlaces }) : null,
+      medal: livePlaceHighlight(result, place, {
+        isFinal,
+        hasPendingPlaces,
+      }).medal,
       primary: competitor?.name ?? `Registrant ${result.registration_id}`,
       countryIso2: competitor?.country_iso2,
       stateId: competitor?.stateId,

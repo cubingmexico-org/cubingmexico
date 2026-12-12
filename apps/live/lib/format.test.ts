@@ -3,9 +3,11 @@ import {
   formatLiveResultValue,
   formatRecordTag,
   isLiveFinalRound,
+  isLiveRoundFinished,
   isLiveRoundInProgress,
   liveAdvancementSummary,
   liveMedalPlace,
+  livePlaceHighlight,
   liveResultAdvancementStatus,
   liveRoundCompletedCount,
   liveRoundEventId,
@@ -90,6 +92,36 @@ describe("live format helpers", () => {
         total_competitors: 65,
       }),
     ).toBe(44);
+  });
+
+  it("treats locked and N/N open rounds as finished", () => {
+    expect(
+      isLiveRoundFinished({
+        state: "locked",
+        total_competitors: 78,
+      }),
+    ).toBe(true);
+    expect(
+      isLiveRoundFinished({
+        state: "open",
+        completed_competitors: 65,
+        total_competitors: 65,
+      }),
+    ).toBe(true);
+    expect(
+      isLiveRoundFinished({
+        state: "open",
+        completed_competitors: 10,
+        total_competitors: 65,
+      }),
+    ).toBe(false);
+    expect(
+      isLiveRoundFinished({
+        state: "open",
+        completed_competitors: 0,
+        total_competitors: 27,
+      }),
+    ).toBe(false);
   });
 
   it("treats only started incomplete open rounds as in progress", () => {
@@ -221,5 +253,39 @@ describe("live format helpers", () => {
     expect(liveMedalPlace(1, { hasPendingPlaces: true })).toBeNull();
     expect(liveMedalPlace(2, { hasPendingPlaces: true })).toBeNull();
     expect(liveMedalPlace(3, { hasPendingPlaces: false })).toBe(3);
+  });
+
+  it("prefers advancing flags over medals while a final is undecided", () => {
+    expect(
+      livePlaceHighlight(
+        { advancing: true, advancing_questionable: false },
+        1,
+        { isFinal: true, hasPendingPlaces: false },
+      ),
+    ).toEqual({ advancement: "confirmed", medal: null });
+
+    expect(
+      livePlaceHighlight(
+        { advancing: false, advancing_questionable: true },
+        3,
+        { isFinal: true, hasPendingPlaces: false },
+      ),
+    ).toEqual({ advancement: "provisional", medal: null });
+
+    expect(
+      livePlaceHighlight(
+        { advancing: false, advancing_questionable: false },
+        1,
+        { isFinal: true, hasPendingPlaces: false },
+      ),
+    ).toEqual({ advancement: null, medal: 1 });
+
+    expect(
+      livePlaceHighlight(
+        { advancing: false, advancing_questionable: false },
+        2,
+        { isFinal: false },
+      ),
+    ).toEqual({ advancement: null, medal: null });
   });
 });

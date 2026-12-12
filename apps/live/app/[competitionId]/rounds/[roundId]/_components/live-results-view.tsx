@@ -20,10 +20,10 @@ import { mergeDualRoundResults } from "@/lib/dual-rounds";
 import {
   formatLiveResultValue,
   isLiveFinalRound,
+  isLiveRoundFinished,
   isLiveRoundInProgress,
   liveAdvancementSummary,
-  liveMedalPlace,
-  liveResultAdvancementStatus,
+  livePlaceHighlight,
   liveRoundEventId,
   liveRoundHasPendingPlaces,
   liveRoundLabel,
@@ -329,6 +329,8 @@ export function LiveResultsView({
               path={`rounds/${encodeURIComponent(activeRoundId)}`}
               title={title}
               filename={`${competitionId}-${activeRoundId}`}
+              disabled={!isLiveRoundFinished(data)}
+              disabledTitle="Disponible cuando la ronda termine"
               card={buildRoundShareCard({
                 competitionName,
                 eventId,
@@ -430,14 +432,16 @@ function ResultRow({
   const place = combinedMode
     ? (result.global_pos ?? result.local_pos)
     : (result.local_pos ?? result.global_pos);
-  const medal = isFinal ? liveMedalPlace(place, { hasPendingPlaces }) : null;
-  const advancementStatus = medal ? null : liveResultAdvancementStatus(result);
+  const { advancement, medal } = livePlaceHighlight(result, place, {
+    isFinal,
+    hasPendingPlaces,
+  });
 
   return (
     <TableRow>
       <TableCell
         className={livePlaceCellClassName({
-          advancement: advancementStatus,
+          advancement,
           medal,
         })}
       >

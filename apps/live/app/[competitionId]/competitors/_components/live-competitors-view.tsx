@@ -35,11 +35,7 @@ import {
   parseCompetitorPersonId,
   selectionPersonId,
 } from "@/lib/competitor-person-id";
-import {
-  liveMedalPlace,
-  liveResultAdvancementStatus,
-  liveRoundNumberLabel,
-} from "@/lib/format";
+import { livePlaceHighlight, liveRoundNumberLabel } from "@/lib/format";
 import type { PersonAffiliations } from "@/lib/person-affiliations";
 import type { PersonPrSummary } from "@/lib/stats";
 import { WEB_APP_URL } from "@/lib/site";
@@ -758,14 +754,14 @@ export function LiveCompetitorsView({
                         );
                         const place =
                           entry.result.local_pos ?? entry.result.global_pos;
-                        const medal = entry.isFinal
-                          ? liveMedalPlace(place, {
-                              hasPendingPlaces: entry.hasPendingPlaces,
-                            })
-                          : null;
-                        const advancementStatus = medal
-                          ? null
-                          : liveResultAdvancementStatus(entry.result);
+                        const { advancement, medal } = livePlaceHighlight(
+                          entry.result,
+                          place,
+                          {
+                            isFinal: entry.isFinal,
+                            hasPendingPlaces: entry.hasPendingPlaces,
+                          },
+                        );
 
                         return (
                           <TableRow key={entry.result.result_id}>
@@ -780,7 +776,7 @@ export function LiveCompetitorsView({
                             </TableCell>
                             <TableCell
                               className={livePlaceCellClassName({
-                                advancement: advancementStatus,
+                                advancement,
                                 medal,
                               })}
                             >

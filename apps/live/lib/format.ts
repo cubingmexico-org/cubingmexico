@@ -82,14 +82,23 @@ export function isLiveRoundInProgress(round: LiveRoundCountFields): boolean {
   return completed > 0 && completed < total;
 }
 
+/**
+ * True when every competitor has a result (locked, or open at N/N). Finals often
+ * stay `open` after completion, so locked alone is not enough.
+ */
+export function isLiveRoundFinished(round: LiveRoundCountFields): boolean {
+  if (round.state === "locked") return true;
+  const total = round.total_competitors ?? 0;
+  if (total <= 0) return false;
+  return liveRoundCompletedCount(round) >= total;
+}
+
 /** Spectator-facing badge label (not raw WCA lifecycle state). */
 export function liveRoundSpectatorLabel(round: LiveRoundCountFields): string {
   if (isLiveRoundInProgress(round)) return "En curso";
   if (round.state === "locked") return "Cerrada";
   if (round.state === "open") {
-    const completed = liveRoundCompletedCount(round);
-    const total = round.total_competitors ?? 0;
-    if (total > 0 && completed >= total) return "Completada";
+    if (isLiveRoundFinished(round)) return "Completada";
     return "Abierta";
   }
   return liveRoundStateLabel(round.state);
@@ -187,4 +196,34 @@ export function liveMedalPlace(
   if (options?.hasPendingPlaces) return null;
   if (place === 1 || place === 2 || place === 3) return place;
   return null;
+}
+
+/**
+ * Place-cell highlight for live tables.
+ *
+ * WCA advancing flags win while a round (including a final) is still being
+ * decided: confirmed → green, provisional → yellow. Medal colors only apply
+ * on finals once those flags clear and places are settled — matching WCA Live
+ * (locked podium → gold/silver/bronze; open final → green/yellow).
+ */
+export function livePlaceHighlight(
+  result: LiveAdvancementFields,
+  place: number | null | undefined,
+  options: { isFinal: boolean; hasPendingPlaces?: boolean },
+): {
+  advancement: LiveAdvancementStatus;
+  medal: LiveMedalPlace | null;
+} {
+  const advancement = liveResultAdvancementStatus(result);
+  if (advancement) {
+    return { advancement, medal: null };
+  }
+  return {
+    advancement: null,
+    medal: options.isFinal
+      ? liveMedalPlace(place, {
+          hasPendingPlaces: options.hasPendingPlaces,
+        })
+      : null,
+  };
 }

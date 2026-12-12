@@ -18,8 +18,7 @@ import {
   isLiveFinalRound,
   isLiveRoundInProgress,
   liveAdvancementSummary,
-  liveMedalPlace,
-  liveResultAdvancementStatus,
+  livePlaceHighlight,
   liveRoundEventId,
   liveRoundHasPendingPlaces,
   liveRoundLabel,
@@ -412,12 +411,11 @@ export function LiveProjector({
                 const place = combinedMode
                   ? (result.global_pos ?? result.local_pos)
                   : (result.local_pos ?? result.global_pos);
-                const medal = isFinal
-                  ? liveMedalPlace(place, { hasPendingPlaces })
-                  : null;
-                const advancementStatus = medal
-                  ? null
-                  : liveResultAdvancementStatus(result);
+                const { advancement, medal } = livePlaceHighlight(
+                  result,
+                  place,
+                  { isFinal, hasPendingPlaces },
+                );
 
                 return (
                   <tr
@@ -427,7 +425,7 @@ export function LiveProjector({
                   >
                     <td
                       className={livePlaceCellClassName({
-                        advancement: advancementStatus,
+                        advancement,
                         medal,
                         className: "px-3 font-semibold",
                       })}

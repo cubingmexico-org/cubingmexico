@@ -14,6 +14,8 @@ type Props = {
   filename: string;
   card: LiveShareCardProps;
   className?: string;
+  disabled?: boolean;
+  disabledTitle?: string;
 };
 
 export function LiveShareButton({
@@ -23,6 +25,8 @@ export function LiveShareButton({
   filename,
   card,
   className,
+  disabled,
+  disabledTitle,
 }: Props) {
   const shareUrl = `${LIVE_APP_URL}/${encodeURIComponent(competitionId)}${
     path ? `/${path}` : ""
@@ -36,6 +40,8 @@ export function LiveShareButton({
       shareUrl={shareUrl}
       shareTitle={title}
       shareText={`${title} · ${card.competitionName}\n\n${shareUrl}`}
+      disabled={disabled}
+      disabledTitle={disabledTitle}
       renderCard={(ref) => <LiveShareCard ref={ref} {...card} />}
     />
   );
