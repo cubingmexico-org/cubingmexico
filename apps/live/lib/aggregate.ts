@@ -53,6 +53,10 @@ export type LivePersonResultEntry = {
   eventName: string;
   roundId: string;
   roundLabel: string;
+  /** True when no later round exists for this event in the competition. */
+  isFinal: boolean;
+  /** True when any competitor in this round still lacks a place. */
+  hasPendingPlaces: boolean;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | null;
   attempts: LiveAttempt[];
@@ -246,6 +250,8 @@ export function buildLiveRecordEntries(
 export function filterLivePersonResults(
   rounds: readonly EnrichedLiveRoundDetails[],
   filter: { wcaId?: string | null; registrantId?: number | null },
+  /** All competition round ids (not only fetched ones) so finals detect correctly. */
+  allRoundIds: readonly string[] = rounds.map((round) => round.id),
 ): LivePersonResultEntry[] {
   const wcaId = filter.wcaId?.trim() || null;
   const registrantId =
@@ -276,6 +282,8 @@ export function filterLivePersonResults(
       eventName: eventLabel(eventId),
       roundId: round.id,
       roundLabel: liveRoundLabel(round.id),
+      isFinal: isLiveFinalRound(round.id, allRoundIds),
+      hasPendingPlaces: liveRoundHasPendingPlaces(round.results),
       result,
       competitor,
       attempts: result.attempts,

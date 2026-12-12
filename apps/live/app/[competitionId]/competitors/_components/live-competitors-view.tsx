@@ -29,45 +29,48 @@ import { RecordValue } from "@workspace/shared/components/record-badges";
 import { StateFlag } from "@workspace/shared/components/state-flag";
 import { authClient } from "@/lib/auth-client";
 import type { LivePersonResultEntry } from "@/lib/aggregate";
-import type { PersonAffiliations } from "@/lib/person-affiliations";
-import type { PersonPrSummary } from "@/lib/stats";
-import { WEB_APP_URL } from "@/lib/site";
-import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar";
-import { LiveRegion } from "../../../_components/live-region";
 import type { LiveAssignmentTimelineRow } from "@/lib/assignments";
 import {
   competitorPersonId,
   parseCompetitorPersonId,
   selectionPersonId,
 } from "@/lib/competitor-person-id";
+import {
+  liveMedalPlace,
+  liveResultAdvancementStatus,
+  liveRoundNumberLabel,
+} from "@/lib/format";
+import type { PersonAffiliations } from "@/lib/person-affiliations";
+import type { PersonPrSummary } from "@/lib/stats";
+import { WEB_APP_URL } from "@/lib/site";
 import type { LiveCompetitionMeta } from "@/lib/types";
 import type { LiveWcifPerson } from "@/lib/wcif-persons";
+import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import { reportError } from "@workspace/shared/report-error";
 import { normalizeSearchText } from "@workspace/shared/search";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@workspace/ui/components/avatar";
+import { livePlaceCellClassName } from "../../../_components/live-place-cell";
+import { LiveRegion } from "../../../_components/live-region";
+import { LiveResultValue } from "../../../_components/live-result-value";
+import { LiveShareButton } from "../../../_components/share/live-share-button";
+import { buildCompetitorShareCard } from "../../../_components/share/live-share-data";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
-import { setCompetitorState } from "../_lib/actions";
 import { AssignmentItem } from "../../assignments/_components/assignment-item";
 import { ROLE_DOT_STYLES } from "../../assignments/_components/assignment-role-badge";
 import {
   assignmentRoleKind,
   groupAssignmentsByDay,
 } from "../../assignments/_components/format";
-import { LiveResultValue } from "../../../_components/live-result-value";
-import { LiveShareButton } from "../../../_components/share/live-share-button";
-import { buildCompetitorShareCard } from "../../../_components/share/live-share-data";
 
 type LivePersonResultsPayload = {
   competition: LiveCompetitionMeta;
   persons: LiveWcifPerson[];
   events: { id: string; name: string }[];
   states: { id: string; name: string }[];
-  allStates: { id: string; name: string }[];
-  canEditStates: boolean;
   results: LivePersonResultEntry[];
   prs: PersonPrSummary | null;
   affiliations: PersonAffiliations | null;
@@ -174,9 +177,6 @@ export function LiveCompetitorsView({
       .withOptions({ clearOnDefault: true }),
   );
   const [searchQuery, setSearchQuery] = useState("");
-  const [savingStateUserId, setSavingStateUserId] = useState<number | null>(
-    null,
-  );
   const [stateFilter, setStateFilter] = useState<string>(ALL_STATES);
   const [eventFilter, setEventFilter] = useState<string[]>([]);
 
@@ -233,44 +233,14 @@ export function LiveCompetitorsView({
       if (!normalizedQuery) return true;
       const name = normalizeSearchText(person.name);
       const wcaId = normalizeSearchText(person.wcaId);
-      return name.includes(normalizedQuery) || wcaId.includes(normalizedQuery);
+      const idQuery = normalizedQuery.replace(/^#/, "");
+      return (
+        name.includes(normalizedQuery) ||
+        wcaId.includes(normalizedQuery) ||
+        (idQuery !== "" && String(person.registrantId).includes(idQuery))
+      );
     });
   }, [orderedPersons, searchQuery, stateFilter, eventFilter]);
-
-  async function assignState(wcaUserId: number, stateId: string) {
-    const stateName = data.allStates.find((s) => s.id === stateId)?.name;
-    if (!stateName) return;
-
-    setSavingStateUserId(wcaUserId);
-    setError(null);
-    try {
-      const result = await setCompetitorState({
-        competitionId,
-        wcaUserId,
-        stateId,
-      });
-      if (result.error || !result.data) {
-        setError(result.error ?? "No se pudo guardar el estado.");
-        return;
-      }
-      setData((prev) => ({
-        ...prev,
-        persons: prev.persons.map((p) =>
-          p.wcaUserId === wcaUserId ? { ...p, stateId, stateName } : p,
-        ),
-        states: prev.states.some((s) => s.id === stateId)
-          ? prev.states
-          : [...prev.states, { id: stateId, name: stateName }].sort((a, b) =>
-              a.name.localeCompare(b.name, "es"),
-            ),
-      }));
-    } catch (err) {
-      reportError(err);
-      setError("No se pudo guardar el estado.");
-    } finally {
-      setSavingStateUserId(null);
-    }
-  }
 
   function toggleEventFilter(eventId: string) {
     setEventFilter((prev) =>
@@ -475,7 +445,7 @@ export function LiveCompetitorsView({
               <Input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Buscar por nombre o WCA ID…"
+                placeholder="Buscar por nombre, ID o WCA ID…"
                 aria-label="Buscar competidor"
                 className="pl-9"
               />
@@ -602,6 +572,9 @@ export function LiveCompetitorsView({
                             {person.stateName}
                           </span>
                         ) : null}
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                          #{person.registrantId}
+                        </span>
                         {person.wcaId ? (
                           <span className="shrink-0 font-mono text-xs text-muted-foreground">
                             {person.wcaId}
@@ -630,41 +603,6 @@ export function LiveCompetitorsView({
                         </div>
                       ) : null}
                     </Link>
-                    {data.canEditStates &&
-                    !person.stateId &&
-                    person.countryIso2 === "MX" &&
-                    person.wcaUserId != null ? (
-                      <div className="flex items-center gap-2 px-3 pb-2.5">
-                        <span className="text-xs text-muted-foreground">
-                          Sin estado
-                        </span>
-                        <Select
-                          value=""
-                          disabled={savingStateUserId === person.wcaUserId}
-                          onValueChange={(value) =>
-                            void assignState(person.wcaUserId!, value)
-                          }
-                        >
-                          <SelectTrigger
-                            size="sm"
-                            className="w-48"
-                            aria-label={`Asignar estado a ${person.name}`}
-                          >
-                            <SelectValue placeholder="Asignar estado" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {data.allStates.map((state) => (
-                              <SelectItem key={state.id} value={state.id}>
-                                <span className="inline-flex items-center gap-1.5">
-                                  <StateFlag stateId={state.id} />
-                                  {state.name}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ) : null}
                   </li>
                 );
               })}
@@ -820,6 +758,14 @@ export function LiveCompetitorsView({
                         );
                         const place =
                           entry.result.local_pos ?? entry.result.global_pos;
+                        const medal = entry.isFinal
+                          ? liveMedalPlace(place, {
+                              hasPendingPlaces: entry.hasPendingPlaces,
+                            })
+                          : null;
+                        const advancementStatus = medal
+                          ? null
+                          : liveResultAdvancementStatus(entry.result);
 
                         return (
                           <TableRow key={entry.result.result_id}>
@@ -829,10 +775,15 @@ export function LiveCompetitorsView({
                                 prefetch={false}
                                 className="hover:underline"
                               >
-                                {entry.roundLabel}
+                                {liveRoundNumberLabel(entry.roundId)}
                               </Link>
                             </TableCell>
-                            <TableCell className="text-center tabular-nums">
+                            <TableCell
+                              className={livePlaceCellClassName({
+                                advancement: advancementStatus,
+                                medal,
+                              })}
+                            >
                               {place ?? "—"}
                             </TableCell>
                             {Array.from({ length: attemptCount }, (_, i) => {

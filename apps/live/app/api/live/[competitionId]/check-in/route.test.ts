@@ -17,6 +17,27 @@ vi.mock("@/lib/public-wcif", () => ({
 }));
 vi.mock("@/lib/check-in-store", () => ({ getCheckInStatusMap }));
 vi.mock("@/lib/check-in-access", () => ({ canManageCheckIn }));
+vi.mock("@/lib/state-edit-access", () => ({
+  canEditCompetitorStates: async () => ({ allowed: false, userId: null }),
+}));
+vi.mock("@/lib/enrich", () => ({
+  getPersonStateMap: async () => new Map(),
+  getPersonStateOverrideMap: async () => new Map(),
+}));
+
+function emptyQuery() {
+  const chain: Record<string, unknown> = {};
+  for (const key of ["from", "where", "orderBy", "innerJoin", "leftJoin"]) {
+    chain[key] = () => chain;
+  }
+  chain.catch = () => chain;
+  chain.then = (resolve: (rows: unknown[]) => unknown) => resolve([]);
+  return chain;
+}
+
+vi.mock("@workspace/db", () => ({
+  db: { select: () => emptyQuery() },
+}));
 
 import { GET } from "./route";
 
@@ -59,6 +80,8 @@ describe("GET /api/live/[competitionId]/check-in", () => {
     const json = await response.json();
     expect(json.success).toBe(true);
     expect(json.data.canManage).toBe(true);
+    expect(json.data.canEditStates).toBe(false);
+    expect(json.data.allStates).toEqual([]);
     expect(json.data.counts).toEqual({
       total: 1,
       present: 1,
@@ -67,6 +90,7 @@ describe("GET /api/live/[competitionId]/check-in", () => {
     });
     expect(json.data.persons[0]).toMatchObject({
       name: "Ana",
+      registrantId: 1,
       status: "present",
     });
   });

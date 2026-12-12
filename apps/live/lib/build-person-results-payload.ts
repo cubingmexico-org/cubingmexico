@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "@workspace/db";
-import { event, personStateOverride, state } from "@workspace/db/schema";
+import { event, personStateOverride } from "@workspace/db/schema";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getPublicWcif } from "@/lib/public-wcif";
 import {
@@ -11,7 +11,6 @@ import {
 } from "./enrich";
 import type { StoredCheckInStatus } from "./check-in";
 import { getCheckInStatusMap } from "./check-in-store";
-import { canEditCompetitorStates } from "./state-edit-access";
 import {
   filterLivePersonResults,
   roundsWorthFetching,
@@ -60,10 +59,6 @@ export type LivePersonResultsPayload = {
   events: { id: string; name: string }[];
   /** States of the competitors that have a known state. */
   states: { id: string; name: string }[];
-  /** Every state, used by the picker to assign a state to a competitor. */
-  allStates: { id: string; name: string }[];
-  /** Whether the current user may set states of stateless competitors. */
-  canEditStates: boolean;
   results: LivePersonResultEntry[];
   /**
    * Personal records set in this competition by the selected person. Null when it
@@ -121,27 +116,17 @@ export async function buildLivePersonResultsPayload(
   ]);
 
   const basePersons = extractLiveWcifPersons(wcif);
-  const [stateMap, overrideMap, allStates, editAccess, checkIns] =
-    await Promise.all([
-      getPersonStateMap(
-        basePersons.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
-      ).catch(() => new Map<string, PersonStateEnrichment>()),
-      getPersonStateOverrideMap(
-        basePersons.flatMap((p) => (p.wcaUserId != null ? [p.wcaUserId] : [])),
-      ).catch(() => new Map<number, PersonStateOverrideLookup>()),
-      db
-        .select({ id: state.id, name: state.name })
-        .from(state)
-        .orderBy(asc(state.name))
-        .catch(() => [] as { id: string; name: string }[]),
-      canEditCompetitorStates(wcif).catch(() => ({
-        allowed: false,
-        userId: null,
-      })),
-      getCheckInStatusMap(competitionId).catch(
-        () => new Map<number, StoredCheckInStatus>(),
-      ),
-    ]);
+  const [stateMap, overrideMap, checkIns] = await Promise.all([
+    getPersonStateMap(
+      basePersons.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
+    ).catch(() => new Map<string, PersonStateEnrichment>()),
+    getPersonStateOverrideMap(
+      basePersons.flatMap((p) => (p.wcaUserId != null ? [p.wcaUserId] : [])),
+    ).catch(() => new Map<number, PersonStateOverrideLookup>()),
+    getCheckInStatusMap(competitionId).catch(
+      () => new Map<number, StoredCheckInStatus>(),
+    ),
+  ]);
 
   const overridesToLink: { wcaUserId: number; wcaId: string }[] = [];
   const persons = basePersons.map((person): LiveWcifPerson => {
@@ -261,7 +246,11 @@ export async function buildLivePersonResultsPayload(
         freshMsForRound: (id) => (lockedRounds.has(id) ? 60_000 : undefined),
       },
     );
-    results = filterLivePersonResults(enriched, { wcaId, registrantId });
+    results = filterLivePersonResults(
+      enriched,
+      { wcaId, registrantId },
+      roundsResponse.rounds.map((r) => r.id),
+    );
     prs = await computePersonPrs(competitionId, meta, enriched, results);
   }
 
@@ -270,8 +259,6 @@ export async function buildLivePersonResultsPayload(
     persons,
     events,
     states,
-    allStates,
-    canEditStates: editAccess.allowed,
     results,
     prs,
     affiliations: await affiliationsPromise,

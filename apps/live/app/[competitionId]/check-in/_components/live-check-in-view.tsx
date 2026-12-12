@@ -27,12 +27,18 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 import { liveAssignmentCodeLabel } from "@/lib/assignments";
 import type { CheckInStatus } from "@/lib/check-in";
 import type { LiveCheckInPayload } from "@/lib/build-check-in-payload";
+import { reportError } from "@workspace/shared/report-error";
 import { normalizeSearchText } from "@workspace/shared/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
-import { reassignStaffAssignment, setCheckInStatus } from "../_lib/actions";
+import {
+  reassignStaffAssignment,
+  setCheckInStatus,
+  setCompetitorState,
+} from "../_lib/actions";
 
 type StatusFilter = "all" | CheckInStatus;
 
@@ -92,6 +98,9 @@ export function LiveCheckInView({
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [replacements, setReplacements] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [savingStateUserId, setSavingStateUserId] = useState<number | null>(
+    null,
+  );
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -126,15 +135,47 @@ export function LiveCheckInView({
 
   const filteredPersons = useMemo(() => {
     const query = normalizeSearchText(searchQuery.trim());
+    const idQuery = query.replace(/^#/, "");
     return data.persons.filter((person) => {
       if (filter !== "all" && person.status !== filter) return false;
       if (!query) return true;
       return (
         normalizeSearchText(person.name).includes(query) ||
-        normalizeSearchText(person.wcaId).includes(query)
+        normalizeSearchText(person.wcaId).includes(query) ||
+        (idQuery !== "" && String(person.registrantId).includes(idQuery))
       );
     });
   }, [data.persons, searchQuery, filter]);
+
+  async function assignState(wcaUserId: number, stateId: string) {
+    const stateName = data.allStates.find((s) => s.id === stateId)?.name;
+    if (!stateName) return;
+
+    setSavingStateUserId(wcaUserId);
+    setError(null);
+    try {
+      const result = await setCompetitorState({
+        competitionId,
+        wcaUserId,
+        stateId,
+      });
+      if (result.error || !result.data) {
+        setError(result.error ?? "No se pudo guardar el estado.");
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        persons: prev.persons.map((p) =>
+          p.wcaUserId === wcaUserId ? { ...p, stateId, stateName } : p,
+        ),
+      }));
+    } catch (err) {
+      reportError(err);
+      setError("No se pudo guardar el estado.");
+    } finally {
+      setSavingStateUserId(null);
+    }
+  }
 
   const pendingIds = useMemo(
     () =>
@@ -359,7 +400,7 @@ export function LiveCheckInView({
             <Input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Buscar competidor"
+              placeholder="Buscar por nombre, ID o WCA ID…"
               aria-label="Buscar competidor"
               className="pl-9"
             />
@@ -428,60 +469,107 @@ export function LiveCheckInView({
             {filteredPersons.map((person) => (
               <li
                 key={person.wcaUserId}
-                className="flex flex-wrap items-center gap-2 px-3 py-2.5"
+                className="flex flex-col gap-1.5 px-3 py-2.5"
               >
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {person.name}
-                </span>
-                {person.staffAssignmentCount > 0 ? (
-                  <span className="text-xs text-muted-foreground">
-                    {person.staffAssignmentCount} rol
-                    {person.staffAssignmentCount === 1 ? "" : "es"} de staff
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {person.name}
                   </span>
-                ) : null}
-                {person.wcaId ? (
+                  {person.staffAssignmentCount > 0 ? (
+                    <span className="text-xs text-muted-foreground">
+                      {person.staffAssignmentCount} rol
+                      {person.staffAssignmentCount === 1 ? "" : "es"} de staff
+                    </span>
+                  ) : null}
                   <span className="font-mono text-xs text-muted-foreground">
-                    {person.wcaId}
+                    #{person.registrantId}
                   </span>
-                ) : null}
-                <StatusBadge status={person.status} />
-                {data.canManage ? (
-                  <div className="flex gap-1">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Marcar presente"
-                      aria-label={`Marcar presente a ${person.name}`}
-                      disabled={isPending || person.status === "present"}
-                      onClick={() =>
-                        updateStatus([person.wcaUserId], "present")
+                  {person.wcaId ? (
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {person.wcaId}
+                    </span>
+                  ) : null}
+                  {person.stateName ? (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                      <StateFlag stateId={person.stateId} />
+                      {person.stateName}
+                    </span>
+                  ) : null}
+                  <StatusBadge status={person.status} />
+                  {data.canManage ? (
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        title="Marcar presente"
+                        aria-label={`Marcar presente a ${person.name}`}
+                        disabled={isPending || person.status === "present"}
+                        onClick={() =>
+                          updateStatus([person.wcaUserId], "present")
+                        }
+                      >
+                        <Check className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        title="Marcar ausente"
+                        aria-label={`Marcar ausente a ${person.name}`}
+                        disabled={isPending || person.status === "absent"}
+                        onClick={() =>
+                          updateStatus([person.wcaUserId], "absent")
+                        }
+                      >
+                        <UserX className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        title="Volver a pendiente"
+                        aria-label={`Restablecer a ${person.name}`}
+                        disabled={isPending || person.status === "pending"}
+                        onClick={() => updateStatus([person.wcaUserId], null)}
+                      >
+                        <Undo2 className="size-4" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                {data.canEditStates &&
+                !person.stateId &&
+                person.countryIso2 === "MX" ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      Sin estado
+                    </span>
+                    <Select
+                      value=""
+                      disabled={savingStateUserId === person.wcaUserId}
+                      onValueChange={(value) =>
+                        void assignState(person.wcaUserId, value)
                       }
                     >
-                      <Check className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title="Marcar ausente"
-                      aria-label={`Marcar ausente a ${person.name}`}
-                      disabled={isPending || person.status === "absent"}
-                      onClick={() => updateStatus([person.wcaUserId], "absent")}
-                    >
-                      <UserX className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      title="Volver a pendiente"
-                      aria-label={`Restablecer a ${person.name}`}
-                      disabled={isPending || person.status === "pending"}
-                      onClick={() => updateStatus([person.wcaUserId], null)}
-                    >
-                      <Undo2 className="size-4" />
-                    </Button>
+                      <SelectTrigger
+                        size="sm"
+                        className="w-48"
+                        aria-label={`Asignar estado a ${person.name}`}
+                      >
+                        <SelectValue placeholder="Asignar estado" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {data.allStates.map((state) => (
+                          <SelectItem key={state.id} value={state.id}>
+                            <span className="inline-flex items-center gap-1.5">
+                              <StateFlag stateId={state.id} />
+                              {state.name}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 ) : null}
               </li>

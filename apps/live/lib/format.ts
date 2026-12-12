@@ -25,6 +25,13 @@ export function liveRoundLabel(roundId: string): string {
   return `${eventName} · Ronda ${parsed.roundNumber}`;
 }
 
+/** Round-only label when the event name is already shown nearby. */
+export function liveRoundNumberLabel(roundId: string): string {
+  const parsed = parseLiveRoundId(roundId);
+  if (!parsed) return roundId;
+  return `Ronda ${parsed.roundNumber}`;
+}
+
 export function liveRoundStateLabel(state: string): string {
   switch (state) {
     case "open":
