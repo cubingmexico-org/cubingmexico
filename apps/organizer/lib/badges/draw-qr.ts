@@ -25,10 +25,6 @@ const QR_LOGOS: Partial<
   },
 };
 
-function cubingMexicoLiveUrl(competitionId: string): string {
-  return liveUrl(`/${competitionId}`);
-}
-
 function cubingMexicoCompetitorPersonKey(person: {
   wcaId: string | null;
   registrantId: number | null;
@@ -38,13 +34,16 @@ function cubingMexicoCompetitorPersonKey(person: {
   return null;
 }
 
-function cubingMexicoAssignmentsUrl(
+/** Person page on Cubing México Live for this competition (results + assignments). */
+function cubingMexicoCompetitorUrl(
   competitionId: string,
   person: { wcaId: string | null; registrantId: number | null },
 ): string | undefined {
   const personKey = cubingMexicoCompetitorPersonKey(person);
   if (!personKey) return undefined;
-  return `${cubingMexicoLiveUrl(competitionId)}/competitors/${encodeURIComponent(personKey)}`;
+  return liveUrl(
+    `/${competitionId}/competitors/${encodeURIComponent(personKey)}`,
+  );
 }
 
 function getQrData(
@@ -54,15 +53,17 @@ function getQrData(
   switch (element.qrDataSource) {
     case "cubing-mexico-live":
     case "wca-live": // deprecated classic WCA Live → Cubing México Live
-      return cubingMexicoLiveUrl(competitionId);
+    case "cubing-mexico-assignments": // deprecated; unified into cubing-mexico-live
+      if (isBlankBadge(person)) return liveUrl(`/${competitionId}`);
+      return (
+        cubingMexicoCompetitorUrl(competitionId, person) ??
+        liveUrl(`/${competitionId}`)
+      );
     case "wca-integrated-results":
       return `https://www.worldcubeassociation.org/competitions/${competitionId}/live`;
     case "competition-groups":
       if (isBlankBadge(person)) return undefined;
       return `https://www.competitiongroups.com/competitions/${competitionId}/persons/${person.registrantId}`;
-    case "cubing-mexico-assignments":
-      if (isBlankBadge(person)) return undefined;
-      return cubingMexicoAssignmentsUrl(competitionId, person) ?? undefined;
     default:
       return element.qrData;
   }

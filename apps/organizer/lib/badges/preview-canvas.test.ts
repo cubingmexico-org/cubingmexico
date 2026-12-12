@@ -181,4 +181,46 @@ describe("drawElements", () => {
     ]);
     expect(toDataURL).not.toHaveBeenCalled();
   });
+
+  it("encodes the Cubing México Live QR to the person's competitor page", async () => {
+    const { ctx } = recordingContext();
+    await drawElements(
+      ctx,
+      [element({ type: "qrcode", qrDataSource: "cubing-mexico-live" })],
+      badgeData(person({})),
+    );
+
+    expect(toDataURL).toHaveBeenCalledWith(
+      "https://live.cubingmexico.net/Comp2024/competitors/2020ANAA01",
+      expect.anything(),
+    );
+  });
+
+  it("falls back to registrant id when the person has no WCA ID", async () => {
+    const { ctx } = recordingContext();
+    await drawElements(
+      ctx,
+      [element({ type: "qrcode", qrDataSource: "cubing-mexico-live" })],
+      badgeData(person({ wcaId: null })),
+    );
+
+    expect(toDataURL).toHaveBeenCalledWith(
+      "https://live.cubingmexico.net/Comp2024/competitors/r-7",
+      expect.anything(),
+    );
+  });
+
+  it("encodes the Cubing México Live QR to the competition on blank badges", async () => {
+    const { ctx } = recordingContext();
+    await drawElements(
+      ctx,
+      [element({ type: "qrcode", qrDataSource: "cubing-mexico-live" })],
+      badgeData(person({ name: "", registration: null, avatar: null })),
+    );
+
+    expect(toDataURL).toHaveBeenCalledWith(
+      "https://live.cubingmexico.net/Comp2024",
+      expect.anything(),
+    );
+  });
 });
