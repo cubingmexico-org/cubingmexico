@@ -123,6 +123,11 @@ type LiveAdvancementFields = {
   advancing_questionable: boolean;
 };
 
+type LivePlaceFields = {
+  local_pos?: number | null;
+  global_pos?: number | null;
+};
+
 /** Confirmed green once the round is settled; yellow while still provisional. */
 export type LiveAdvancementStatus = "confirmed" | "provisional" | null;
 
@@ -173,16 +178,37 @@ export function isLiveFinalRound(
 
 export type LiveMedalPlace = 1 | 2 | 3;
 
-type LivePlaceFields = {
-  local_pos?: number | null;
-  global_pos?: number | null;
-};
-
 /** True when at least one competitor still has no place assigned. */
 export function liveRoundHasPendingPlaces(
   results: readonly LivePlaceFields[],
 ): boolean {
   return results.some((r) => (r.local_pos ?? r.global_pos) == null);
+}
+
+/**
+ * Fallback when round count fields are missing/stale: every row has a place and
+ * nobody is only provisionally advancing. Confirmed `advancing` can linger on
+ * finished finals, so it is intentionally ignored here.
+ */
+export function isLiveRoundResultsSettled(
+  results: readonly (LivePlaceFields & LiveAdvancementFields)[],
+): boolean {
+  if (results.length === 0) return false;
+  if (liveRoundHasPendingPlaces(results)) return false;
+  return !results.some((r) => r.advancing_questionable);
+}
+
+/**
+ * Whether spectators should treat the round as done (share enabled, final medals).
+ * Trusts in-progress counts when present; otherwise falls back to settled results.
+ */
+export function isLiveRoundCompleteForUi(
+  round: LiveRoundCountFields,
+  results: readonly (LivePlaceFields & LiveAdvancementFields)[],
+): boolean {
+  if (isLiveRoundInProgress(round)) return false;
+  if (isLiveRoundFinished(round)) return true;
+  return isLiveRoundResultsSettled(results);
 }
 
 /**
@@ -201,19 +227,32 @@ export function liveMedalPlace(
 /**
  * Place-cell highlight for live tables.
  *
- * WCA advancing flags win while a round (including a final) is still being
- * decided: confirmed → green, provisional → yellow. Medal colors only apply
- * on finals once those flags clear and places are settled — matching WCA Live
- * (locked podium → gold/silver/bronze; open final → green/yellow).
+ * While a final is still open, WCA advancing flags win (confirmed → green,
+ * provisional → yellow). Once the round is finished, medal colors win even if
+ * WCA still leaves `advancing: true` on the podium.
  */
 export function livePlaceHighlight(
   result: LiveAdvancementFields,
   place: number | null | undefined,
-  options: { isFinal: boolean; hasPendingPlaces?: boolean },
+  options: {
+    isFinal: boolean;
+    hasPendingPlaces?: boolean;
+    /** True when the round is complete (counts N/N, locked, or results settled). */
+    isFinished?: boolean;
+  },
 ): {
   advancement: LiveAdvancementStatus;
   medal: LiveMedalPlace | null;
 } {
+  if (options.isFinal && options.isFinished) {
+    return {
+      advancement: null,
+      medal: liveMedalPlace(place, {
+        hasPendingPlaces: options.hasPendingPlaces,
+      }),
+    };
+  }
+
   const advancement = liveResultAdvancementStatus(result);
   if (advancement) {
     return { advancement, medal: null };

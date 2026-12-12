@@ -2,6 +2,7 @@ import { eventNames } from "@workspace/shared/events";
 import { mergeDualRoundResults } from "./dual-rounds";
 import {
   isLiveFinalRound,
+  isLiveRoundCompleteForUi,
   liveMedalPlace,
   liveRoundEventId,
   liveRoundHasPendingPlaces,
@@ -57,6 +58,8 @@ export type LivePersonResultEntry = {
   isFinal: boolean;
   /** True when any competitor in this round still lacks a place. */
   hasPendingPlaces: boolean;
+  /** True when the round is complete for spectator UI (medals / settled). */
+  isFinished: boolean;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | null;
   attempts: LiveAttempt[];
@@ -284,6 +287,7 @@ export function filterLivePersonResults(
       roundLabel: liveRoundLabel(round.id),
       isFinal: isLiveFinalRound(round.id, allRoundIds),
       hasPendingPlaces: liveRoundHasPendingPlaces(round.results),
+      isFinished: isLiveRoundCompleteForUi(round, round.results),
       result,
       competitor,
       attempts: result.attempts,

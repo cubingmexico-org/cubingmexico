@@ -23,6 +23,7 @@ import {
   liveRoundHasPendingPlaces,
   liveRoundLabel,
   liveRoundSpectatorLabel,
+  isLiveRoundCompleteForUi,
 } from "@/lib/format";
 import {
   formatScheduleDayHeading,
@@ -78,6 +79,7 @@ export function LiveProjector({
   results,
   competitorsById,
   loading,
+  isFinished: isFinishedProp,
   combinedMode = false,
   onRoundChange,
   onClose,
@@ -93,6 +95,7 @@ export function LiveProjector({
   results: EnrichedLiveResult[];
   competitorsById: Map<number, EnrichedLiveCompetitor>;
   loading: boolean;
+  isFinished?: boolean;
   combinedMode?: boolean;
   onRoundChange: (roundId: string) => void;
   onClose: () => void;
@@ -113,7 +116,18 @@ export function LiveProjector({
   const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
   const isFinal = isLiveFinalRound(roundId, roundIds);
   const hasPendingPlaces = liveRoundHasPendingPlaces(results);
-  const showPodium = isFinal && !hasPendingPlaces && nonempty.length > 0;
+  const roundCounts = useMemo(() => {
+    const summary = rounds.find((round) => round.id === roundId);
+    return {
+      state: summary?.state ?? "open",
+      total_competitors: summary?.total_competitors ?? null,
+      completed_competitors: summary?.completed_competitors ?? null,
+    };
+  }, [rounds, roundId]);
+  const isFinished =
+    isFinishedProp ?? isLiveRoundCompleteForUi(roundCounts, results);
+  const showPodium =
+    isFinal && isFinished && !hasPendingPlaces && nonempty.length > 0;
 
   const podiumEntries = useMemo(
     () =>
@@ -414,7 +428,7 @@ export function LiveProjector({
                 const { advancement, medal } = livePlaceHighlight(
                   result,
                   place,
-                  { isFinal, hasPendingPlaces },
+                  { isFinal, hasPendingPlaces, isFinished },
                 );
 
                 return (

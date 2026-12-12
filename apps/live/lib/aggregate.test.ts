@@ -199,11 +199,15 @@ describe("live aggregate helpers", () => {
     )[0];
     expect(withLaterRound?.isFinal).toBe(false);
     expect(withLaterRound?.hasPendingPlaces).toBe(false);
+    expect(withLaterRound?.isFinished).toBe(true);
 
     const asOnlyRound = filterLivePersonResults(
       [
         round({
           id: "333-r1",
+          state: "open",
+          completed_competitors: 0,
+          total_competitors: 8,
           competitors: [
             competitor({ id: 5, registrant_id: 5, wca_id: "2015ADAM01" }),
           ],
@@ -222,6 +226,7 @@ describe("live aggregate helpers", () => {
     )[0];
     expect(asOnlyRound?.isFinal).toBe(true);
     expect(asOnlyRound?.hasPendingPlaces).toBe(true);
+    expect(asOnlyRound?.isFinished).toBe(false);
   });
 
   it("picks rounds that have results worth fetching", () => {

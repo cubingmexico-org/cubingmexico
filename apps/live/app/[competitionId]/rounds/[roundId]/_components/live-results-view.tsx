@@ -20,7 +20,7 @@ import { mergeDualRoundResults } from "@/lib/dual-rounds";
 import {
   formatLiveResultValue,
   isLiveFinalRound,
-  isLiveRoundFinished,
+  isLiveRoundCompleteForUi,
   isLiveRoundInProgress,
   liveAdvancementSummary,
   livePlaceHighlight,
@@ -242,6 +242,23 @@ export function LiveResultsView({
   const roundIds = useMemo(() => rounds.map((round) => round.id), [rounds]);
   const isFinal = isLiveFinalRound(activeRoundId, roundIds);
   const hasPendingPlaces = liveRoundHasPendingPlaces(sortedResults);
+  const roundCounts = useMemo(() => {
+    const summary = rounds.find((round) => round.id === activeRoundId);
+    return {
+      state: data.state,
+      total_competitors:
+        data.total_competitors ?? summary?.total_competitors ?? null,
+      completed_competitors:
+        data.completed_competitors ?? summary?.completed_competitors ?? null,
+    };
+  }, [
+    rounds,
+    activeRoundId,
+    data.state,
+    data.total_competitors,
+    data.completed_competitors,
+  ]);
+  const isFinished = isLiveRoundCompleteForUi(roundCounts, sortedResults);
   const advancement = liveAdvancementSummary(sortedResults);
   const showCombinedToggle = Boolean(linkedRoundId);
 
@@ -260,6 +277,7 @@ export function LiveResultsView({
         results={sortedResults}
         competitorsById={competitorsById}
         loading={roundLoading}
+        isFinished={isFinished}
         combinedMode={combinedMode && Boolean(siblingData)}
         onRoundChange={selectRound}
         onClose={() => setProjectorOpen(false)}
@@ -280,9 +298,11 @@ export function LiveResultsView({
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Badge
-              variant={isLiveRoundInProgress(data) ? "default" : "secondary"}
+              variant={
+                isLiveRoundInProgress(roundCounts) ? "default" : "secondary"
+              }
             >
-              {liveRoundSpectatorLabel(data)}
+              {liveRoundSpectatorLabel(roundCounts)}
             </Badge>
             {data.cutoff ? (
               <span>
@@ -329,17 +349,18 @@ export function LiveResultsView({
               path={`rounds/${encodeURIComponent(activeRoundId)}`}
               title={title}
               filename={`${competitionId}-${activeRoundId}`}
-              disabled={!isLiveRoundFinished(data)}
+              disabled={!isFinished}
               disabledTitle="Disponible cuando la ronda termine"
               card={buildRoundShareCard({
                 competitionName,
                 eventId,
                 title,
-                status: liveRoundSpectatorLabel(data),
+                status: liveRoundSpectatorLabel(roundCounts),
                 results: sortedResults,
                 competitorsById,
                 isFinal,
                 hasPendingPlaces,
+                isFinished,
                 combinedMode: combinedMode && Boolean(siblingData),
               })}
             />
@@ -392,6 +413,7 @@ export function LiveResultsView({
                   eventId={eventId}
                   isFinal={isFinal}
                   hasPendingPlaces={hasPendingPlaces}
+                  isFinished={isFinished}
                   combinedMode={combinedMode && Boolean(siblingData)}
                 />
               ))}
@@ -411,6 +433,7 @@ function ResultRow({
   eventId,
   isFinal,
   hasPendingPlaces,
+  isFinished,
   combinedMode,
 }: {
   competitionId: string;
@@ -420,6 +443,7 @@ function ResultRow({
   eventId: string;
   isFinal: boolean;
   hasPendingPlaces: boolean;
+  isFinished: boolean;
   combinedMode: boolean;
 }) {
   const attemptsByNumber = new Map(
@@ -435,6 +459,7 @@ function ResultRow({
   const { advancement, medal } = livePlaceHighlight(result, place, {
     isFinal,
     hasPendingPlaces,
+    isFinished,
   });
 
   return (
