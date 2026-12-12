@@ -5,6 +5,7 @@ import zipfile
 
 from routes.admin.wca_developer_dump import (
     apply_dump_annotations,
+    parse_competition_main_event_ids,
     parse_result_dual_fields,
     split_mysql_values,
 )
@@ -19,6 +20,20 @@ def _dump_zip(sql: str) -> io.BytesIO:
 
 
 SAMPLE_SQL = """
+--
+-- Table structure for table `competitions`
+--
+CREATE TABLE `competitions` (
+  `id` varchar(32) NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `main_event_id` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+);
+INSERT INTO `competitions` VALUES
+('ClockingManiaCoacalco2025','Clocking Mania','clock'),
+('MexicanChampionship2025','Mexican Championship 2025',NULL);
+UNLOCK TABLES;
+
 --
 -- Table structure for table `results`
 --
@@ -75,3 +90,9 @@ def test_apply_dump_annotations_falls_back_to_local_pos():
     annotated = apply_dump_annotations(rows, {"8727657": (4, True)})
     assert annotated["8727657"] == (4, True)
     assert annotated["missing"] == (9, False)
+
+
+def test_parse_competition_main_event_ids():
+    main_events = parse_competition_main_event_ids(_dump_zip(SAMPLE_SQL))
+    assert main_events["ClockingManiaCoacalco2025"] == "clock"
+    assert main_events["MexicanChampionship2025"] is None

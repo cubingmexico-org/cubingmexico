@@ -46,6 +46,7 @@ export function communityRecordMilestoneLabel(count: number): string {
 export const PERSON_FIRST_IDS = {
   debut: "debut",
   firstPodium: "first_podium",
+  firstWin: "first_win",
   firstNr: "first_nr",
   firstSr: "first_sr",
 } as const;

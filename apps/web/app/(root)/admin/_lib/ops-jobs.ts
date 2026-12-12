@@ -2,7 +2,8 @@ export const ADMIN_OPS_JOBS = [
   {
     path: "/update-database",
     label: "Actualizar base de datos WCA",
-    description: "Descarga e importa el export TSV de la WCA.",
+    description:
+      "Descarga e importa el export TSV de la WCA (incluye main_event_id desde el developer dump).",
   },
   {
     path: "/update-state-ranks",

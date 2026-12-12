@@ -108,10 +108,10 @@ describe("createGoalAction", () => {
     setNow("2026-12-19T12:00:00Z");
     expect(await createGoalAction(2027, SUB_10)).toMatchObject({ ok: false });
 
-    setNow("2027-01-31T12:00:00Z");
+    setNow("2027-01-10T12:00:00Z");
     expect(await createGoalAction(2027, SUB_10)).toEqual({ ok: true });
 
-    setNow("2027-02-01T12:00:00Z");
+    setNow("2027-01-11T12:00:00Z");
     expect(await createGoalAction(2027, SUB_10)).toMatchObject({ ok: false });
     expect(await goalsOf(ANA)).toHaveLength(1);
   });
@@ -239,12 +239,12 @@ describe("setGoalCompletedAction", () => {
       (await goalsOf(ANA)).find((g) => g.id === custom.id)?.completedAt,
     ).not.toBeNull();
 
-    setNow("2028-01-31T12:00:00Z");
+    setNow("2028-01-10T12:00:00Z");
     expect(await setGoalCompletedAction(custom.id, false)).toEqual({
       ok: true,
     });
 
-    setNow("2028-02-01T12:00:00Z");
+    setNow("2028-01-11T12:00:00Z");
     expect(await setGoalCompletedAction(custom.id, true)).toMatchObject({
       ok: false,
     });

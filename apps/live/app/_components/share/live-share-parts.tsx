@@ -25,6 +25,7 @@ export type ShareRowData = {
   eventId?: string | null;
   primary: string;
   secondary?: string | null;
+  countryIso2?: string | null;
   stateId?: string | null;
   stateName?: string | null;
   values: ShareValue[];
@@ -94,23 +95,48 @@ export function ShareEventGlyph({
   );
 }
 
+/**
+ * MX with a known state → state flag; otherwise country flag (so foreigners and
+ * Mexicans without a state still show a flag).
+ */
 export function ShareStateFlag({
+  countryIso2,
   stateId,
   stateName,
   width = 56,
 }: {
+  countryIso2?: string | null;
   stateId?: string | null;
   stateName?: string | null;
   width?: number;
 }) {
-  const id = resolveStateId({ stateId, stateName });
-  const src = id ? getStateFlagUrl(id) : null;
-  if (!src) return null;
-  const height = Math.round((width * 36) / 64);
+  const iso2 = countryIso2?.trim().toUpperCase() ?? "";
+  const mxStateId =
+    iso2 === "MX" ? resolveStateId({ stateId, stateName }) : null;
+  const stateSrc = mxStateId ? getStateFlagUrl(mxStateId) : null;
+
+  if (stateSrc) {
+    const height = Math.round((width * 36) / 64);
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- html-to-image needs a plain img
+      <img
+        src={stateSrc}
+        alt=""
+        width={width}
+        height={height}
+        className="shrink-0 object-contain"
+        style={{ width, height }}
+      />
+    );
+  }
+
+  const code = iso2.toLowerCase();
+  if (code.length !== 2) return null;
+  const height = Math.round(width * 0.75);
   return (
     // eslint-disable-next-line @next/next/no-img-element -- html-to-image needs a plain img
     <img
-      src={src}
+      src={`https://flagcdn.com/w160/${code}.png`}
       alt=""
       width={width}
       height={height}
@@ -183,6 +209,7 @@ export function ShareRow({
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <ShareStateFlag
+          countryIso2={row.countryIso2}
           stateId={row.stateId}
           stateName={row.stateName}
           width={large ? 72 : 52}

@@ -4,7 +4,7 @@
  */
 
 /** Goals for a year stay editable until this UTC day of that year's January. */
-export const GOALS_EDIT_DEADLINE_DAY = 31;
+export const GOALS_EDIT_DEADLINE_DAY = 10;
 
 /** Default year for entry points (e.g. user dropdown). */
 export function getDefaultSummaryYear(
@@ -17,7 +17,7 @@ export function getDefaultSummaryYear(
 
 /**
  * The year whose goals can be created or edited right now: next year once
- * this year's summaries unlock, the current year until Jan 31 UTC, and none
+ * this year's summaries unlock, the current year until Jan 10 UTC, and none
  * in between. `preview` (superadmins) opens next year's goals early.
  */
 export function getEditableGoalYear(

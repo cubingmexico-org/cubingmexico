@@ -84,6 +84,7 @@
     "latitude_microdegrees",
     "logo",
     "longitude_microdegrees",
+    "main_event_id",
     "name",
     "start_date",
     "state_id",

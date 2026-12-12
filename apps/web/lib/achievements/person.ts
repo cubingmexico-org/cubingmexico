@@ -87,6 +87,32 @@ async function fetchPodiumDates(wcaId: string): Promise<string[]> {
     .filter((d): d is string => d != null);
 }
 
+/**
+ * First date the person won a competition's WCA main event
+ * (`competitions.main_event_id`, synced from the developer dump).
+ */
+async function fetchFirstMainEventWinDate(
+  wcaId: string,
+): Promise<string | null> {
+  const rows = (await db.execute(sql`
+    SELECT c.start_date AS "startDate"
+    FROM (
+      ${mergedPodiumRowsSql(sql`
+        r.person_id = ${wcaId}
+        AND r.global_pos = 1
+      `)}
+    ) ranked
+    INNER JOIN competitions c ON c.id = ranked.competition_id
+    WHERE ranked.rn = 1
+      AND c.main_event_id IS NOT NULL
+      AND ranked.event_id = c.main_event_id
+    ORDER BY c.start_date ASC, ranked.id ASC
+    LIMIT 1
+  `)) as unknown as Array<{ startDate: Date | string }>;
+
+  return toIsoDate(rows[0]?.startDate) ?? null;
+}
+
 async function fetchRecordTaggedDates(wcaId: string): Promise<{
   all: string[];
   firstNr: string | null;
@@ -428,6 +454,7 @@ export async function computePersonAchievements(
   const [
     debutDate,
     podiumDates,
+    firstWinDate,
     recordInfo,
     prDates,
     organizedDates,
@@ -436,6 +463,7 @@ export async function computePersonAchievements(
   ] = await Promise.all([
     fetchDebutDate(wcaId),
     fetchPodiumDates(wcaId),
+    fetchFirstMainEventWinDate(wcaId),
     fetchRecordTaggedDates(wcaId),
     fetchPrDates(wcaId),
     fetchOrganizedDates(wcaId),
@@ -460,6 +488,15 @@ export async function computePersonAchievements(
       category: "first",
       label: "Primer podio",
       unlockedAt: podiumDates[0],
+    });
+  }
+
+  if (firstWinDate) {
+    unlocks.push({
+      id: PERSON_FIRST_IDS.firstWin,
+      category: "first",
+      label: "Primera victoria",
+      unlockedAt: firstWinDate,
     });
   }
 
