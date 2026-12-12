@@ -22,6 +22,9 @@ type Props = {
   size?: "sm" | "default";
   className?: string;
   label?: string;
+  disabled?: boolean;
+  /** Shown as the button title while disabled (e.g. why sharing is unavailable). */
+  disabledTitle?: string;
   /**
    * Mount the (heavy) card only while capturing it, instead of keeping it
    * offscreen at all times. Use when a page renders many share buttons.
@@ -140,17 +143,20 @@ export function ShareButton({
   size = "sm",
   className,
   label = "Compartir",
+  disabled = false,
+  disabledTitle,
   lazy = false,
 }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const isDisabled = disabled || busy;
 
   const textWithUrl = shareText.includes(shareUrl)
     ? shareText
     : `${shareText}\n\n${shareUrl}`;
 
   async function handleShare() {
-    if (busy) return;
+    if (isDisabled) return;
 
     setBusy(true);
     try {
@@ -196,8 +202,9 @@ export function ShareButton({
           variant="outline"
           size={size}
           onClick={() => void handleShare()}
-          disabled={busy}
+          disabled={isDisabled}
           aria-busy={busy}
+          title={disabled && disabledTitle ? disabledTitle : undefined}
         >
           {busy ? (
             <Loader2 className="size-4 animate-spin" />
