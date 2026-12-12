@@ -67,6 +67,7 @@ export function buildRoundShareCard({
   competitorsById,
   isFinal,
   hasPendingPlaces,
+  isFinished = false,
   combinedMode,
 }: {
   competitionName: string;
@@ -77,6 +78,7 @@ export function buildRoundShareCard({
   competitorsById: Map<number, EnrichedLiveCompetitor>;
   isFinal: boolean;
   hasPendingPlaces: boolean;
+  isFinished?: boolean;
   combinedMode: boolean;
 }): LiveShareCardProps {
   const top = results.slice(0, ROUND_SHARE_ROWS);
@@ -95,6 +97,7 @@ export function buildRoundShareCard({
       medal: livePlaceHighlight(result, place, {
         isFinal,
         hasPendingPlaces,
+        isFinished,
       }).medal,
       primary: competitor?.name ?? `Registrant ${result.registration_id}`,
       countryIso2: competitor?.country_iso2,

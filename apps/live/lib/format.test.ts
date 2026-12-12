@@ -3,8 +3,10 @@ import {
   formatLiveResultValue,
   formatRecordTag,
   isLiveFinalRound,
+  isLiveRoundCompleteForUi,
   isLiveRoundFinished,
   isLiveRoundInProgress,
+  isLiveRoundResultsSettled,
   liveAdvancementSummary,
   liveMedalPlace,
   livePlaceHighlight,
@@ -260,7 +262,7 @@ describe("live format helpers", () => {
       livePlaceHighlight(
         { advancing: true, advancing_questionable: false },
         1,
-        { isFinal: true, hasPendingPlaces: false },
+        { isFinal: true, hasPendingPlaces: false, isFinished: false },
       ),
     ).toEqual({ advancement: "confirmed", medal: null });
 
@@ -268,7 +270,7 @@ describe("live format helpers", () => {
       livePlaceHighlight(
         { advancing: false, advancing_questionable: true },
         3,
-        { isFinal: true, hasPendingPlaces: false },
+        { isFinal: true, hasPendingPlaces: false, isFinished: false },
       ),
     ).toEqual({ advancement: "provisional", medal: null });
 
@@ -276,7 +278,7 @@ describe("live format helpers", () => {
       livePlaceHighlight(
         { advancing: false, advancing_questionable: false },
         1,
-        { isFinal: true, hasPendingPlaces: false },
+        { isFinal: true, hasPendingPlaces: false, isFinished: false },
       ),
     ).toEqual({ advancement: null, medal: 1 });
 
@@ -287,5 +289,74 @@ describe("live format helpers", () => {
         { isFinal: false },
       ),
     ).toEqual({ advancement: null, medal: null });
+  });
+
+  it("uses medals on finished finals even when advancing flags linger", () => {
+    expect(
+      livePlaceHighlight(
+        { advancing: true, advancing_questionable: false },
+        1,
+        { isFinal: true, hasPendingPlaces: false, isFinished: true },
+      ),
+    ).toEqual({ advancement: null, medal: 1 });
+    expect(
+      livePlaceHighlight(
+        { advancing: true, advancing_questionable: false },
+        2,
+        { isFinal: true, hasPendingPlaces: false, isFinished: true },
+      ),
+    ).toEqual({ advancement: null, medal: 2 });
+    expect(
+      livePlaceHighlight(
+        { advancing: true, advancing_questionable: false },
+        3,
+        { isFinal: true, hasPendingPlaces: false, isFinished: true },
+      ),
+    ).toEqual({ advancement: null, medal: 3 });
+  });
+
+  it("treats settled results as complete when counts are missing", () => {
+    const settled = [
+      {
+        local_pos: 1,
+        global_pos: 1,
+        advancing: true,
+        advancing_questionable: false,
+      },
+      {
+        local_pos: 2,
+        global_pos: 2,
+        advancing: true,
+        advancing_questionable: false,
+      },
+    ];
+    expect(isLiveRoundResultsSettled(settled)).toBe(true);
+    expect(
+      isLiveRoundCompleteForUi(
+        { state: "open", total_competitors: null },
+        settled,
+      ),
+    ).toBe(true);
+    expect(
+      isLiveRoundResultsSettled([
+        ...settled,
+        {
+          local_pos: 3,
+          global_pos: 3,
+          advancing: false,
+          advancing_questionable: true,
+        },
+      ]),
+    ).toBe(false);
+    expect(
+      isLiveRoundCompleteForUi(
+        {
+          state: "open",
+          completed_competitors: 3,
+          total_competitors: 8,
+        },
+        settled,
+      ),
+    ).toBe(false);
   });
 });

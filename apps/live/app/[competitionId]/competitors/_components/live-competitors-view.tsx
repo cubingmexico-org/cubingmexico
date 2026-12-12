@@ -760,6 +760,7 @@ export function LiveCompetitorsView({
                           {
                             isFinal: entry.isFinal,
                             hasPendingPlaces: entry.hasPendingPlaces,
+                            isFinished: entry.isFinished,
                           },
                         );
 
