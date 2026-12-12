@@ -30,7 +30,8 @@ const QR_DATA_SOURCE_PREVIEW: Record<
   >,
   string
 > = {
-  "cubing-mexico-live": "https://live.cubingmexico.net/",
+  "cubing-mexico-live":
+    "https://live.cubingmexico.net/Example2025/competitors/2020EXAM01",
   "wca-integrated-results":
     "https://www.worldcubeassociation.org/competitions/Example2025/live",
   "competition-groups": "https://www.competitiongroups.com/",
@@ -93,7 +94,7 @@ export function QrCodeProperties({ element }: { element: CanvasElement }) {
               className="text-xs font-normal cursor-pointer"
             >
               <CubingMexico className="size-4" />
-              Cubing México Live de la competencia
+              Cubing México Live del competidor
             </Label>
           </div>
           <div className="flex items-center space-x-2">
