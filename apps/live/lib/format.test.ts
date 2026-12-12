@@ -11,6 +11,7 @@ import {
   liveRoundEventId,
   liveRoundHasPendingPlaces,
   liveRoundLabel,
+  liveRoundNumberLabel,
   liveRoundSpectatorLabel,
   liveRoundStateLabel,
   parseLiveRoundId,
@@ -32,6 +33,8 @@ describe("live format helpers", () => {
   it("labels rounds and states in Spanish", () => {
     expect(liveRoundEventId("333-r2")).toBe("333");
     expect(liveRoundLabel("333-r2")).toContain("Ronda 2");
+    expect(liveRoundNumberLabel("333-r2")).toBe("Ronda 2");
+    expect(liveRoundNumberLabel("bad")).toBe("bad");
     expect(liveRoundStateLabel("open")).toBe("En curso");
     expect(liveRoundStateLabel("locked")).toBe("Cerrada");
     expect(liveRoundStateLabel("ready")).toBe("Lista");

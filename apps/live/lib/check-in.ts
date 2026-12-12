@@ -14,6 +14,8 @@ export type CheckInPerson = {
   wcaId: string | null;
   registrantId: number;
   countryIso2: string | null;
+  stateId?: string | null;
+  stateName?: string | null;
   status: CheckInStatus;
   /** Staff assignments (judge, scrambler, runner...) this person holds. */
   staffAssignmentCount: number;

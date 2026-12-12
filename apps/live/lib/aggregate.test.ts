@@ -191,6 +191,37 @@ describe("live aggregate helpers", () => {
         ?.name,
     ).toBe("Other");
     expect(filterLivePersonResults([enriched], {})).toEqual([]);
+
+    const withLaterRound = filterLivePersonResults(
+      [enriched],
+      { wcaId: "2015ADAM01" },
+      ["333-r1", "333-r2"],
+    )[0];
+    expect(withLaterRound?.isFinal).toBe(false);
+    expect(withLaterRound?.hasPendingPlaces).toBe(false);
+
+    const asOnlyRound = filterLivePersonResults(
+      [
+        round({
+          id: "333-r1",
+          competitors: [
+            competitor({ id: 5, registrant_id: 5, wca_id: "2015ADAM01" }),
+          ],
+          results: [
+            result({
+              registration_id: 5,
+              result_id: 50,
+              local_pos: null,
+              global_pos: null,
+            }),
+          ],
+        }),
+      ],
+      { wcaId: "2015ADAM01" },
+      ["333-r1"],
+    )[0];
+    expect(asOnlyRound?.isFinal).toBe(true);
+    expect(asOnlyRound?.hasPendingPlaces).toBe(true);
   });
 
   it("picks rounds that have results worth fetching", () => {
