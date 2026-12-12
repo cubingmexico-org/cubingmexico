@@ -93,6 +93,7 @@ export function buildRoundShareCard({
         : formatLiveResultPlace(result.local_pos, result.global_pos),
       medal: isFinal ? liveMedalPlace(place, { hasPendingPlaces }) : null,
       primary: competitor?.name ?? `Registrant ${result.registration_id}`,
+      countryIso2: competitor?.country_iso2,
       stateId: competitor?.stateId,
       stateName: competitor?.stateName,
       values: resultValues(eventId, result, showAverage),
@@ -130,6 +131,7 @@ export function buildPodiumEventShareCard({
     medal: entry.place,
     primary:
       entry.competitor?.name ?? `Registrant ${entry.result.registration_id}`,
+    countryIso2: entry.competitor?.country_iso2,
     stateId: entry.competitor?.stateId,
     stateName: entry.competitor?.stateName,
     values: resultValues(group.eventId, entry.result, showAverage),
@@ -170,6 +172,7 @@ export function buildPodiumOverviewShareCard({
           winner.competitor?.name ??
           `Registrant ${winner.result.registration_id}`,
         secondary: group.eventName,
+        countryIso2: winner.competitor?.country_iso2,
         stateId: winner.competitor?.stateId,
         stateName: winner.competitor?.stateName,
         values: [
@@ -220,6 +223,7 @@ export function buildRecordsShareCard({
       primary:
         entry.competitor?.name ?? `Registrant ${entry.result.registration_id}`,
       secondary: `${entry.eventName} · ${entry.resultType === "single" ? "Single" : "Average"}`,
+      countryIso2: entry.competitor?.country_iso2,
       stateId: entry.competitor?.stateId,
       stateName: entry.competitor?.stateName,
       values: [
@@ -263,6 +267,7 @@ export function buildStatsShareCard({
       place: String(row.rank),
       medal: liveMedalPlace(row.rank),
       primary: row.name,
+      countryIso2: row.countryIso2,
       stateId: row.stateId,
       stateName: row.stateName,
       values: [{ text: row.overall.toFixed(2) }],
@@ -276,6 +281,7 @@ export function buildStatsShareCard({
       medal: liveMedalPlace(index + 1),
       primary: row.name,
       secondary: `${row.singlePrs} single · ${row.averagePrs} average`,
+      countryIso2: row.countryIso2,
       stateId: row.stateId,
       stateName: row.stateName,
       values: [{ text: String(row.prs) }],
@@ -348,6 +354,7 @@ function CompetitorHero({ person }: { person: LiveWcifPerson }) {
         style={{ color: tokens.muted }}
       >
         <ShareStateFlag
+          countryIso2={person.countryIso2}
           stateId={person.stateId}
           stateName={person.stateName}
           width={64}

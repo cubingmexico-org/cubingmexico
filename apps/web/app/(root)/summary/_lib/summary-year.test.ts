@@ -24,16 +24,17 @@ describe("getEditableGoalYear", () => {
     expect(getEditableGoalYear(at("2026-12-31"), false, true)).toBe(2027);
   });
 
-  it("keeps the current year's goals editable through January", () => {
+  it("keeps the current year's goals editable through January 10", () => {
     expect(getEditableGoalYear(at("2027-01-01"))).toBe(2027);
-    expect(getEditableGoalYear(at("2027-01-31"))).toBe(2027);
-    expect(getEditableGoalYear(at("2027-02-01"))).toBeNull();
+    expect(getEditableGoalYear(at("2027-01-10"))).toBe(2027);
+    expect(getEditableGoalYear(at("2027-01-11"))).toBeNull();
     expect(getEditableGoalYear(at("2027-07-15"))).toBeNull();
   });
 
   it("opens next year's goals early for a preview", () => {
     expect(getEditableGoalYear(at("2026-11-10"), true, false)).toBe(2027);
-    expect(getEditableGoalYear(at("2027-01-15"), true, false)).toBe(2027);
+    expect(getEditableGoalYear(at("2027-01-05"), true, false)).toBe(2027);
+    expect(getEditableGoalYear(at("2027-01-15"), true, false)).toBe(2028);
   });
 });
 
@@ -62,10 +63,10 @@ describe("canShowAnnualSummaryLinks", () => {
 });
 
 describe("canCompleteGoalYear", () => {
-  it("allows the current year and the previous one through January", () => {
+  it("allows the current year and the previous one through January 10", () => {
     expect(canCompleteGoalYear(2027, at("2027-06-01"))).toBe(true);
-    expect(canCompleteGoalYear(2027, at("2028-01-31"))).toBe(true);
-    expect(canCompleteGoalYear(2027, at("2028-02-01"))).toBe(false);
+    expect(canCompleteGoalYear(2027, at("2028-01-10"))).toBe(true);
+    expect(canCompleteGoalYear(2027, at("2028-01-11"))).toBe(false);
     expect(canCompleteGoalYear(2028, at("2027-12-25"))).toBe(false);
   });
 });

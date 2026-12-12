@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import tempfile
 import zipfile
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -129,6 +130,57 @@ def _iter_table_tuples(sql: TextIO, table: str) -> Iterator[list[str | None]]:
         # Next table / unlock / structure comment ends this insert block.
         if in_insert:
             return
+
+
+_CREATE_TABLE_COL_RE = re.compile(r"^  `([^`]+)`")
+
+
+def _create_table_columns(sql: TextIO, table: str) -> list[str] | None:
+    """Read column names from `CREATE TABLE \`table\``; leaves the stream after that DDL."""
+    marker = f"CREATE TABLE `{table}`"
+    for line in sql:
+        if not line.startswith(marker):
+            continue
+        columns: list[str] = []
+        for ddl_line in sql:
+            stripped = ddl_line.rstrip("\n")
+            if stripped.startswith(")"):
+                return columns
+            match = _CREATE_TABLE_COL_RE.match(ddl_line)
+            if match:
+                columns.append(match.group(1))
+        return columns
+    return None
+
+
+def parse_competition_main_event_ids(
+    source: str | Path | BinaryIO,
+) -> dict[str, str | None]:
+    """Map competition id → main_event_id from the developer dump (NULL → None)."""
+    sql, closer = _open_dump_sql(source)
+    try:
+        columns = _create_table_columns(sql, "competitions")
+        if not columns or "id" not in columns or "main_event_id" not in columns:
+            log.warning(
+                "Developer dump competitions table missing id/main_event_id columns; skipping sync."
+            )
+            return {}
+        id_idx = columns.index("id")
+        main_idx = columns.index("main_event_id")
+        out: dict[str, str | None] = {}
+        for fields in _iter_table_tuples(sql, "competitions"):
+            if len(fields) <= max(id_idx, main_idx):
+                continue
+            competition_id = fields[id_idx]
+            if competition_id is None:
+                continue
+            main_event_id = fields[main_idx]
+            out[str(competition_id)] = str(main_event_id) if main_event_id is not None else None
+        log.info("Developer dump: %s competition main_event_id values.", len(out))
+        return out
+    finally:
+        sql.close()
+        closer.close()
 
 
 def parse_dual_round_ids(source: str | Path | BinaryIO) -> set[str]:
@@ -260,6 +312,23 @@ def load_dual_annotations_for_result_ids(result_ids: Sequence[str]) -> dict[str,
         return {}
     with developer_dump_file() as dump_path:
         return parse_result_dual_fields(dump_path, result_ids=ids)
+
+
+def load_competition_main_event_ids() -> dict[str, str | None]:
+    """Download (or open local) dump and return competition id → main_event_id."""
+    with developer_dump_file() as dump_path:
+        return parse_competition_main_event_ids(dump_path)
+
+
+def load_dual_annotations_and_main_event_ids(
+    result_ids: Sequence[str],
+) -> tuple[dict[str, tuple[int, bool]], dict[str, str | None]]:
+    """One dump download: dual annotations for `result_ids` plus all competition main events."""
+    ids = [str(rid) for rid in result_ids if rid]
+    with developer_dump_file() as dump_path:
+        annotations = parse_result_dual_fields(dump_path, result_ids=ids) if ids else {}
+        main_events = parse_competition_main_event_ids(dump_path)
+        return annotations, main_events
 
 
 def apply_dump_annotations(

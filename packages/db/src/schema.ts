@@ -43,6 +43,8 @@ export const competition = pgTable(
     endDate: timestamp("end_date").notNull(),
     latitudeMicrodegrees: integer("latitude_microdegrees"),
     longitudeMicrodegrees: integer("longitude_microdegrees"),
+    /** WCA main event (from developer dump / competition API). */
+    mainEventId: varchar("main_event_id", { length: 6 }),
     // Cubing México
     stateId: varchar("state_id", { length: 3 }).references(() => state.id, {
       onDelete: "cascade",

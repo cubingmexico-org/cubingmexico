@@ -17,6 +17,7 @@ export function FirstsSection({
   achievements: AchievementUnlock[];
 }) {
   const returned = achievements.find((a) => a.id === "return_from_hiatus");
+  const firstWin = achievements.some((a) => a.id === "first_win");
   const firstNr = achievements.some((a) => a.id === "first_nr");
   const firstSr = achievements.some((a) => a.id === "first_sr");
 
@@ -26,6 +27,9 @@ export function FirstsSection({
   }
   if (firsts.isFirstPodiumYear) {
     parts.push("consiguió su primer podio oficial");
+  }
+  if (firstWin) {
+    parts.push("ganó su primera competencia");
   }
   if (firstNr) {
     parts.push("consiguió su primer récord nacional");

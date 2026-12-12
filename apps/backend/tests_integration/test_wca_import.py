@@ -155,6 +155,14 @@ def _export_zip(files=EXPORT_FILES):
 def _tiny_developer_dump_zip(path):
     """Minimal developer dump so import exercises dump parsing without a network download."""
     sql = """
+CREATE TABLE `competitions` (
+  `id` varchar(32) NOT NULL,
+  `main_event_id` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+);
+INSERT INTO `competitions` VALUES
+('MexicoOpen2024','333'),
+('USNationals2024','333');
 INSERT INTO `results` VALUES
 (1,800,700,'MexicoOpen2024','Mexico','333','a',1,'2015MEXI01','Ana Mexicana',1,NULL,NULL,10,'f','2024-08-01 00:00:00'),
 (2,1000,900,'MexicoOpen2024','Mexico','333','a',2,'2016MEXI02','Beto Mexicano',1,NULL,NULL,10,'f','2024-08-01 00:00:00'),

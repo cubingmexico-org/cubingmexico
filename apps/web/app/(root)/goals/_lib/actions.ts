@@ -28,7 +28,7 @@ import { z } from "zod";
 export type GoalActionResult = { ok: true } | { ok: false; error: string };
 
 const EDIT_CLOSED =
-  "Las metas de este año ya no se pueden modificar. Se pueden definir desde que se desbloquean los resúmenes anuales hasta el 31 de enero.";
+  "Las metas de este año ya no se pueden modificar. Se pueden definir desde que se desbloquean los resúmenes anuales hasta el 10 de enero.";
 
 async function requireUserId(): Promise<string> {
   const userId = await getSessionUserId();

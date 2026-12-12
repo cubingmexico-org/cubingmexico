@@ -12,7 +12,10 @@ import pandas as pd
 
 from common import execute_values, get_connection, log, named_row
 from routes.admin.schedules import run_update_competition_schedules
-from routes.admin.wca_developer_dump import apply_dump_annotations, load_dual_annotations_for_result_ids
+from routes.admin.wca_developer_dump import (
+    apply_dump_annotations,
+    load_dual_annotations_and_main_event_ids,
+)
 
 CHUNK_ROWS = 200_000
 
@@ -316,8 +319,14 @@ def _parse_mexican_results(file_bytes: bytes, file_name: str) -> list[tuple] | N
                 )
                 return None
 
-    log.info("Parsed %s Mexican result rows from TSV; loading dual fields from developer dump.", len(mexican_rows))
-    dump_annotations = load_dual_annotations_for_result_ids([row["id"] for row in mexican_rows])
+    log.info(
+        "Parsed %s Mexican result rows from TSV; loading dual fields and main events from developer dump.",
+        len(mexican_rows),
+    )
+    dump_annotations, main_events = load_dual_annotations_and_main_event_ids(
+        [row["id"] for row in mexican_rows]
+    )
+    sync_competition_main_event_ids(main_events)
     annotated = apply_dump_annotations(mexican_rows, dump_annotations)
     dual_count = sum(1 for _, is_dual in annotated.values() if is_dual)
     missing = len(mexican_rows) - len(dump_annotations)
@@ -567,11 +576,35 @@ def import_result_attempts(z, file_name):
     log.info("Finished processing all chunks for %s.", file_name)
 
 
+def sync_competition_main_event_ids(main_events: dict[str, str | None]) -> int:
+    """Update `competitions.main_event_id` for ids present in both the dump and our DB."""
+    if not main_events:
+        return 0
+    rows = [(main_event_id, competition_id) for competition_id, main_event_id in main_events.items()]
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            execute_values(
+                cur,
+                """
+                UPDATE competitions AS c
+                SET main_event_id = data.main_event_id
+                FROM (VALUES %s) AS data(main_event_id, id)
+                WHERE c.id = data.id
+                """,
+                rows,
+                template="(%s, %s)",
+            )
+            updated = cur.rowcount
+            conn.commit()
+    log.info("Synced main_event_id for %s competitions.", updated)
+    return updated
+
+
 def run_backfill_dual_positions() -> dict:
     """Recompute global_pos / is_dual from the WCA developer dump.
 
     Uses authoritative `results.global_pos` and `rounds.linked_round_id` — not WCIF
-    or person-overlap heuristics.
+    or person-overlap heuristics. Also refreshes `competitions.main_event_id`.
     """
     with get_connection() as conn:
         with conn.cursor(row_factory=named_row) as cur:
@@ -579,10 +612,21 @@ def run_backfill_dual_positions() -> dict:
             db_rows = cur.fetchall()
 
     if not db_rows:
-        return {"success": True, "updated": 0, "dualRows": 0, "dumpMatched": 0}
+        main_events = load_dual_annotations_and_main_event_ids([])[1]
+        main_event_updated = sync_competition_main_event_ids(main_events)
+        return {
+            "success": True,
+            "updated": 0,
+            "dualRows": 0,
+            "dumpMatched": 0,
+            "mainEventsUpdated": main_event_updated,
+        }
 
     mapped = [{"id": row.id, "pos": row.pos or 0} for row in db_rows]
-    dump_annotations = load_dual_annotations_for_result_ids([row["id"] for row in mapped])
+    dump_annotations, main_events = load_dual_annotations_and_main_event_ids(
+        [row["id"] for row in mapped]
+    )
+    main_event_updated = sync_competition_main_event_ids(main_events)
     annotated = apply_dump_annotations(mapped, dump_annotations)
 
     updates = [(global_pos, is_dual, result_id) for result_id, (global_pos, is_dual) in annotated.items()]
@@ -610,4 +654,5 @@ def run_backfill_dual_positions() -> dict:
         "updated": len(updates),
         "dualRows": dual_rows,
         "dumpMatched": len(dump_annotations),
+        "mainEventsUpdated": main_event_updated,
     }

@@ -1,0 +1,1 @@
+ALTER TABLE "competitions" ADD COLUMN "main_event_id" varchar(6);
