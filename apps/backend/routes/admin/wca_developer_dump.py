@@ -161,9 +161,7 @@ def parse_competition_main_event_ids(
     try:
         columns = _create_table_columns(sql, "competitions")
         if not columns or "id" not in columns or "main_event_id" not in columns:
-            log.warning(
-                "Developer dump competitions table missing id/main_event_id columns; skipping sync."
-            )
+            log.warning("Developer dump competitions table missing id/main_event_id columns; skipping sync.")
             return {}
         id_idx = columns.index("id")
         main_idx = columns.index("main_event_id")

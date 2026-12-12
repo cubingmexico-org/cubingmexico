@@ -323,9 +323,7 @@ def _parse_mexican_results(file_bytes: bytes, file_name: str) -> list[tuple] | N
         "Parsed %s Mexican result rows from TSV; loading dual fields and main events from developer dump.",
         len(mexican_rows),
     )
-    dump_annotations, main_events = load_dual_annotations_and_main_event_ids(
-        [row["id"] for row in mexican_rows]
-    )
+    dump_annotations, main_events = load_dual_annotations_and_main_event_ids([row["id"] for row in mexican_rows])
     sync_competition_main_event_ids(main_events)
     annotated = apply_dump_annotations(mexican_rows, dump_annotations)
     dual_count = sum(1 for _, is_dual in annotated.values() if is_dual)
@@ -623,9 +621,7 @@ def run_backfill_dual_positions() -> dict:
         }
 
     mapped = [{"id": row.id, "pos": row.pos or 0} for row in db_rows]
-    dump_annotations, main_events = load_dual_annotations_and_main_event_ids(
-        [row["id"] for row in mapped]
-    )
+    dump_annotations, main_events = load_dual_annotations_and_main_event_ids([row["id"] for row in mapped])
     main_event_updated = sync_competition_main_event_ids(main_events)
     annotated = apply_dump_annotations(mapped, dump_annotations)
 
