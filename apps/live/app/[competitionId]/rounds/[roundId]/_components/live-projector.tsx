@@ -14,6 +14,10 @@ import {
 } from "@workspace/ui/components/select";
 import { RecordValue } from "@workspace/shared/components/record-badges";
 import {
+  forecastFromLiveAttempts,
+  type FormatKind,
+} from "@workspace/shared/possible-average";
+import {
   formatLiveResultValue,
   isLiveFinalRound,
   isLiveRoundInProgress,
@@ -22,6 +26,7 @@ import {
   liveRoundEventId,
   liveRoundHasPendingPlaces,
   liveRoundLabel,
+  liveRoundNumberLabel,
   liveRoundSpectatorLabel,
   isLiveRoundCompleteForUi,
 } from "@/lib/format";
@@ -33,6 +38,7 @@ import {
 } from "@/lib/schedule";
 import { formatLiveResultPlace } from "@workspace/shared/result-format";
 import { cn } from "@workspace/ui/lib/utils";
+import type { CombinedDualRow } from "@/lib/dual-rounds";
 import type {
   EnrichedLiveCompetitor,
   EnrichedLiveResult,
@@ -48,6 +54,10 @@ import {
   LiveProjectorPodiumSlide,
 } from "./live-projector-podium-slide";
 import { LiveResultValue } from "@/app/_components/live-result-value";
+
+function resultHasAttempts(result: EnrichedLiveResult): boolean {
+  return result.attempts.some((a) => a.value !== 0) || result.best > 0;
+}
 
 const ROW_HEIGHT_PX = 52;
 const CHROME_HEIGHT_PX = 148;
@@ -77,10 +87,12 @@ export function LiveProjector({
   timeLimit,
   cutoff,
   results,
+  combinedRows = null,
   competitorsById,
   loading,
   isFinished: isFinishedProp,
   combinedMode = false,
+  forecastFormat = null,
   onRoundChange,
   onClose,
 }: {
@@ -93,20 +105,22 @@ export function LiveProjector({
   timeLimit: LiveRoundSummary["timeLimit"];
   cutoff: LiveRoundSummary["cutoff"];
   results: EnrichedLiveResult[];
+  /** When set, results table uses WCA Live–style stacked dual rows. */
+  combinedRows?: CombinedDualRow[] | null;
   competitorsById: Map<number, EnrichedLiveCompetitor>;
   loading: boolean;
   isFinished?: boolean;
   combinedMode?: boolean;
+  forecastFormat?: FormatKind | null;
   onRoundChange: (roundId: string) => void;
   onClose: () => void;
 }) {
-  const nonempty = useMemo(
-    () =>
-      results.filter(
-        (r) => r.attempts.some((a) => a.value !== 0) || r.best > 0,
-      ),
-    [results],
-  );
+  const nonempty = useMemo(() => results.filter(resultHasAttempts), [results]);
+
+  const nonemptyCombinedRows = useMemo(() => {
+    if (!combinedMode || !combinedRows?.length) return null;
+    return combinedRows.filter((row) => resultHasAttempts(row.result));
+  }, [combinedMode, combinedRows]);
 
   const [paused, setPaused] = useState(false);
   const [phase, setPhase] = useState<Phase>("showing");
@@ -139,19 +153,21 @@ export function LiveProjector({
     [showPodium, nonempty, competitorsById, combinedMode],
   );
 
+  const resultsSlideCount = nonemptyCombinedRows?.length ?? nonempty.length;
+
   const slides = useMemo((): ProjectorSlide[] => {
     const list: ProjectorSlide[] = [];
     if (podiumEntries.length > 0) {
       list.push({ kind: "podium" });
     }
-    if (nonempty.length === 0) {
+    if (resultsSlideCount === 0) {
       return list;
     }
-    for (let start = 0; start < nonempty.length; start += pageSize) {
+    for (let start = 0; start < resultsSlideCount; start += pageSize) {
       list.push({ kind: "results", start });
     }
     return list;
-  }, [podiumEntries.length, nonempty.length, pageSize]);
+  }, [podiumEntries.length, resultsSlideCount, pageSize]);
 
   const slideCount = slides.length;
   const safeSlideIndex =
@@ -180,7 +196,7 @@ export function LiveProjector({
   useEffect(() => {
     setSlideIndex(0);
     setPhase("showing");
-  }, [roundId]);
+  }, [roundId, combinedMode, forecastFormat]);
 
   useEffect(() => {
     if (slideIndex >= slideCount && slideCount > 0) {
@@ -222,12 +238,20 @@ export function LiveProjector({
     }
   }, [phase, paused, slideCount]);
 
-  const page =
-    currentSlide?.kind === "results"
+  const pageResults =
+    currentSlide?.kind === "results" && !nonemptyCombinedRows
       ? nonempty.slice(currentSlide.start, currentSlide.start + pageSize)
+      : [];
+  const pageCombined =
+    currentSlide?.kind === "results" && nonemptyCombinedRows
+      ? nonemptyCombinedRows.slice(
+          currentSlide.start,
+          currentSlide.start + pageSize,
+        )
       : [];
   const opacity = phase === "hiding" ? 0 : phase === "showing" ? 0.35 : 1;
   const advancement = liveAdvancementSummary(nonempty);
+  const showForecast = Boolean(forecastFormat) && !combinedMode;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-zinc-950 text-zinc-50">
@@ -339,9 +363,14 @@ export function LiveProjector({
               </SelectContent>
             </Select>
           </div>
-          {cutoff || timeLimit || advancement || combinedMode ? (
+          {cutoff ||
+          timeLimit ||
+          advancement ||
+          combinedMode ||
+          showForecast ? (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400">
               {combinedMode ? <span>Resultados combinados</span> : null}
+              {showForecast ? <span>Vista de pronóstico</span> : null}
               {cutoff ? (
                 <span>
                   Corte:{" "}
@@ -402,6 +431,9 @@ export function LiveProjector({
                 <th className="w-16 px-3 py-3 text-center">#</th>
                 <th className="px-3 py-3">Competidor</th>
                 <th className="px-3 py-3">Región</th>
+                {nonemptyCombinedRows ? (
+                  <th className="px-3 py-3">Ronda</th>
+                ) : null}
                 {Array.from({ length: attemptCount }, (_, i) => (
                   <th key={i} className="px-3 py-3 text-right tabular-nums">
                     {i + 1}
@@ -409,104 +441,243 @@ export function LiveProjector({
                 ))}
                 <th className="px-3 py-3 text-right">Avg</th>
                 <th className="px-3 py-3 text-right">Single</th>
+                {showForecast ? (
+                  <>
+                    <th className="px-3 py-3 text-right">BPA</th>
+                    <th className="px-3 py-3 text-right">WPA</th>
+                  </>
+                ) : null}
               </tr>
             </thead>
             <tbody>
-              {page.map((result) => {
-                const competitor = competitorsById.get(result.registration_id);
-                const attemptsByNumber = new Map(
-                  result.attempts.map((a) => [a.attempt_number, a.value]),
-                );
-                const placeLabel = combinedMode
-                  ? formatLiveResultPlace(result.global_pos, result.global_pos)
-                  : formatLiveResultPlace(result.local_pos, result.global_pos);
-                const name =
-                  competitor?.name ?? `Registrant ${result.registration_id}`;
-                const place = combinedMode
-                  ? (result.global_pos ?? result.local_pos)
-                  : (result.local_pos ?? result.global_pos);
-                const { advancement, medal } = livePlaceHighlight(
-                  result,
-                  place,
-                  { isFinal, hasPendingPlaces, isFinished },
-                );
+              {nonemptyCombinedRows
+                ? pageCombined.map((row, index) => {
+                    const competitor = competitorsById.get(row.registrationId);
+                    const showIdentity =
+                      pageCombined.findIndex(
+                        (r) => r.registrationId === row.registrationId,
+                      ) === index;
+                    const name =
+                      competitor?.name ?? `Registrant ${row.registrationId}`;
+                    const placeLabel =
+                      row.place == null
+                        ? "—"
+                        : formatLiveResultPlace(row.place, row.place);
+                    const { advancement, medal } = livePlaceHighlight(
+                      row.result,
+                      row.place,
+                      { isFinal, hasPendingPlaces, isFinished },
+                    );
+                    const attemptsByNumber = new Map(
+                      row.result.attempts.map((a) => [
+                        a.attempt_number,
+                        a.value,
+                      ]),
+                    );
 
-                return (
-                  <tr
-                    key={result.result_id}
-                    className="border-b border-zinc-900"
-                    style={{ height: ROW_HEIGHT_PX }}
-                  >
-                    <td
-                      className={livePlaceCellClassName({
-                        advancement,
-                        medal,
-                        className: "px-3 font-semibold",
-                      })}
-                    >
-                      {placeLabel}
-                    </td>
-                    <td className="px-3 font-medium">{name}</td>
-                    <td className="px-3">
-                      <LiveRegion
-                        countryIso2={competitor?.country_iso2}
-                        stateId={competitor?.stateId}
-                        stateName={competitor?.stateName}
-                        size={18}
-                        nameClassName="text-base text-zinc-300"
-                      />
-                    </td>
-                    {Array.from({ length: attemptCount }, (_, i) => {
-                      const value = attemptsByNumber.get(i + 1);
-                      return (
-                        <td key={i} className="px-3 text-right tabular-nums">
-                          {value == null ? (
-                            "—"
-                          ) : (
+                    return (
+                      <tr
+                        key={`${row.result.result_id}-${row.result.round_wcif_id}`}
+                        className="border-b border-zinc-900"
+                        style={{ height: ROW_HEIGHT_PX }}
+                      >
+                        <td
+                          className={
+                            showIdentity
+                              ? livePlaceCellClassName({
+                                  advancement,
+                                  medal,
+                                  className: "px-3 font-semibold",
+                                })
+                              : "px-3"
+                          }
+                        >
+                          {showIdentity ? placeLabel : null}
+                        </td>
+                        <td className="px-3 font-medium">
+                          {showIdentity ? name : null}
+                        </td>
+                        <td className="px-3">
+                          {showIdentity ? (
+                            <LiveRegion
+                              countryIso2={competitor?.country_iso2}
+                              stateId={competitor?.stateId}
+                              stateName={competitor?.stateName}
+                              size={18}
+                              nameClassName="text-base text-zinc-300"
+                            />
+                          ) : null}
+                        </td>
+                        <td className="px-3 text-zinc-400 whitespace-nowrap">
+                          {liveRoundNumberLabel(row.result.round_wcif_id)}
+                        </td>
+                        {Array.from({ length: attemptCount }, (_, i) => {
+                          const value = attemptsByNumber.get(i + 1);
+                          return (
+                            <td
+                              key={i}
+                              className="px-3 text-right tabular-nums"
+                            >
+                              {value == null ? (
+                                "—"
+                              ) : (
+                                <LiveResultValue
+                                  eventId={eventId}
+                                  value={value}
+                                  type="single"
+                                />
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="whitespace-nowrap px-3 text-right">
+                          <RecordValue
+                            regional={row.result.average_record_tag}
+                            state={row.result.stateAverageRecord}
+                          >
                             <LiveResultValue
                               eventId={eventId}
-                              value={value}
+                              value={row.result.average}
+                              type="average"
+                            />
+                          </RecordValue>
+                        </td>
+                        <td className="whitespace-nowrap px-3 text-right">
+                          <RecordValue
+                            regional={row.result.single_record_tag}
+                            state={row.result.stateSingleRecord}
+                          >
+                            <LiveResultValue
+                              eventId={eventId}
+                              value={row.result.best}
                               type="single"
                             />
-                          )}
+                          </RecordValue>
                         </td>
-                      );
-                    })}
-                    <td className="whitespace-nowrap px-3 text-right">
-                      <RecordValue
-                        regional={result.average_record_tag}
-                        state={result.stateAverageRecord}
+                      </tr>
+                    );
+                  })
+                : pageResults.map((result) => {
+                    const competitor = competitorsById.get(
+                      result.registration_id,
+                    );
+                    const attemptsByNumber = new Map(
+                      result.attempts.map((a) => [a.attempt_number, a.value]),
+                    );
+                    const placeLabel = formatLiveResultPlace(
+                      result.local_pos,
+                      result.global_pos,
+                    );
+                    const name =
+                      competitor?.name ??
+                      `Registrant ${result.registration_id}`;
+                    const place = result.local_pos ?? result.global_pos;
+                    const { advancement, medal } = livePlaceHighlight(
+                      result,
+                      place,
+                      { isFinal, hasPendingPlaces, isFinished },
+                    );
+                    const forecast =
+                      forecastFormat != null
+                        ? forecastFromLiveAttempts(
+                            result.attempts,
+                            forecastFormat,
+                          )
+                        : null;
+
+                    return (
+                      <tr
+                        key={result.result_id}
+                        className="border-b border-zinc-900"
+                        style={{ height: ROW_HEIGHT_PX }}
                       >
-                        {
-                          <LiveResultValue
-                            eventId={eventId}
-                            value={result.average}
-                            type="average"
+                        <td
+                          className={livePlaceCellClassName({
+                            advancement,
+                            medal,
+                            className: "px-3 font-semibold",
+                          })}
+                        >
+                          {placeLabel}
+                        </td>
+                        <td className="px-3 font-medium">{name}</td>
+                        <td className="px-3">
+                          <LiveRegion
+                            countryIso2={competitor?.country_iso2}
+                            stateId={competitor?.stateId}
+                            stateName={competitor?.stateName}
+                            size={18}
+                            nameClassName="text-base text-zinc-300"
                           />
-                        }
-                      </RecordValue>
-                    </td>
-                    <td className="whitespace-nowrap px-3 text-right">
-                      <RecordValue
-                        regional={result.single_record_tag}
-                        state={result.stateSingleRecord}
-                      >
-                        {
-                          <LiveResultValue
-                            eventId={eventId}
-                            value={result.best}
-                            type="single"
-                          />
-                        }
-                      </RecordValue>
-                    </td>
-                  </tr>
-                );
-              })}
+                        </td>
+                        {Array.from({ length: attemptCount }, (_, i) => {
+                          const value = attemptsByNumber.get(i + 1);
+                          return (
+                            <td
+                              key={i}
+                              className="px-3 text-right tabular-nums"
+                            >
+                              {value == null ? (
+                                "—"
+                              ) : (
+                                <LiveResultValue
+                                  eventId={eventId}
+                                  value={value}
+                                  type="single"
+                                />
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="whitespace-nowrap px-3 text-right">
+                          <RecordValue
+                            regional={result.average_record_tag}
+                            state={result.stateAverageRecord}
+                          >
+                            <LiveResultValue
+                              eventId={eventId}
+                              value={result.average}
+                              type="average"
+                            />
+                          </RecordValue>
+                        </td>
+                        <td className="whitespace-nowrap px-3 text-right">
+                          <RecordValue
+                            regional={result.single_record_tag}
+                            state={result.stateSingleRecord}
+                          >
+                            <LiveResultValue
+                              eventId={eventId}
+                              value={result.best}
+                              type="single"
+                            />
+                          </RecordValue>
+                        </td>
+                        {forecast ? (
+                          <>
+                            <td className="whitespace-nowrap px-3 text-right">
+                              <LiveResultValue
+                                eventId={eventId}
+                                value={forecast.bpa}
+                                type="average"
+                              />
+                            </td>
+                            <td className="whitespace-nowrap px-3 text-right">
+                              <LiveResultValue
+                                eventId={eventId}
+                                value={forecast.wpa}
+                                type="average"
+                              />
+                            </td>
+                          </>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
             </tbody>
           </table>
         )}
-        {!loading && nonempty.length === 0 ? (
+        {!loading && resultsSlideCount === 0 ? (
           <p className="p-8 text-center text-zinc-400">
             Aún no hay resultados para proyectar en esta ronda.
           </p>
