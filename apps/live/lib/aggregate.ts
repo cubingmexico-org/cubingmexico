@@ -301,6 +301,25 @@ export function filterLivePersonResults(
   });
 }
 
+/** Registrant IDs that have at least one scoretaking result row. */
+export function registrantIdsWithLiveResults(
+  rounds: readonly EnrichedLiveRoundDetails[],
+): Set<number> {
+  const withResults = new Set<number>();
+  for (const round of rounds) {
+    const registrantByRegistrationId = new Map(
+      round.competitors.map((c) => [c.id, c.registrant_id]),
+    );
+    for (const result of round.results) {
+      const registrantId = registrantByRegistrationId.get(
+        result.registration_id,
+      );
+      if (registrantId != null) withResults.add(registrantId);
+    }
+  }
+  return withResults;
+}
+
 /** Rounds that likely have results worth fetching for aggregates. */
 export function roundsWorthFetching(
   rounds: readonly {

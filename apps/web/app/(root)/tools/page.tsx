@@ -74,7 +74,7 @@ export default function Page(): React.JSX.Element {
           />
         </div>
 
-        <div className="p-6 border-b last:border-b-0">
+        <div className="p-6 border-b">
           <h3 className="text-xl font-semibold">Tiempo límite acumulativo</h3>
           <p className="my-2">
             Calcula cuánto tiempo te queda bajo un límite de tiempo acumulativo
@@ -83,6 +83,23 @@ export default function Page(): React.JSX.Element {
           <div className="flex flex-wrap gap-2 mt-4">
             <Link
               href="/tools/limite"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Abrir
+            </Link>
+          </div>
+        </div>
+
+        <div className="p-6 border-b last:border-b-0">
+          <h3 className="text-xl font-semibold">BPA y WPA</h3>
+          <p className="my-2">
+            Calcula el mejor y el peor promedio posible (BPA y WPA) en Ao5 o
+            Mo3, y el tiempo que necesitas en el último intento para un promedio
+            objetivo.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Link
+              href="/tools/promedio"
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               Abrir

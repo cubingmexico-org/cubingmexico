@@ -1,3 +1,4 @@
+import { parseLiveRoundId } from "./format";
 import type { EnrichedLiveCompetitor, EnrichedLiveResult } from "./types";
 
 type WcifRoundLike = {
@@ -72,6 +73,73 @@ export function siblingLinkedRoundId(
   return siblings?.[0] ?? null;
 }
 
+/** True when scoretaking places show a dual-round combined rank. */
+export function resultsLookDual(
+  results: readonly {
+    local_pos?: number | null;
+    global_pos?: number | null;
+  }[],
+): boolean {
+  return results.some(
+    (result) =>
+      result.local_pos != null &&
+      result.global_pos != null &&
+      result.local_pos !== result.global_pos,
+  );
+}
+
+/**
+ * Sibling of a Dual pair (Reg 9v1: first two rounds of an event).
+ * Prefer the ordered rounds list when available; otherwise only r1↔r2.
+ */
+export function inferDualSiblingRoundId(
+  roundId: string,
+  allRoundIds: readonly string[] = [],
+): string | null {
+  const parsed = parseLiveRoundId(roundId);
+  if (!parsed) return null;
+
+  const eventRounds = allRoundIds
+    .map((id) => {
+      const p = parseLiveRoundId(id);
+      return p && p.eventId === parsed.eventId ? { id, ...p } : null;
+    })
+    .filter((p): p is { id: string; eventId: string; roundNumber: number } =>
+      Boolean(p),
+    )
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+
+  if (eventRounds.length >= 2) {
+    const first = eventRounds[0]!;
+    const second = eventRounds[1]!;
+    if (roundId === first.id) return second.id;
+    if (roundId === second.id) return first.id;
+    return null;
+  }
+
+  if (parsed.roundNumber === 1) return `${parsed.eventId}-r2`;
+  if (parsed.roundNumber === 2) return `${parsed.eventId}-r1`;
+  return null;
+}
+
+/**
+ * Prefer WCIF links; when absent (common after the meet), use live dual ranks
+ * plus first-two-rounds inference.
+ */
+export function resolveLinkedRoundId(args: {
+  roundId: string;
+  wcifLinkedRoundId: string | null | undefined;
+  allRoundIds?: readonly string[];
+  results: readonly {
+    local_pos?: number | null;
+    global_pos?: number | null;
+  }[];
+}): string | null {
+  if (args.wcifLinkedRoundId) return args.wcifLinkedRoundId;
+  if (!resultsLookDual(args.results)) return null;
+  return inferDualSiblingRoundId(args.roundId, args.allRoundIds ?? []);
+}
+
 function resultHasAttempts(result: EnrichedLiveResult): boolean {
   return result.attempts.some((a) => a.value !== 0) || result.best > 0;
 }
@@ -117,6 +185,10 @@ export function preferDualResult(
 
 export function combinedPlace(result: EnrichedLiveResult): number | null {
   return result.global_pos ?? result.local_pos ?? null;
+}
+
+function roundNumberOf(result: EnrichedLiveResult): number {
+  return parseLiveRoundId(result.round_wcif_id)?.roundNumber ?? 0;
 }
 
 export function mergeDualRoundResults(args: {
@@ -171,6 +243,81 @@ export function mergeDualRoundResults(args: {
 
   return {
     results,
+    competitors: [...competitorsById.values()],
+  };
+}
+
+/** One table row in WCA Live–style combined dual view. */
+export type CombinedDualRow = {
+  result: EnrichedLiveResult;
+  registrationId: number;
+  /** Place / name / region only render on the first row of a competitor group. */
+  isFirstInGroup: boolean;
+  place: number | null;
+};
+
+/**
+ * Stack both dual rounds per competitor (higher round number first), sorted by
+ * combined place — matches WCA Live “Show combined results”.
+ */
+export function buildCombinedDualRows(args: {
+  activeResults: readonly EnrichedLiveResult[];
+  activeCompetitors: readonly EnrichedLiveCompetitor[];
+  siblingResults: readonly EnrichedLiveResult[];
+  siblingCompetitors: readonly EnrichedLiveCompetitor[];
+  format?: string | null;
+}): {
+  rows: CombinedDualRow[];
+  competitors: EnrichedLiveCompetitor[];
+} {
+  const byReg = new Map<number, EnrichedLiveResult[]>();
+  for (const result of [...args.activeResults, ...args.siblingResults]) {
+    const list = byReg.get(result.registration_id) ?? [];
+    list.push(result);
+    byReg.set(result.registration_id, list);
+  }
+
+  const byAverage =
+    args.format != null ? roundSortsByAverage(args.format) : undefined;
+
+  const groups = [...byReg.entries()].map(([registrationId, results]) => {
+    const preferred = preferDualResult(results[0], results[1], byAverage);
+    const place = preferred ? combinedPlace(preferred) : null;
+    const ordered = [...results].sort(
+      (a, b) => roundNumberOf(b) - roundNumberOf(a),
+    );
+    return { registrationId, place, results: ordered };
+  });
+
+  groups.sort((a, b) => {
+    const aPos = a.place ?? 9999;
+    const bPos = b.place ?? 9999;
+    if (aPos !== bPos) return aPos - bPos;
+    return a.registrationId - b.registrationId;
+  });
+
+  const rows: CombinedDualRow[] = [];
+  for (const group of groups) {
+    group.results.forEach((result, index) => {
+      rows.push({
+        result,
+        registrationId: group.registrationId,
+        isFirstInGroup: index === 0,
+        place: group.place,
+      });
+    });
+  }
+
+  const competitorsById = new Map<number, EnrichedLiveCompetitor>();
+  for (const competitor of [
+    ...args.siblingCompetitors,
+    ...args.activeCompetitors,
+  ]) {
+    competitorsById.set(competitor.id, competitor);
+  }
+
+  return {
+    rows,
     competitors: [...competitorsById.values()],
   };
 }

@@ -13,11 +13,13 @@ import type { StoredCheckInStatus } from "./check-in";
 import { getCheckInStatusMap } from "./check-in-store";
 import {
   filterLivePersonResults,
+  registrantIdsWithLiveResults,
   roundsWorthFetching,
   type LivePersonResultEntry,
 } from "./aggregate";
 import { liveRoundEventId } from "./format";
 import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
+import type { EnrichedLiveRoundDetails } from "./types";
 import {
   getPersonAffiliations,
   type PersonAffiliations,
@@ -215,6 +217,15 @@ export async function buildLivePersonResultsPayload(
   const affiliationsPromise = selectedWcaId
     ? getPersonAffiliations(selectedWcaId).catch(() => null)
     : Promise.resolve(null);
+
+  const lockedRounds = new Set(
+    roundsResponse.rounds.filter((r) => r.state === "locked").map((r) => r.id),
+  );
+  const freshMsForRound = (id: string) =>
+    lockedRounds.has(id) ? 60_000 : undefined;
+
+  let enrichedForHasResults: EnrichedLiveRoundDetails[] = [];
+
   if (wcaId || registrantId != null) {
     // Only the person's registered events can hold their results, so skip the rest
     // (a competition can have 30+ rounds; fetching them all is slow and trips WCA's
@@ -231,32 +242,41 @@ export async function buildLivePersonResultsPayload(
     const roundIds = roundsWorthFetching(roundsResponse.rounds).filter(
       (id) => !personEvents || personEvents.has(liveRoundEventId(id)),
     );
-    const lockedRounds = new Set(
-      roundsResponse.rounds
-        .filter((r) => r.state === "locked")
-        .map((r) => r.id),
-    );
     const enriched = await fetchEnrichedLiveRoundDetailsBatch(
       competitionId,
       roundIds,
       meta,
       undefined,
-      {
-        // Locked rounds rarely change, so reuse them for a minute.
-        freshMsForRound: (id) => (lockedRounds.has(id) ? 60_000 : undefined),
-      },
+      { freshMsForRound },
     );
+    enrichedForHasResults = enriched;
     results = filterLivePersonResults(
       enriched,
       { wcaId, registrantId },
       roundsResponse.rounds.map((r) => r.id),
     );
     prs = await computePersonPrs(competitionId, meta, enriched, results);
+  } else {
+    // List view: scan rounds with progress so we can mute people without results.
+    const roundIds = roundsWorthFetching(roundsResponse.rounds);
+    enrichedForHasResults = await fetchEnrichedLiveRoundDetailsBatch(
+      competitionId,
+      roundIds,
+      meta,
+      undefined,
+      { freshMsForRound },
+    );
   }
+
+  const withResults = registrantIdsWithLiveResults(enrichedForHasResults);
+  const personsWithFlags = persons.map((person) => ({
+    ...person,
+    hasResults: withResults.has(person.registrantId),
+  }));
 
   return {
     competition: meta,
-    persons,
+    persons: personsWithFlags,
     events,
     states,
     results,
