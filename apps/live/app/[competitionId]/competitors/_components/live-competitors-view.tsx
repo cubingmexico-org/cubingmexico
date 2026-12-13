@@ -541,6 +541,7 @@ export function LiveCompetitorsView({
                 const isMe = Boolean(
                   sessionWcaId && person.wcaId === sessionWcaId,
                 );
+                const muted = person.hasResults === false;
 
                 return (
                   <li key={key}>
@@ -552,10 +553,16 @@ export function LiveCompetitorsView({
                       className={cn(
                         "flex w-full flex-col gap-1.5 px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
                         selected && "bg-muted",
+                        muted && "text-muted-foreground opacity-60",
                       )}
                     >
                       <div className="flex w-full items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate font-medium">
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 truncate font-medium",
+                            muted && "font-normal",
+                          )}
+                        >
                           {person.name}
                         </span>
                         {isMe ? <Badge variant="secondary">Tú</Badge> : null}

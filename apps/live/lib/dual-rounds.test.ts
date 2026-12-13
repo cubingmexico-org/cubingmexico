@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { EnrichedLiveCompetitor, EnrichedLiveResult } from "./types";
 import {
+  buildCombinedDualRows,
   extractLinkedRoundIdsByRound,
+  inferDualSiblingRoundId,
   mergeDualRoundResults,
   preferDualResult,
+  resolveLinkedRoundId,
+  resultsLookDual,
   siblingLinkedRoundId,
 } from "./dual-rounds";
 
@@ -182,5 +186,90 @@ describe("dual rounds", () => {
       siblingCompetitors: [competitor(1, "Ana")],
     });
     expect(merged.results[0]?.best).toBe(43421);
+  });
+
+  it("detects dual ranks from live results when WCIF links are gone", () => {
+    expect(
+      resultsLookDual([
+        { local_pos: 4, global_pos: 5 },
+        { local_pos: 1, global_pos: 1 },
+      ]),
+    ).toBe(true);
+    expect(resultsLookDual([{ local_pos: 1, global_pos: 1 }])).toBe(false);
+  });
+
+  it("infers sibling as the other of the first two event rounds", () => {
+    const ids = ["333-r1", "333-r2", "333-r3", "222-r1"];
+    expect(inferDualSiblingRoundId("333-r1", ids)).toBe("333-r2");
+    expect(inferDualSiblingRoundId("333-r2", ids)).toBe("333-r1");
+    expect(inferDualSiblingRoundId("333-r3", ids)).toBeNull();
+  });
+
+  it("resolves Enguasados-shaped duals via live ranks when WCIF has advancement", () => {
+    expect(
+      resolveLinkedRoundId({
+        roundId: "333-r2",
+        wcifLinkedRoundId: null,
+        allRoundIds: ["333-r1", "333-r2", "333-r3"],
+        results: [{ local_pos: 4, global_pos: 5 }],
+      }),
+    ).toBe("333-r1");
+    expect(
+      resolveLinkedRoundId({
+        roundId: "333-r3",
+        wcifLinkedRoundId: null,
+        allRoundIds: ["333-r1", "333-r2", "333-r3"],
+        results: [{ local_pos: 1, global_pos: 1 }],
+      }),
+    ).toBeNull();
+  });
+
+  it("builds stacked combined rows sorted by global place", () => {
+    const stacked = buildCombinedDualRows({
+      format: "a",
+      activeResults: [
+        result({
+          registration_id: 1,
+          result_id: 10,
+          local_pos: 1,
+          global_pos: 2,
+          best: 1100,
+          average: 1200,
+          attempts: [{ attempt_number: 1, value: 1100 }],
+          round_wcif_id: "333-r2",
+        }),
+      ],
+      activeCompetitors: [competitor(1, "Ana")],
+      siblingResults: [
+        result({
+          registration_id: 1,
+          result_id: 11,
+          local_pos: 2,
+          global_pos: 2,
+          best: 1300,
+          average: 1400,
+          attempts: [{ attempt_number: 1, value: 1300 }],
+          round_wcif_id: "333-r1",
+        }),
+        result({
+          registration_id: 2,
+          result_id: 12,
+          local_pos: 1,
+          global_pos: 1,
+          best: 1000,
+          average: 1050,
+          attempts: [{ attempt_number: 1, value: 1000 }],
+          round_wcif_id: "333-r1",
+        }),
+      ],
+      siblingCompetitors: [competitor(1, "Ana"), competitor(2, "Beto")],
+    });
+
+    expect(stacked.rows.map((row) => row.registrationId)).toEqual([2, 1, 1]);
+    expect(stacked.rows[0]?.isFirstInGroup).toBe(true);
+    expect(stacked.rows[1]?.isFirstInGroup).toBe(true);
+    expect(stacked.rows[2]?.isFirstInGroup).toBe(false);
+    expect(stacked.rows[1]?.result.round_wcif_id).toBe("333-r2");
+    expect(stacked.rows[2]?.result.round_wcif_id).toBe("333-r1");
   });
 });

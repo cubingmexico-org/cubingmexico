@@ -2,82 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@workspace/ui/components/button";
-import { Input } from "@workspace/ui/components/input";
-import { Label } from "@workspace/ui/components/label";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group";
-import { cn } from "@workspace/ui/lib/utils";
-import {
-  digitsToCentiseconds,
-  formatDigitTime,
-  formatDigitsDisplay,
-  remainingCentiseconds,
-  sanitizeDigitInput,
-} from "@/lib/digit-time";
+import { formatDigitTime, remainingCentiseconds } from "@/lib/digit-time";
+import { DigitTimeInput } from "../../_components/digit-time-input";
 
 type AttemptCount = "3" | "5";
-
-function DigitTimeInput({
-  id,
-  label,
-  placeholder,
-  digits,
-  onDigitsChange,
-  hint,
-}: {
-  id: string;
-  label: string;
-  placeholder: string;
-  digits: string;
-  onDigitsChange: (digits: string) => void;
-  hint?: string;
-}) {
-  const display = formatDigitsDisplay(digits);
-  const parsed = digitsToCentiseconds(digits);
-  const invalid = parsed === "invalid";
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const incoming = e.target.value;
-    const nextDigits = sanitizeDigitInput(incoming);
-
-    // Deleting a formatting character (":" / ".") leaves the same digits;
-    // treat that as removing the last digit (digit-pad backspace).
-    if (
-      incoming.length < display.length &&
-      nextDigits.length >= digits.length
-    ) {
-      onDigitsChange(digits.slice(0, -1));
-      return;
-    }
-
-    onDigitsChange(nextDigits);
-  }
-
-  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
-    e.preventDefault();
-    onDigitsChange(sanitizeDigitInput(e.clipboardData.getData("text")));
-  }
-
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder={placeholder}
-        value={display}
-        aria-invalid={invalid || undefined}
-        className={cn(invalid && "border-destructive")}
-        onChange={handleChange}
-        onPaste={handlePaste}
-      />
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
 
 export function LimitCalculator() {
   const [attemptCount, setAttemptCount] = useState<AttemptCount>("3");

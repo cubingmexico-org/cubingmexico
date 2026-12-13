@@ -14,6 +14,11 @@ export type LiveWcifPerson = {
   stateName: string | null;
   /** Live check-in status, filled in from the database (absent = unknown). */
   checkInStatus?: "present" | "absent" | "pending";
+  /**
+   * True when at least one scoretaking result row exists in a fetched round.
+   * Undefined when the list payload has not scanned rounds yet.
+   */
+  hasResults?: boolean;
 };
 
 type WcifPersonLike = {

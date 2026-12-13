@@ -255,6 +255,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     },
     {
+      url: "https://www.cubingmexico.net/tools/promedio",
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
       url: "https://www.cubingmexico.net/docs",
       changeFrequency: "monthly",
       priority: 0.6,

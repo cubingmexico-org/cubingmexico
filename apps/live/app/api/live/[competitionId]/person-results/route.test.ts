@@ -113,7 +113,7 @@ describe("GET /api/live/[competitionId]/person-results", () => {
     expect(fetchLiveRounds).not.toHaveBeenCalled();
   });
 
-  it("returns persons without fetching rounds when no filter", async () => {
+  it("returns persons and skips round details when no rounds have progress", async () => {
     fetchLiveCompetitionMeta.mockResolvedValue(meta);
     fetchLiveRounds.mockResolvedValue({ rounds: [] });
 
@@ -122,6 +122,7 @@ describe("GET /api/live/[competitionId]/person-results", () => {
 
     expect(response.status).toBe(200);
     expect(body.data.persons).toHaveLength(1);
+    expect(body.data.persons[0].hasResults).toBe(false);
     expect(body.data.results).toEqual([]);
     expect(fetchLiveRoundDetails).not.toHaveBeenCalled();
   });
