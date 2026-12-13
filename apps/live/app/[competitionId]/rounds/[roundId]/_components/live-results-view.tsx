@@ -103,7 +103,6 @@ export function LiveResultsView({
   }, [rounds, activeRoundId, roundIds, data.results]);
 
   const forecastFormat = formatKindFromRoundFormat(data.format);
-  const showForecastToggle = Boolean(forecastFormat) && !combinedMode;
 
   const fetchRound = useCallback(
     async (roundId: string, { silent }: { silent?: boolean } = {}) => {
@@ -308,7 +307,13 @@ export function LiveResultsView({
   const isFinished = isLiveRoundCompleteForUi(roundCounts, sortedResults);
   const advancement = liveAdvancementSummary(sortedResults);
   const showCombinedToggle = Boolean(linkedRoundId);
+  const showForecastToggle =
+    Boolean(forecastFormat) && !combinedMode && !isFinished;
   const showForecast = forecastMode && showForecastToggle && forecastFormat;
+
+  useEffect(() => {
+    if (isFinished && forecastMode) setForecastMode(false);
+  }, [isFinished, forecastMode]);
 
   if (projectorOpen) {
     return (
@@ -323,10 +328,12 @@ export function LiveResultsView({
         timeLimit={data.timeLimit}
         cutoff={data.cutoff}
         results={projectorResults}
+        combinedRows={combinedStacked?.rows ?? null}
         competitorsById={competitorsById}
         loading={roundLoading}
         isFinished={isFinished}
         combinedMode={combinedActive}
+        forecastFormat={showForecast ? forecastFormat : null}
         onRoundChange={selectRound}
         onClose={() => setProjectorOpen(false)}
       />
