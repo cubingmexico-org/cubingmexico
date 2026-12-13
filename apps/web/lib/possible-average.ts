@@ -2,7 +2,6 @@ import { digitsToCentiseconds, formatDigitTime } from "@/lib/digit-time";
 import {
   computeAverage,
   computePossibleAverages,
-  computeTargetNeed,
   DNF,
   type AttemptValue,
   type FormatKind,
