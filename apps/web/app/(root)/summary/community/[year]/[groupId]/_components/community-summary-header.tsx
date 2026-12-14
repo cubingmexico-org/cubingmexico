@@ -8,7 +8,10 @@ import { groupHref, groupKindLabel, groupSummaryHref } from "@/lib/groups";
 import { Stat } from "../../../../_components/summary-stat";
 import { SummaryYearNav } from "../../../../_components/summary-year-nav";
 import { teamInitials } from "../../../../_lib/format";
+import { toShareImageSrc } from "../../../../_lib/share-image";
 import type { CommunityAnnualSummary } from "../_lib/queries";
+import { getGroupShareHighlights } from "../_lib/share-highlights";
+import { CommunitySummaryShareButton } from "./community-summary-share-button";
 
 export function CommunitySummaryHeader({
   summary,
@@ -17,6 +20,16 @@ export function CommunitySummaryHeader({
 }) {
   const { group, year, availableYears } = summary;
   const href = groupHref(group.kind, group.id);
+
+  const shareData = {
+    name: group.name,
+    groupId: group.id,
+    kind: group.kind,
+    regionLabel: group.regionLabel,
+    image: toShareImageSrc(group.image),
+    year,
+    highlights: getGroupShareHighlights(summary),
+  };
 
   return (
     <div className="min-w-0 space-y-3 text-center">
@@ -66,6 +79,11 @@ export function CommunitySummaryHeader({
           groupSummaryHref(group.kind, availableYear, group.id)
         }
       />
+      {shareData.highlights.length > 0 && (
+        <div className="flex justify-center pt-1">
+          <CommunitySummaryShareButton data={shareData} />
+        </div>
+      )}
     </div>
   );
 }
