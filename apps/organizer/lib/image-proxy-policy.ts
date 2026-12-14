@@ -6,7 +6,13 @@ function matchesDomain(host: string, domain: string): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-const SOURCE_DOMAINS = ["worldcubeassociation.org", "utfs.io", "ufs.sh"];
+const SOURCE_DOMAINS = [
+  "worldcubeassociation.org",
+  "utfs.io",
+  "ufs.sh",
+  "flagcdn.com",
+  "public.blob.vercel-storage.com",
+];
 
 // WCA Active Storage redirects to signed S3 URLs; only reachable as a redirect hop.
 const REDIRECT_ONLY_DOMAINS = ["amazonaws.com"];

@@ -72,13 +72,16 @@ export function TeamStateMap({ statesData }: TeamStateMapProps) {
       map.fitBounds(bounds, { padding: [20, 20], maxZoom: 8 });
     }
 
-    requestAnimationFrame(() => {
+    const rafId = requestAnimationFrame(() => {
+      if (mapRef.current !== map || !map.getContainer()) return;
       map.invalidateSize();
     });
 
     return () => {
+      cancelAnimationFrame(rafId);
       map.remove();
       mapRef.current = null;
+      delete node._leaflet_id;
     };
   }, [statesData, resolvedTheme]);
 

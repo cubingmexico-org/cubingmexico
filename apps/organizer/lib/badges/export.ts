@@ -68,7 +68,7 @@ export function createBadgeExporters({
             const blob = await canvasToBlob(
               await createCanvasForSide(person, side),
             );
-            if (blob) downloadBlob(blob, badgeFileName(person, side, "png"));
+            downloadBlob(blob, badgeFileName(person, side, "png"));
           }
           return;
         }
@@ -80,7 +80,7 @@ export function createBadgeExporters({
                 const blob = await canvasToBlob(
                   await createCanvasForSide(person, side),
                 );
-                if (blob) zip.file(badgeFileName(person, side, "png"), blob);
+                zip.file(badgeFileName(person, side, "png"), blob);
               }),
             ),
           );
@@ -118,11 +118,9 @@ export function createBadgeExporters({
                 const base64 = canvasToJpegBase64(
                   await createCanvasForSide(person, side),
                 );
-                if (base64) {
-                  zip.file(badgeFileName(person, side, "jpg"), base64, {
-                    base64: true,
-                  });
-                }
+                zip.file(badgeFileName(person, side, "jpg"), base64, {
+                  base64: true,
+                });
               }),
             ),
           );

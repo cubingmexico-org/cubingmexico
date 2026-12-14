@@ -17,8 +17,10 @@ import {
   DesignLibraryDialog,
   type DesignLibraryDialogProps,
 } from "@/components/design-library-dialog";
+import { canvasToBlob } from "@/lib/badges/download";
 import { createCanvasForSide } from "@/lib/badges/preview-canvas";
 import { registerBundledFonts } from "@/lib/load-fonts";
+import { toast } from "sonner";
 
 interface CanvasProps {
   states: State[];
@@ -29,9 +31,9 @@ interface CanvasProps {
   competitionLogoUrl?: string | null;
 }
 
-function openCanvas(canvas: HTMLCanvasElement) {
-  canvas.toBlob((blob) => {
-    if (!blob) return;
+async function openCanvas(canvas: HTMLCanvasElement) {
+  try {
+    const blob = await canvasToBlob(canvas);
     const url = URL.createObjectURL(blob);
     const newWindow = window.open(url, "_blank");
 
@@ -41,7 +43,13 @@ function openCanvas(canvas: HTMLCanvasElement) {
         URL.revokeObjectURL(url);
       };
     }
-  });
+  } catch (error) {
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : "No se pudo abrir la vista previa del gafete",
+    );
+  }
 }
 
 export function Canvas({
@@ -103,7 +111,7 @@ export function Canvas({
 
     if (!canvas) return;
 
-    openCanvas(canvas);
+    void openCanvas(canvas);
   };
 
   return (

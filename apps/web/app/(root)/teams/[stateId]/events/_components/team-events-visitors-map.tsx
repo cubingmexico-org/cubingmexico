@@ -126,13 +126,16 @@ export function TeamEventsVisitorsMap({
       map.fitBounds(bounds, { padding: [12, 12] });
     }
 
-    requestAnimationFrame(() => {
+    const rafId = requestAnimationFrame(() => {
+      if (mapRef.current !== map || !map.getContainer()) return;
       map.invalidateSize();
     });
 
     return () => {
+      cancelAnimationFrame(rafId);
       map.remove();
       mapRef.current = null;
+      delete node._leaflet_id;
     };
   }, [statesData, counts, homeStateId, resolvedTheme]);
 

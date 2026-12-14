@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { prepareShareImageBuffer } from "@workspace/shared/share-image-proxy";
 
 const ALLOWED_HOSTS = new Set([
   "avatars.worldcubeassociation.org",
   "www.worldcubeassociation.org",
   "worldcubeassociation.org",
+  "flagcdn.com",
 ]);
 
 function isAllowedImageUrl(raw: string): URL | null {
@@ -61,14 +63,18 @@ export async function GET(request: NextRequest) {
     }
 
     const buffer = await upstream.arrayBuffer();
-    if (buffer.byteLength === 0 || buffer.byteLength > 2_000_000) {
-      return NextResponse.json({ error: "Image too large" }, { status: 400 });
+    const prepared = await prepareShareImageBuffer(buffer, contentType);
+    if (!prepared.ok) {
+      return NextResponse.json(
+        { error: prepared.error },
+        { status: prepared.status },
+      );
     }
 
-    return new NextResponse(buffer, {
+    return new NextResponse(new Uint8Array(prepared.body), {
       status: 200,
       headers: {
-        "Content-Type": contentType,
+        "Content-Type": prepared.contentType,
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
       },
     });

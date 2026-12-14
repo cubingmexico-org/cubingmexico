@@ -67,21 +67,46 @@ function normalizeCaptureError(error: unknown): Error {
 
 const IMAGE_WAIT_MS = 8_000;
 
+function imageSrc(img: HTMLImageElement): string {
+  return img.currentSrc || img.src || "";
+}
+
+function isUnusableImageSrc(src: string): boolean {
+  if (!src) return true;
+  // Browsers resolve empty/relative src to the document URL, which is not an image.
+  if (typeof window !== "undefined" && src === window.location.href) {
+    return true;
+  }
+  return src.startsWith("data:application/json");
+}
+
 async function waitForImages(node: HTMLElement): Promise<void> {
   const images = Array.from(node.querySelectorAll("img"));
+
   await Promise.all(
     images.map(async (img) => {
-      // Already loaded successfully, or already failed (complete + 0 width).
-      if (img.complete) return;
-      await new Promise<void>((resolve) => {
-        const done = () => {
-          window.clearTimeout(timeout);
-          resolve();
-        };
-        const timeout = window.setTimeout(done, IMAGE_WAIT_MS);
-        img.addEventListener("load", done, { once: true });
-        img.addEventListener("error", done, { once: true });
-      });
+      const src = imageSrc(img);
+      // Drop empty / document-URL / JSON-error srcs so html-to-image does not fail.
+      if (isUnusableImageSrc(src)) {
+        img.remove();
+        return;
+      }
+
+      if (!img.complete) {
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            window.clearTimeout(timeout);
+            resolve();
+          };
+          const timeout = window.setTimeout(done, IMAGE_WAIT_MS);
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+        });
+      }
+
+      if (img.naturalWidth === 0) {
+        img.remove();
+      }
     }),
   );
 }
