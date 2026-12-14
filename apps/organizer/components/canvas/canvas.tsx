@@ -111,7 +111,7 @@ export function Canvas({
 
     if (!canvas) return;
 
-    openCanvas(canvas);
+    void openCanvas(canvas);
   };
 
   return (
