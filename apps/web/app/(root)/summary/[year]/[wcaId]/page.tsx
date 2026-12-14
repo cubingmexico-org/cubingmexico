@@ -6,7 +6,6 @@ import type { GeoJSONProps } from "react-leaflet";
 import { getPerson, getStatesGeoJSON } from "@/db/queries";
 import { getPersonAvatarFromWCA } from "@/app/(root)/persons/[id]/_lib/queries";
 import { SummaryLoading } from "../../_components/summary-loading";
-import { canAccessAnnualSummary } from "../../_lib/summary-access";
 import { getAnnualSummary } from "./_lib/queries";
 import { getShareGoalsForPerson } from "./_lib/share-goals";
 import { getPersonYearUnofficial } from "./_lib/unofficial";
@@ -26,13 +25,6 @@ function parseYear(raw: string): number | null {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!(await canAccessAnnualSummary())) {
-    return {
-      title: "Resumen no encontrado | Cubing México",
-      robots: { index: false, follow: false },
-    };
-  }
-
   const { year: yearRaw, wcaId } = await params;
   const year = parseYear(yearRaw);
   const person = await getPerson(wcaId);
@@ -87,10 +79,6 @@ async function SummaryPageContent({
 }
 
 async function SummaryPage({ params }: Props) {
-  if (!(await canAccessAnnualSummary())) {
-    notFound();
-  }
-
   const { year: yearRaw, wcaId } = await params;
   const year = parseYear(yearRaw);
 

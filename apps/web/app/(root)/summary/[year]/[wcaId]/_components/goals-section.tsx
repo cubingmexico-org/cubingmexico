@@ -7,10 +7,7 @@ import {
   GoalStatusBadge,
   goalStatus,
 } from "@/app/(root)/goals/_components/goal-status-badge";
-import {
-  canAccessGoals,
-  getSessionEditableGoalYear,
-} from "../../../_lib/summary-access";
+import { getSessionEditableGoalYear } from "../../../_lib/summary-access";
 import { isGoalYearClosed } from "../../../_lib/summary-year";
 import { SectionHeading } from "./section-heading";
 
@@ -26,8 +23,6 @@ export async function GoalsSection({
   wcaId: string;
 }) {
   const viewerId = await getSessionUserId();
-  if (!(await canAccessGoals())) return null;
-
   const isOwner = viewerId === wcaId;
   const editableYear = isOwner ? await getSessionEditableGoalYear() : null;
   const now = new Date();

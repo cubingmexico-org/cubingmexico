@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   canCompleteGoalYear,
-  canShowAnnualSummaryLinks,
-  canShowGoalsLinks,
   getDefaultSummaryYear,
   getEditableGoalYear,
   isGoalYearClosed,
+  shouldShowSummaryGoalsBanner,
 } from "./summary-year";
 
 const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
@@ -38,27 +37,19 @@ describe("getEditableGoalYear", () => {
   });
 });
 
+describe("shouldShowSummaryGoalsBanner", () => {
+  it("shows from summary unlock through the January goals deadline", () => {
+    expect(shouldShowSummaryGoalsBanner(at("2026-12-19"), false)).toBe(false);
+    expect(shouldShowSummaryGoalsBanner(at("2026-12-19"), true)).toBe(true);
+    expect(shouldShowSummaryGoalsBanner(at("2027-01-10"), false)).toBe(true);
+    expect(shouldShowSummaryGoalsBanner(at("2027-01-11"), false)).toBe(false);
+  });
+});
+
 describe("isGoalYearClosed", () => {
   it("closes a goal year once the next one starts", () => {
     expect(isGoalYearClosed(2027, at("2027-12-31"))).toBe(false);
     expect(isGoalYearClosed(2027, at("2028-01-01"))).toBe(true);
-  });
-});
-
-describe("canShowGoalsLinks", () => {
-  it("opens with the 2026 summaries and stays open afterwards", () => {
-    expect(canShowGoalsLinks(false, false, at("2026-12-19"))).toBe(false);
-    expect(canShowGoalsLinks(true, false, at("2026-12-19"))).toBe(true);
-    expect(canShowGoalsLinks(false, true, at("2026-12-19"))).toBe(true);
-    expect(canShowGoalsLinks(false, false, at("2027-06-01"))).toBe(true);
-  });
-});
-
-describe("canShowAnnualSummaryLinks", () => {
-  it("shows links once unlocked or for superadmins", () => {
-    expect(canShowAnnualSummaryLinks(false, false)).toBe(false);
-    expect(canShowAnnualSummaryLinks(true, false)).toBe(true);
-    expect(canShowAnnualSummaryLinks(false, true)).toBe(true);
   });
 });
 

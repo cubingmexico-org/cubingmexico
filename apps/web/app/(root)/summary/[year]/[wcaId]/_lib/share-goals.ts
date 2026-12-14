@@ -2,14 +2,11 @@ import "server-only";
 
 import { getSessionUserId } from "@/lib/team-auth";
 import { goalAsOfDay, getGoalViews } from "@/lib/goals/evaluate";
-import { canAccessGoals } from "../../../_lib/summary-access";
 
 export async function getShareGoalsForPerson(
   wcaId: string,
   year: number,
 ): Promise<{ achieved: number; total: number } | null> {
-  if (!(await canAccessGoals())) return null;
-
   const viewerId = await getSessionUserId();
   const isOwner = viewerId === wcaId;
   const allGoals = await getGoalViews(

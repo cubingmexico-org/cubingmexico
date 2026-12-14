@@ -16,8 +16,6 @@ const EMPTY_CONTEXT: HeaderContext = {
   sponsors: [],
   isSuperadmin: false,
   summaryYear: new Date().getUTCFullYear() - 1,
-  showAnnualSummary: false,
-  showGoals: false,
 };
 
 export function HeaderAuth() {
@@ -61,8 +59,6 @@ export function HeaderAuth() {
       sponsors={context.sponsors}
       isSuperadmin={context.isSuperadmin}
       summaryYear={context.summaryYear}
-      showAnnualSummary={context.showAnnualSummary}
-      showGoals={context.showGoals}
     />
   );
 }

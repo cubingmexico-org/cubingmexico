@@ -1,5 +1,5 @@
 /**
- * Pure helpers for summary / goals gating. Unlock itself is data-driven
+ * Pure helpers for summary / goals timing. Unlock itself is data-driven
  * (Mexican year results complete) — pass that flag from the server.
  */
 
@@ -33,6 +33,17 @@ export function getEditableGoalYear(
   return preview ? currentYear + 1 : null;
 }
 
+/**
+ * Site banner while summaries are out and goals can still be entered:
+ * from current-year unlock through the January edit deadline.
+ */
+export function shouldShowSummaryGoalsBanner(
+  now: Date = new Date(),
+  currentYearUnlocked = false,
+): boolean {
+  return getEditableGoalYear(now, false, currentYearUnlocked) !== null;
+}
+
 /** True once the goal year is over, so its goals have a final outcome. */
 export function isGoalYearClosed(
   year: number,
@@ -56,32 +67,4 @@ export function canCompleteGoalYear(
     year === currentYear - 1 &&
     getEditableGoalYear(now, false, currentYearUnlocked) === currentYear
   );
-}
-
-/** The first year people can set goals for; the feature opens with the previous year's summaries. */
-export const GOALS_FIRST_YEAR = 2027;
-
-/**
- * Client-safe: goals open to everyone once GOALS_FIRST_YEAR - 1 summaries
- * unlock, then stay available; superadmins see them early.
- * Pass whether year GOALS_FIRST_YEAR - 1 is unlocked (or ignore after that calendar year).
- */
-export function canShowGoalsLinks(
-  isSuperadmin: boolean,
-  goalsFirstSummaryYearUnlocked: boolean,
-  now: Date = new Date(),
-): boolean {
-  return (
-    isSuperadmin ||
-    now.getUTCFullYear() > GOALS_FIRST_YEAR - 1 ||
-    goalsFirstSummaryYearUnlocked
-  );
-}
-
-/** Client-safe: public unlock or early superadmin preview. */
-export function canShowAnnualSummaryLinks(
-  isSuperadmin: boolean,
-  publiclyUnlocked: boolean,
-): boolean {
-  return publiclyUnlocked || isSuperadmin;
 }
