@@ -67,6 +67,12 @@ export type CommunitySummaryDominantEvent = {
   bronze: number;
 };
 
+export type CommunitySummaryPersonalRecords = {
+  total: number;
+  single: number;
+  average: number;
+};
+
 export type CommunityAnnualSummary = {
   group: {
     id: string;
@@ -92,6 +98,7 @@ export type CommunityAnnualSummary = {
     competitorCount: number;
     byState: CommunitySummaryTravelState[];
   };
+  personalRecords: CommunitySummaryPersonalRecords;
   podiums: {
     total: number;
     gold: number;

@@ -27,6 +27,7 @@ export async function SummaryGoalsBannerSection() {
       summaryYear={summaryYear}
       goalYear={goalYear}
       summaryHref={wcaId ? `/summary/${summaryYear}/${wcaId}` : null}
+      signedIn={Boolean(wcaId)}
     />
   );
 }
