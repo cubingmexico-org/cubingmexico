@@ -21,7 +21,6 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { canAccessAnnualSummary } from "@/app/(root)/summary/_lib/summary-access";
 import { getDefaultSummaryYear } from "@/app/(root)/summary/_lib/summary-year";
 import { isAnnualSummaryPubliclyUnlocked } from "@/app/(root)/summary/_lib/summary-year-complete";
 import {
@@ -69,13 +68,11 @@ export default async function Page(props: {
   const { deprecated, event } = searchParamsCache.parse(
     await props.searchParams,
   );
-  const [data, eventOptions, showAnnualSummary, publiclyUnlocked] =
-    await Promise.all([
-      getStatisticsPageData(stateId, eventScopeFromDeprecated(deprecated)),
-      getTeamCompetitionEventOptions(stateId),
-      canAccessAnnualSummary(),
-      isAnnualSummaryPubliclyUnlocked(),
-    ]);
+  const [data, eventOptions, publiclyUnlocked] = await Promise.all([
+    getStatisticsPageData(stateId, eventScopeFromDeprecated(deprecated)),
+    getTeamCompetitionEventOptions(stateId),
+    isAnnualSummaryPubliclyUnlocked(),
+  ]);
 
   if (!data) {
     return notFound();
@@ -161,16 +158,14 @@ export default async function Page(props: {
             Medallas, gráfica de resoluciones y enlaces de {stateName}
           </p>
         </div>
-        {showAnnualSummary ? (
-          <Link
-            href={`/summary/team/${summaryYear}/${stateId}`}
-            prefetch={false}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            <CalendarRange />
-            Resumen anual {summaryYear}
-          </Link>
-        ) : null}
+        <Link
+          href={`/summary/team/${summaryYear}/${stateId}`}
+          prefetch={false}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        >
+          <CalendarRange />
+          Resumen anual {summaryYear}
+        </Link>
       </div>
 
       <section className="space-y-4">

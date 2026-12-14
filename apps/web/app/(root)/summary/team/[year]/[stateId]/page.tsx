@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { cacheLife, cacheTag } from "next/cache";
 import { getTeam } from "@/db/queries";
 import { SummaryLoading } from "../../../_components/summary-loading";
-import { canAccessAnnualSummary } from "../../../_lib/summary-access";
 import { getTeamAnnualSummary } from "./_lib/queries";
 import { getTeamYearUnofficial } from "./_lib/unofficial";
 import { TeamAnnualSummaryView } from "./_components/team-annual-summary-view";
@@ -21,13 +20,6 @@ function parseYear(raw: string): number | null {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!(await canAccessAnnualSummary())) {
-    return {
-      title: "Resumen no encontrado | Cubing México",
-      robots: { index: false, follow: false },
-    };
-  }
-
   const { year: yearRaw, stateId } = await params;
   const year = parseYear(yearRaw);
   const team = await getTeam(stateId);
@@ -69,10 +61,6 @@ async function TeamSummaryPageContent({
 }
 
 async function TeamSummaryPage({ params }: Props) {
-  if (!(await canAccessAnnualSummary())) {
-    notFound();
-  }
-
   const { year: yearRaw, stateId } = await params;
   const year = parseYear(yearRaw);
 

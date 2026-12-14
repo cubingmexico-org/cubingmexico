@@ -42,8 +42,6 @@ export function UserDropdown({
   sponsors = [],
   isSuperadmin = false,
   summaryYear,
-  showAnnualSummary = false,
-  showGoals = false,
 }: {
   user: SessionUser;
   team: {
@@ -54,8 +52,6 @@ export function UserDropdown({
   sponsors?: Array<{ id: string; name: string }>;
   isSuperadmin?: boolean;
   summaryYear: number;
-  showAnnualSummary?: boolean;
-  showGoals?: boolean;
 }) {
   const isMobile = useIsMobile();
   const router = useRouter();
@@ -87,7 +83,7 @@ export function UserDropdown({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {showAnnualSummary && user.wcaId ? (
+        {user.wcaId ? (
           <DropdownMenuItem>
             <CalendarDays />
             <Link
@@ -99,7 +95,7 @@ export function UserDropdown({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {showGoals && user.wcaId ? (
+        {user.wcaId ? (
           <DropdownMenuItem>
             <Target />
             <Link href="/goals" prefetch={false} className="w-full">
@@ -119,7 +115,7 @@ export function UserDropdown({
             </Link>
           </DropdownMenuItem>
         )}
-        {showAnnualSummary && team ? (
+        {team ? (
           <DropdownMenuItem>
             <CalendarRange />
             <Link
@@ -131,34 +127,30 @@ export function UserDropdown({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {showAnnualSummary
-          ? communities.map((community) => (
-              <DropdownMenuItem key={community.id}>
-                <CalendarRange />
-                <Link
-                  href={`/summary/community/${summaryYear}/${community.id}`}
-                  prefetch={false}
-                  className="w-full"
-                >
-                  Resumen de {community.name}
-                </Link>
-              </DropdownMenuItem>
-            ))
-          : null}
-        {showAnnualSummary
-          ? sponsors.map((sponsor) => (
-              <DropdownMenuItem key={sponsor.id}>
-                <CalendarRange />
-                <Link
-                  href={`/summary/sponsor/${summaryYear}/${sponsor.id}`}
-                  prefetch={false}
-                  className="w-full"
-                >
-                  Resumen de {sponsor.name}
-                </Link>
-              </DropdownMenuItem>
-            ))
-          : null}
+        {communities.map((community) => (
+          <DropdownMenuItem key={community.id}>
+            <CalendarRange />
+            <Link
+              href={`/summary/community/${summaryYear}/${community.id}`}
+              prefetch={false}
+              className="w-full"
+            >
+              Resumen de {community.name}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+        {sponsors.map((sponsor) => (
+          <DropdownMenuItem key={sponsor.id}>
+            <CalendarRange />
+            <Link
+              href={`/summary/sponsor/${summaryYear}/${sponsor.id}`}
+              prefetch={false}
+              className="w-full"
+            >
+              Resumen de {sponsor.name}
+            </Link>
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuItem>
           <Award />
           <a href={ORGANIZER_APP_URL} className="w-full">

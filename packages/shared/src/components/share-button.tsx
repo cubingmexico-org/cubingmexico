@@ -65,13 +65,20 @@ function normalizeCaptureError(error: unknown): Error {
   return new Error("No se pudo generar la imagen");
 }
 
+const IMAGE_WAIT_MS = 8_000;
+
 async function waitForImages(node: HTMLElement): Promise<void> {
   const images = Array.from(node.querySelectorAll("img"));
   await Promise.all(
     images.map(async (img) => {
-      if (img.complete && img.naturalWidth > 0) return;
+      // Already loaded successfully, or already failed (complete + 0 width).
+      if (img.complete) return;
       await new Promise<void>((resolve) => {
-        const done = () => resolve();
+        const done = () => {
+          window.clearTimeout(timeout);
+          resolve();
+        };
+        const timeout = window.setTimeout(done, IMAGE_WAIT_MS);
         img.addEventListener("load", done, { once: true });
         img.addEventListener("error", done, { once: true });
       });

@@ -7,11 +7,7 @@ import {
   getSessionUserId,
 } from "@/lib/group-auth";
 import { formatGroupLocationLine } from "@/lib/groups";
-import { isSuperadmin } from "@/lib/superadmin";
-import {
-  canShowAnnualSummaryLinks,
-  getDefaultSummaryYear,
-} from "@/app/(root)/summary/_lib/summary-year";
+import { getDefaultSummaryYear } from "@/app/(root)/summary/_lib/summary-year";
 import { isAnnualSummaryPubliclyUnlocked } from "@/app/(root)/summary/_lib/summary-year-complete";
 import { getGroupShellData } from "../_lib/queries";
 import { GroupShell } from "./group-shell";
@@ -57,11 +53,9 @@ export async function GroupFrame({
   });
   const now = new Date();
   const publiclyUnlocked = await isAnnualSummaryPubliclyUnlocked(now);
-  const summaryYear =
-    hasRoster &&
-    canShowAnnualSummaryLinks(isSuperadmin(userId ?? ""), publiclyUnlocked)
-      ? getDefaultSummaryYear(now, publiclyUnlocked)
-      : null;
+  const summaryYear = hasRoster
+    ? getDefaultSummaryYear(now, publiclyUnlocked)
+    : null;
 
   return (
     <GroupShell

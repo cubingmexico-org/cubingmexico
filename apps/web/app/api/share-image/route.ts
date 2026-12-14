@@ -10,12 +10,15 @@ function isAllowedImageUrl(raw: string): URL | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:") return null;
-    if (ALLOWED_HOSTS.has(url.hostname)) return url;
-    // Team / community uploads on our own domains or Vercel Blob.
+    const host = url.hostname.toLowerCase();
+    if (ALLOWED_HOSTS.has(host)) return url;
+    // Team / community uploads: UploadThing, Vercel Blob, or our domains.
     if (
-      url.hostname.endsWith(".public.blob.vercel-storage.com") ||
-      url.hostname === "www.cubingmexico.net" ||
-      url.hostname === "cubingmexico.net"
+      host.endsWith(".ufs.sh") ||
+      host === "utfs.io" ||
+      host.endsWith(".public.blob.vercel-storage.com") ||
+      host === "www.cubingmexico.net" ||
+      host === "cubingmexico.net"
     ) {
       return url;
     }

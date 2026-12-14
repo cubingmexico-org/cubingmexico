@@ -5,7 +5,6 @@ import { cacheLife, cacheTag } from "next/cache";
 import { GROUP_ID_REGEX } from "@/lib/groups";
 import { getGroupInfo } from "@/app/(root)/groups/_lib/queries";
 import { SummaryLoading } from "../../../_components/summary-loading";
-import { canAccessAnnualSummary } from "../../../_lib/summary-access";
 import { getGroupAnnualSummary } from "./_lib/queries";
 import { CommunityAnnualSummaryView } from "./_components/community-annual-summary-view";
 
@@ -21,13 +20,6 @@ function parseYear(raw: string): number | null {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!(await canAccessAnnualSummary())) {
-    return {
-      title: "Resumen no encontrado | Cubing México",
-      robots: { index: false, follow: false },
-    };
-  }
-
   const { year: yearRaw, groupId } = await params;
   const year = parseYear(yearRaw);
   const info = GROUP_ID_REGEX.test(groupId)
@@ -68,10 +60,6 @@ async function CommunitySummaryPageContent({
 }
 
 async function CommunitySummaryPage({ params }: Props) {
-  if (!(await canAccessAnnualSummary())) {
-    notFound();
-  }
-
   const { year: yearRaw, groupId } = await params;
   const year = parseYear(yearRaw);
 

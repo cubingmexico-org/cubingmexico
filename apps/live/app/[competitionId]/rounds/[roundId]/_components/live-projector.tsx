@@ -660,6 +660,7 @@ export function LiveProjector({
                                 eventId={eventId}
                                 value={forecast.bpa}
                                 type="average"
+                                muted
                               />
                             </td>
                             <td className="whitespace-nowrap px-3 text-right">
@@ -667,6 +668,7 @@ export function LiveProjector({
                                 eventId={eventId}
                                 value={forecast.wpa}
                                 type="average"
+                                muted
                               />
                             </td>
                           </>

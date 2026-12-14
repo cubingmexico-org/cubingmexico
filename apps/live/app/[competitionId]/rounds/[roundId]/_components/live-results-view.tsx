@@ -650,6 +650,7 @@ function ResultRow({
               eventId={eventId}
               value={forecast.bpa}
               type="average"
+              muted
             />
           </TableCell>
           <TableCell className="whitespace-nowrap pr-3 text-right">
@@ -657,6 +658,7 @@ function ResultRow({
               eventId={eventId}
               value={forecast.wpa}
               type="average"
+              muted
             />
           </TableCell>
         </>

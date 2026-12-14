@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, unauthorized } from "next/navigation";
+import { unauthorized } from "next/navigation";
 import { getEvents } from "@/db/queries";
 import { getSessionUserId } from "@/lib/team-auth";
 import { goalAsOfDay, getGoalViews } from "@/lib/goals/evaluate";
 import { MAX_GOALS_PER_YEAR } from "@/lib/goals/types";
-import {
-  canAccessGoals,
-  getSessionEditableGoalYear,
-} from "../summary/_lib/summary-access";
+import { getSessionEditableGoalYear } from "../summary/_lib/summary-access";
 import {
   canCompleteGoalYear,
   GOALS_EDIT_DEADLINE_DAY,
@@ -26,7 +23,6 @@ export const metadata: Metadata = {
 export default async function Page() {
   const wcaId = await getSessionUserId();
   if (!wcaId) unauthorized();
-  if (!(await canAccessGoals())) notFound();
 
   const editableYear = await getSessionEditableGoalYear();
   const [events, goalYears] = await Promise.all([

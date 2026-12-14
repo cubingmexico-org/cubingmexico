@@ -23,8 +23,6 @@ describe("getHeaderContextAction", () => {
       sponsors: [],
       isSuperadmin: false,
       summaryYear: new Date().getUTCFullYear() - 1,
-      showAnnualSummary: false,
-      showGoals: false,
     });
 
     signIn(SUPERADMIN);
@@ -34,8 +32,6 @@ describe("getHeaderContextAction", () => {
       sponsors: [],
       isSuperadmin: true,
       summaryYear: new Date().getUTCFullYear() - 1,
-      showAnnualSummary: true,
-      showGoals: true,
     });
   });
 });

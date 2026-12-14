@@ -5,11 +5,7 @@ import type { ReactNode } from "react";
 import { TeamShell } from "./team-shell";
 import { getTeamShellData } from "../_lib/queries";
 import { canManageTeam, getTeamRole } from "@/lib/team-auth";
-import { isSuperadmin } from "@/lib/superadmin";
-import {
-  canShowAnnualSummaryLinks,
-  getDefaultSummaryYear,
-} from "@/app/(root)/summary/_lib/summary-year";
+import { getDefaultSummaryYear } from "@/app/(root)/summary/_lib/summary-year";
 import { isAnnualSummaryPubliclyUnlocked } from "@/app/(root)/summary/_lib/summary-year-complete";
 
 export async function TeamFrame({
@@ -34,12 +30,7 @@ export async function TeamFrame({
   const role = await getTeamRole(stateId, wcaId);
   const now = new Date();
   const publiclyUnlocked = await isAnnualSummaryPubliclyUnlocked(now);
-  const summaryYear = canShowAnnualSummaryLinks(
-    isSuperadmin(wcaId),
-    publiclyUnlocked,
-  )
-    ? getDefaultSummaryYear(now, publiclyUnlocked)
-    : null;
+  const summaryYear = getDefaultSummaryYear(now, publiclyUnlocked);
 
   return (
     <TeamShell
