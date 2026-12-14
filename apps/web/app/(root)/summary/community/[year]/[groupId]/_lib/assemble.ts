@@ -1,3 +1,4 @@
+import type { queryPersonalRecordsSection } from "./sections/personal-records";
 import type { queryPodiumsRecordsSection } from "./sections/podiums-records";
 import type { queryRosterDebuts } from "./sections/roster";
 import type { querySeasonSection } from "./sections/season";
@@ -15,6 +16,7 @@ export type CommunitySummarySectionRows = {
   travel: Awaited<ReturnType<typeof queryTravelSection>>;
   podiumsRecords: Awaited<ReturnType<typeof queryPodiumsRecordsSection>>;
   debuts: Awaited<ReturnType<typeof queryRosterDebuts>>;
+  personalRecords: Awaited<ReturnType<typeof queryPersonalRecordsSection>>;
 };
 
 const optionalDate = (value: unknown): string | null =>
@@ -108,6 +110,11 @@ export function assembleCommunityAnnualSummary({
     })),
     debuts: rows.debuts.length,
     dominantEvents,
+    personalRecords: {
+      total: Number(rows.personalRecords.total ?? 0),
+      single: Number(rows.personalRecords.single ?? 0),
+      average: Number(rows.personalRecords.average ?? 0),
+    },
     foreign: {
       competitorCount: Number(foreignRows?.competitorCount ?? 0),
       competitionCount: Number(foreignRows?.competitionCount ?? 0),

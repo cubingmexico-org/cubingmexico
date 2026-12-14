@@ -11,6 +11,7 @@ import { AchievementsGrid } from "@/components/achievements-grid";
 import { StateLabel } from "@workspace/shared/components/state-flag";
 import { MedalBreakdown } from "../../../../_components/medal-breakdown";
 import { SrByEventTable } from "../../../../_components/sr-by-event-table";
+import { SummaryPodiumsByEventChart } from "../../../../_components/summary-podiums-by-event-chart";
 import { AccentCell, Stat } from "../../../../_components/summary-stat";
 import {
   EventNameCell,
@@ -38,6 +39,7 @@ export function CommunityAnnualSummaryView({
     dominantEvents,
     foreign,
     visitedStates,
+    personalRecords,
     podiums,
     records,
   } = summary;
@@ -187,6 +189,7 @@ export function CommunityAnnualSummaryView({
           <p className="text-muted-foreground text-sm sm:text-base">
             Eventos donde {group.name} acumuló más podios en {year}.
           </p>
+          <SummaryPodiumsByEventChart events={dominantEvents} />
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -216,6 +219,21 @@ export function CommunityAnnualSummaryView({
               </TableBody>
             </Table>
           </div>
+        </section>
+      )}
+
+      {personalRecords.total > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">Récords personales</h2>
+          <p className="text-muted-foreground text-sm sm:text-base">
+            Los miembros mejoraron sus récords personales{" "}
+            <Stat>{personalRecords.total}</Stat>{" "}
+            {personalRecords.total === 1 ? "vez" : "veces"} en {year}, con{" "}
+            <Stat>{personalRecords.single}</Stat>{" "}
+            {personalRecords.single === 1 ? "single" : "singles"} y{" "}
+            <Stat>{personalRecords.average}</Stat>{" "}
+            {personalRecords.average === 1 ? "average" : "averages"}.
+          </p>
         </section>
       )}
 

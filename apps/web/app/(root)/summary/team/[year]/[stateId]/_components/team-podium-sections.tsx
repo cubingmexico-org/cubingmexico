@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { MedalBreakdown } from "../../../../_components/medal-breakdown";
+import { SummaryPodiumsByEventChart } from "../../../../_components/summary-podiums-by-event-chart";
 import { AccentCell, Stat } from "../../../../_components/summary-stat";
 import {
   EventNameCell,
@@ -31,6 +32,7 @@ export function TeamPodiumSections({
           <p className="text-muted-foreground text-sm sm:text-base">
             Eventos donde el Team acumuló más podios en {year}.
           </p>
+          <SummaryPodiumsByEventChart events={members.dominantEvents} />
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>

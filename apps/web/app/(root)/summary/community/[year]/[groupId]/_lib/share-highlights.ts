@@ -31,6 +31,11 @@ export type GroupShareHighlightSource = {
     competitorCount: number;
     byState: unknown[];
   };
+  personalRecords: {
+    total: number;
+    single: number;
+    average: number;
+  };
   podiums: {
     total: number;
     gold: number;
@@ -87,6 +92,24 @@ export function getGroupShareHighlights(
       value: formatInt(source.podiums.total),
       detail: medals.length > 0 ? medals.join(" · ") : undefined,
       tone: "gold",
+    });
+  }
+
+  if (source.personalRecords.total > 0) {
+    const { single, average } = source.personalRecords;
+    const parts = [
+      single > 0
+        ? `${formatInt(single)} ${single === 1 ? "single" : "singles"}`
+        : null,
+      average > 0
+        ? `${formatInt(average)} ${average === 1 ? "average" : "averages"}`
+        : null,
+    ].filter(Boolean);
+    push({
+      id: "prs",
+      label: source.personalRecords.total === 1 ? "PR" : "PRs",
+      value: formatInt(source.personalRecords.total),
+      detail: parts.length > 0 ? parts.join(" · ") : undefined,
     });
   }
 
