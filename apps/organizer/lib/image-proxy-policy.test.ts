@@ -8,13 +8,15 @@ import {
 } from "./image-proxy-policy";
 
 describe("parseAllowedSourceUrl", () => {
-  it("accepts WCA and UploadThing hosts over https", () => {
+  it("accepts WCA, UploadThing, flagcdn, and Vercel Blob hosts over https", () => {
     for (const url of [
       "https://avatars.worldcubeassociation.org/abc.jpg",
       "https://worldcubeassociation.org/rails/active_storage/blobs/x",
       "https://www.worldcubeassociation.org/x.png",
       "https://utfs.io/f/key",
       "https://abc123.ufs.sh/f/key",
+      "https://flagcdn.com/h240/mx.png",
+      "https://abc.public.blob.vercel-storage.com/logo.png",
     ]) {
       expect(parseAllowedSourceUrl(url)?.href).toBe(url);
     }

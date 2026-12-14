@@ -1,7 +1,7 @@
 "use cache";
 
 import "server-only";
-import { db } from "@workspace/db";
+import { db, withDbRetry } from "@workspace/db";
 import {
   event,
   state,
@@ -392,70 +392,72 @@ export async function getRecentNationalRecords(
   cacheLife("days");
   cacheTag("records");
 
-  const rows = await db
-    .select({
-      resultId: result.id,
-      eventId: result.eventId,
-      eventName: event.name,
-      personId: result.personId,
-      personName: person.name,
-      personState: state.name,
-      competitionId: competition.id,
-      competitionName: competition.name,
-      recordDate: recordDateSql,
-      best: result.best,
-      average: result.average,
-      regionalSingleRecord: result.regionalSingleRecord,
-      regionalAverageRecord: result.regionalAverageRecord,
-    })
-    .from(result)
-    .innerJoin(person, eq(result.personId, person.wcaId))
-    .innerJoin(event, eq(result.eventId, event.id))
-    .innerJoin(competition, eq(result.competitionId, competition.id))
-    .leftJoin(state, eq(person.stateId, state.id))
-    .leftJoin(
-      competitionRoundDate,
-      and(
-        eq(competitionRoundDate.competitionId, result.competitionId),
-        eq(competitionRoundDate.eventId, result.eventId),
-        eq(competitionRoundDate.roundTypeId, result.roundTypeId),
-      ),
-    )
-    .where(
-      and(
-        or(
-          eq(result.regionalSingleRecord, "NR"),
-          eq(result.regionalAverageRecord, "NR"),
+  return withDbRetry(async () => {
+    const rows = await db
+      .select({
+        resultId: result.id,
+        eventId: result.eventId,
+        eventName: event.name,
+        personId: result.personId,
+        personName: person.name,
+        personState: state.name,
+        competitionId: competition.id,
+        competitionName: competition.name,
+        recordDate: recordDateSql,
+        best: result.best,
+        average: result.average,
+        regionalSingleRecord: result.regionalSingleRecord,
+        regionalAverageRecord: result.regionalAverageRecord,
+      })
+      .from(result)
+      .innerJoin(person, eq(result.personId, person.wcaId))
+      .innerJoin(event, eq(result.eventId, event.id))
+      .innerJoin(competition, eq(result.competitionId, competition.id))
+      .leftJoin(state, eq(person.stateId, state.id))
+      .leftJoin(
+        competitionRoundDate,
+        and(
+          eq(competitionRoundDate.competitionId, result.competitionId),
+          eq(competitionRoundDate.eventId, result.eventId),
+          eq(competitionRoundDate.roundTypeId, result.roundTypeId),
         ),
-        inOfficialEvents(result.eventId),
-      ),
-    )
-    .orderBy(desc(recordDateSql), event.rank)
-    .limit(limit * 2);
+      )
+      .where(
+        and(
+          or(
+            eq(result.regionalSingleRecord, "NR"),
+            eq(result.regionalAverageRecord, "NR"),
+          ),
+          inOfficialEvents(result.eventId),
+        ),
+      )
+      .orderBy(desc(recordDateSql), event.rank)
+      .limit(limit * 2);
 
-  const recent: RecentNationalRecord[] = [];
+    const recent: RecentNationalRecord[] = [];
 
-  for (const row of rows) {
-    const base = {
-      resultId: row.resultId,
-      eventId: row.eventId,
-      eventName: row.eventName,
-      personId: row.personId,
-      personName: row.personName,
-      personState: row.personState,
-      competitionId: row.competitionId,
-      competitionName: row.competitionName,
-      recordDate: toDateKey(row.recordDate),
-    };
+    for (const row of rows) {
+      const base = {
+        resultId: row.resultId,
+        eventId: row.eventId,
+        eventName: row.eventName,
+        personId: row.personId,
+        personName: row.personName,
+        personState: row.personState,
+        competitionId: row.competitionId,
+        competitionName: row.competitionName,
+        recordDate: toDateKey(row.recordDate),
+      };
 
-    if (row.regionalSingleRecord === "NR" && row.best > 0) {
-      recent.push({ ...base, type: "single", value: row.best });
+      if (row.regionalSingleRecord === "NR" && row.best > 0) {
+        recent.push({ ...base, type: "single", value: row.best });
+      }
+      if (row.regionalAverageRecord === "NR" && row.average > 0) {
+        recent.push({ ...base, type: "average", value: row.average });
+      }
+      if (recent.length >= limit) break;
     }
-    if (row.regionalAverageRecord === "NR" && row.average > 0) {
-      recent.push({ ...base, type: "average", value: row.average });
-    }
-    if (recent.length >= limit) break;
-  }
 
-  return recent.slice(0, limit);
+    return recent.slice(0, limit);
+  });
 }

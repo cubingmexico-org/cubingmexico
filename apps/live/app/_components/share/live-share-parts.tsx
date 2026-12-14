@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { shareValueColor } from "@workspace/shared/components/share-card-shell";
 import { shareEventIconDataUrl } from "@workspace/shared/share-event-icon";
+import { toShareImageSrc } from "@workspace/shared/share-image";
 import { SHARE_THEME } from "@workspace/shared/share-themes";
 import { getStateFlagUrl, resolveStateId } from "@workspace/shared/state-flags";
 
@@ -132,11 +133,13 @@ export function ShareStateFlag({
 
   const code = iso2.toLowerCase();
   if (code.length !== 2) return null;
+  const flagSrc = toShareImageSrc(`https://flagcdn.com/w160/${code}.png`);
+  if (!flagSrc) return null;
   const height = Math.round(width * 0.75);
   return (
     // eslint-disable-next-line @next/next/no-img-element -- html-to-image needs a plain img
     <img
-      src={`https://flagcdn.com/w160/${code}.png`}
+      src={flagSrc}
       alt=""
       width={width}
       height={height}

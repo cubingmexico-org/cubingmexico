@@ -34,6 +34,7 @@
     "react-dom": "catalog:",
     "react-markdown": "^10.0.1",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "sonner": "catalog:",
     "zod": "catalog:"
   },

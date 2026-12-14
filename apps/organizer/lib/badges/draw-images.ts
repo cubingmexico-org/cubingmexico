@@ -17,6 +17,15 @@ const PERSON_IMAGES = new Set([
 
 const DEFAULT_FALLBACK_URL = "/logo.svg";
 
+/** Same-origin proxy so remote images do not taint the badge canvas. */
+function proxiedImageUrl(url: string): string {
+  if (url.startsWith("/api/image-proxy?")) return url;
+  if (url.startsWith("https://") || url.startsWith("http://")) {
+    return `/api/image-proxy?url=${encodeURIComponent(url)}`;
+  }
+  return url;
+}
+
 /**
  * URL to draw for a source, or null when the person has nothing for it and the
  * element asks for an empty space.
@@ -32,30 +41,36 @@ function resolveImageUrl(
   switch (imageUrl) {
     case "/avatar.png":
       if (person.avatar) {
-        return `/api/image-proxy?url=${encodeURIComponent(person.avatar.url)}`;
+        return proxiedImageUrl(person.avatar.url);
       }
       return element.imageFallback === "none" ? null : imageUrl;
     case "/team-logo.svg": {
       const team = teams.find((t) => t.stateId === person.stateId);
-      return team?.icon || team?.image || fallback;
+      const teamUrl = team?.icon || team?.image || fallback;
+      return teamUrl ? proxiedImageUrl(teamUrl) : null;
     }
-    case "/community-logo.svg":
-      return (
+    case "/community-logo.svg": {
+      const url =
         groupLogoUrl(person.communities, allowedCommunityIds(element)) ??
-        fallback
-      );
-    case "/sponsor-logo.svg":
-      return groupLogoUrl(person.sponsors, element.sponsorIds) ?? fallback;
+        fallback;
+      return url ? proxiedImageUrl(url) : null;
+    }
+    case "/sponsor-logo.svg": {
+      const url = groupLogoUrl(person.sponsors, element.sponsorIds) ?? fallback;
+      return url ? proxiedImageUrl(url) : null;
+    }
     case "/competition-logo.svg":
       return competitionLogoUrl
-        ? `/api/image-proxy?url=${encodeURIComponent(competitionLogoUrl)}`
+        ? proxiedImageUrl(competitionLogoUrl)
         : fallback;
     case "/country.svg":
-      return `https://flagcdn.com/h240/${person.countryIso2.toLowerCase()}.png`;
+      return proxiedImageUrl(
+        `https://flagcdn.com/h240/${person.countryIso2.toLowerCase()}.png`,
+      );
     case "/state-flag.svg":
       return getStateFlagUrl(person.stateId) || fallback;
     default:
-      return imageUrl;
+      return proxiedImageUrl(imageUrl);
   }
 }
 
@@ -125,9 +140,7 @@ export async function drawImage(
   const img =
     element.imageUrl === "/state-flag.svg" && imageUrl.endsWith(".svg")
       ? await loadSvgImage(imageUrl)
-      : await loadImage(imageUrl, {
-          crossOrigin: imageUrl.startsWith("http") ? "anonymous" : undefined,
-        });
+      : await loadImage(imageUrl);
   if (!img) {
     console.error("Failed to load image:", imageUrl);
     return;

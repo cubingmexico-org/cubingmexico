@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "@workspace/db";
+import { db, withDbRetry } from "@workspace/db";
 import { competition, state } from "@workspace/db/schema";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
@@ -31,20 +31,22 @@ export async function getInProgressLiveCompetitions(): Promise<
   cacheLife("hours");
   cacheTag("live-in-progress");
 
-  return db
-    .select({
-      id: competition.id,
-      name: competition.name,
-      logo: competition.logo,
-      stateName: state.name,
-      startDate: competition.startDate,
-      endDate: competition.endDate,
-      cityName: competition.cityName,
-    })
-    .from(competition)
-    .leftJoin(state, eq(competition.stateId, state.id))
-    .where(inProgressMexicoWhere)
-    .orderBy(asc(competition.startDate), asc(competition.name));
+  return withDbRetry(() =>
+    db
+      .select({
+        id: competition.id,
+        name: competition.name,
+        logo: competition.logo,
+        stateName: state.name,
+        startDate: competition.startDate,
+        endDate: competition.endDate,
+        cityName: competition.cityName,
+      })
+      .from(competition)
+      .leftJoin(state, eq(competition.stateId, state.id))
+      .where(inProgressMexicoWhere)
+      .orderBy(asc(competition.startDate), asc(competition.name)),
+  );
 }
 
 /** Mexican competitions starting within the next 15 days, soonest first. */
@@ -117,10 +119,12 @@ export async function getInProgressLiveCompetitionsCount(): Promise<number> {
   cacheLife("hours");
   cacheTag("live-in-progress");
 
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int`.mapWith(Number) })
-    .from(competition)
-    .where(inProgressMexicoWhere);
+  const [row] = await withDbRetry(() =>
+    db
+      .select({ count: sql<number>`count(*)::int`.mapWith(Number) })
+      .from(competition)
+      .where(inProgressMexicoWhere),
+  );
 
   return row?.count ?? 0;
 }
