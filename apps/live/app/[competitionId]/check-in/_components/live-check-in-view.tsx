@@ -202,6 +202,31 @@ export function LiveCheckInView({
         setError(result.error);
         return;
       }
+      if (status === "absent") {
+        const assigned = result.autoAssigned ?? 0;
+        const left = result.uncoveredLeft ?? 0;
+        if (result.warning) {
+          setError(result.warning);
+        }
+        if (assigned > 0 || left > 0) {
+          const parts: string[] = [];
+          if (assigned > 0) {
+            parts.push(
+              assigned === 1
+                ? "1 rol de staff reasignado automáticamente"
+                : `${assigned} roles de staff reasignados automáticamente`,
+            );
+          }
+          if (left > 0) {
+            parts.push(
+              left === 1
+                ? "1 asignación sigue sin cubrir (elige un reemplazo abajo)"
+                : `${left} asignaciones siguen sin cubrir (elige un reemplazo abajo)`,
+            );
+          }
+          setNotice(parts.join(". ") + ".");
+        }
+      }
       await refresh();
     });
   };
@@ -251,7 +276,7 @@ export function LiveCheckInView({
         <h2 className="text-lg font-semibold">Check-in</h2>
         <p className="text-sm text-muted-foreground">
           {data.canManage
-            ? "Marca quién llegó a la competencia para detectar asignaciones de staff sin cubrir."
+            ? "Marca quién llegó. Al marcar ausente, los roles de staff se reasignan solos (prioridad OTS); el resto se puede corregir manualmente."
             : "Estado de llegada de los competidores. Solo organizadores y delegados pueden cambiarlo."}
         </p>
       </div>
@@ -288,8 +313,9 @@ export function LiveCheckInView({
               Asignaciones sin cubrir ({data.uncovered.length})
             </h3>
             <p className="text-sm text-muted-foreground">
-              Roles de staff de personas ausentes. Los reemplazos sugeridos no
-              tienen otra asignación en ese horario.
+              Roles de staff de personas ausentes que no se pudieron reasignar
+              solos. Los reemplazos sugeridos priorizan inscripción en sitio
+              (OTS) y no tienen otra asignación en ese horario.
             </p>
           </div>
           <div className="overflow-x-auto rounded-md border">
@@ -353,6 +379,7 @@ export function LiveCheckInView({
                                     value={String(candidate.wcaUserId)}
                                   >
                                     {candidate.name}
+                                    {candidate.isOts ? " · OTS" : ""}
                                     {candidate.status === "pending"
                                       ? " (pendiente)"
                                       : ""}

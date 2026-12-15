@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const getPublicWcif = vi.hoisted(() => vi.fn());
 const canManageCheckIn = vi.hoisted(() => vi.fn());
+const getCheckInStatusMap = vi.hoisted(() => vi.fn());
 const requireWcaAccessToken = vi.hoisted(() => vi.fn());
 const getAuthorizedWcif = vi.hoisted(() => vi.fn());
 const checkWcif = vi.hoisted(() => vi.fn());
@@ -17,6 +18,7 @@ vi.mock("@/lib/public-wcif", () => ({
   getPublicWcif,
 }));
 vi.mock("@/lib/check-in-access", () => ({ canManageCheckIn }));
+vi.mock("@/lib/check-in-store", () => ({ getCheckInStatusMap }));
 vi.mock("@workspace/shared/wca-wcif", () => ({
   requireWcaAccessToken,
   getAuthorizedWcif,
@@ -52,7 +54,11 @@ function person(
     wcaId: null,
     registrantId: id,
     countryIso2: "MX",
-    registration: { isCompeting: true, eventIds: ["333"] },
+    registration: {
+      isCompeting: true,
+      status: "accepted",
+      eventIds: ["333"],
+    },
     assignments,
   };
 }
@@ -78,9 +84,7 @@ const schedule = {
   ],
 };
 
-const publicWcif = { persons: [person(1), person(2)], schedule };
-
-function authorizedWcif() {
+function wcifWithStaff() {
   return {
     formatVersion: "1.0",
     id: "Comp2026",
@@ -90,6 +94,12 @@ function authorizedWcif() {
     ],
     schedule,
   };
+}
+
+const publicWcif = wcifWithStaff();
+
+function authorizedWcif() {
+  return wcifWithStaff();
 }
 
 const reassignInput = {
@@ -104,6 +114,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   getPublicWcif.mockResolvedValue(publicWcif);
   canManageCheckIn.mockResolvedValue({ allowed: true, userId: "2015ORG01" });
+  getCheckInStatusMap.mockResolvedValue(new Map());
   requireWcaAccessToken.mockResolvedValue("token");
   getAuthorizedWcif.mockImplementation(async () => authorizedWcif());
   checkWcif.mockResolvedValue({ ok: true });
@@ -132,13 +143,17 @@ describe("setCheckInStatus", () => {
     expect(dbInsert).not.toHaveBeenCalled();
   });
 
-  it("upserts statuses in bulk", async () => {
+  it("upserts statuses in bulk and auto-reassigns staff of absentees", async () => {
     const result = await setCheckInStatus({
       competitionId: "Comp2026",
       wcaUserIds: [1, 2, 2],
       status: "absent",
     });
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({
+      ok: true,
+      autoAssigned: 0,
+      uncoveredLeft: 1,
+    });
     const [values] = dbInsert.mock.calls[0]!;
     expect(values).toEqual([
       {
@@ -154,6 +169,62 @@ describe("setCheckInStatus", () => {
         updatedBy: "2015ORG01",
       },
     ]);
+    // Both marked absent → P2 is not a valid replacement; no WCIF patch.
+    expect(patchWcif).not.toHaveBeenCalled();
+  });
+
+  it("auto-reassigns staff when marking one absent with a free replacement", async () => {
+    const result = await setCheckInStatus({
+      competitionId: "Comp2026",
+      wcaUserIds: [1],
+      status: "absent",
+    });
+    expect(result).toEqual({
+      ok: true,
+      autoAssigned: 1,
+      uncoveredLeft: 0,
+    });
+    expect(patchWcif).toHaveBeenCalledTimes(1);
+    const sent = patchWcif.mock.calls[0]![2] as {
+      persons: { wcaUserId: number; assignments: unknown[] }[];
+    };
+    expect(sent.persons.find((p) => p.wcaUserId === 1)!.assignments).toEqual(
+      [],
+    );
+    expect(sent.persons.find((p) => p.wcaUserId === 2)!.assignments).toEqual([
+      { activityId: 10, assignmentCode: "staff-judge", stationNumber: null },
+    ]);
+    expect(updateTag).toHaveBeenCalledWith("wca-wcif-public-Comp2026");
+  });
+
+  it("does not patch WCIF when marking present", async () => {
+    const result = await setCheckInStatus({
+      competitionId: "Comp2026",
+      wcaUserIds: [1],
+      status: "present",
+    });
+    expect(result).toEqual({ ok: true });
+    expect(patchWcif).not.toHaveBeenCalled();
+    expect(requireWcaAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps check-in saved and warns when WCIF patch fails", async () => {
+    patchWcif.mockResolvedValueOnce({
+      ok: false,
+      error: "Resultados publicados",
+    });
+    const result = await setCheckInStatus({
+      competitionId: "Comp2026",
+      wcaUserIds: [1],
+      status: "absent",
+    });
+    expect(result).toEqual({
+      ok: true,
+      autoAssigned: 0,
+      uncoveredLeft: 1,
+      warning: "Resultados publicados",
+    });
+    expect(dbInsert).toHaveBeenCalled();
   });
 
   it("resets to pending by deleting rows", async () => {
@@ -165,6 +236,7 @@ describe("setCheckInStatus", () => {
     expect(result).toEqual({ ok: true });
     expect(dbDelete).toHaveBeenCalledTimes(1);
     expect(dbInsert).not.toHaveBeenCalled();
+    expect(patchWcif).not.toHaveBeenCalled();
   });
 });
 

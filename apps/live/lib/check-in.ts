@@ -2,6 +2,7 @@ import {
   buildLivePersonAssignmentTimeline,
   type LiveAssignmentTimelineRow,
 } from "./assignments";
+import { isOtsPerson } from "./ots-persons";
 import { extractLiveWcifPersons } from "./wcif-persons";
 
 export type CheckInStatus = "present" | "absent" | "pending";
@@ -36,6 +37,8 @@ export type ReplacementCandidate = {
   staffAssignmentCount: number;
   /** Already does this same staff role in another group. */
   hasSameRole: boolean;
+  /** On-the-spot registrant (missing R1 competitor group assignment). */
+  isOts: boolean;
 };
 
 export type UncoveredAssignment = {
@@ -100,6 +103,20 @@ export function countCheckIns(
   return counts;
 }
 
+/** Rank: OTS before others, present before pending, then role familiarity/load. */
+export function compareReplacementCandidates(
+  a: ReplacementCandidate,
+  b: ReplacementCandidate,
+): number {
+  if (a.isOts !== b.isOts) return a.isOts ? -1 : 1;
+  if (a.status !== b.status) return a.status === "present" ? -1 : 1;
+  if (a.hasSameRole !== b.hasSameRole) return a.hasSameRole ? -1 : 1;
+  if (a.staffAssignmentCount !== b.staffAssignmentCount) {
+    return a.staffAssignmentCount - b.staffAssignmentCount;
+  }
+  return a.name.localeCompare(b.name, "es");
+}
+
 /**
  * Merges the WCIF roster with stored check-in statuses and lists the staff
  * assignments of absent people together with free replacement candidates.
@@ -111,6 +128,19 @@ export function buildCheckInSummary(
   const roster = extractLiveWcifPersons(wcif).filter(
     (p): p is typeof p & { wcaUserId: number } => p.wcaUserId != null,
   );
+
+  const rawPersons =
+    (wcif as { persons?: { wcaUserId?: number }[] } | null)?.persons ?? [];
+  const rawByUserId = new Map(
+    rawPersons.flatMap((p) =>
+      p.wcaUserId != null ? [[p.wcaUserId, p] as const] : [],
+    ),
+  );
+  const otsByUserId = new Map<number, boolean>();
+  for (const person of roster) {
+    const raw = rawByUserId.get(person.wcaUserId);
+    otsByUserId.set(person.wcaUserId, raw ? isOtsPerson(raw, wcif) : false);
+  }
 
   const timelines = new Map<number, LiveAssignmentTimelineRow[]>();
   for (const person of roster) {
@@ -153,17 +183,11 @@ export function buildCheckInSummary(
           hasSameRole: theirRows.some(
             (other) => other.assignmentCode === row.assignmentCode,
           ),
+          isOts: otsByUserId.get(candidate.wcaUserId) ?? false,
         });
       }
 
-      candidates.sort((a, b) => {
-        if (a.status !== b.status) return a.status === "present" ? -1 : 1;
-        if (a.hasSameRole !== b.hasSameRole) return a.hasSameRole ? -1 : 1;
-        if (a.staffAssignmentCount !== b.staffAssignmentCount) {
-          return a.staffAssignmentCount - b.staffAssignmentCount;
-        }
-        return a.name.localeCompare(b.name, "es");
-      });
+      candidates.sort(compareReplacementCandidates);
 
       uncovered.push({
         key: `${row.activityId}:${row.assignmentCode}:${absent.wcaUserId}`,
