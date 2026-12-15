@@ -17,6 +17,7 @@ import {
 import type { State } from "@/db/queries";
 import { exportRowsToCsv } from "@/lib/export-csv";
 import type { ExtendedPerson } from "@/types/wcif";
+import { eventIconClass } from "@workspace/shared/events";
 
 function countryName(iso2: string): string {
   try {
@@ -173,7 +174,7 @@ export function RegistrationOverview({
                   {(person.registration?.eventIds ?? []).map((eventId) => (
                     <span
                       key={eventId}
-                      className={`cubing-icon event-${eventId} text-lg`}
+                      className={`${eventIconClass(eventId)} text-lg`}
                       title={eventId}
                     />
                   ))}

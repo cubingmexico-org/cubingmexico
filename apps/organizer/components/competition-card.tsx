@@ -22,8 +22,12 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Competition } from "@/types/wca";
 import { cn } from "@workspace/ui/lib/utils";
 import { useRouter } from "next/navigation";
-import { isCompetitionToolsUnavailable } from "@/lib/competition-availability";
+import {
+  isCertificatesUnavailable,
+  isCompetitionToolsUnavailable,
+} from "@/lib/competition-availability";
 import { DESK_ENABLED, GROUPS_ENABLED } from "@/lib/constants";
+import { eventIconClass } from "@workspace/shared/events";
 
 const statusConfig = {
   upcoming: {
@@ -60,7 +64,8 @@ export function CompetitionCard({
   const remainingEvents = competition.event_ids.length - maxVisibleEvents;
   const router = useRouter();
 
-  const isNotAvailable = isCompetitionToolsUnavailable(competition);
+  const certificatesUnavailable = isCertificatesUnavailable(competition);
+  const toolsUnavailable = isCompetitionToolsUnavailable(competition);
 
   return (
     <Card className="group overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:border-primary/50">
@@ -115,7 +120,7 @@ export function CompetitionCard({
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             {visibleEvents.map((event, index: number) => (
               <span
-                className={`cubing-icon event-${event} text-lg transition-transform hover:scale-110`}
+                className={`${eventIconClass(event)} text-lg transition-transform hover:scale-110`}
                 key={index}
                 title={event}
               />
@@ -132,7 +137,7 @@ export function CompetitionCard({
         <Button
           className="w-full shadow-sm"
           size="sm"
-          disabled={isNotAvailable}
+          disabled={certificatesUnavailable}
           onClick={() => {
             router.push(`/certificates/${competition.id}`);
           }}
@@ -144,7 +149,7 @@ export function CompetitionCard({
           variant="outline"
           className="w-full"
           size="sm"
-          disabled={isNotAvailable}
+          disabled={toolsUnavailable}
           onClick={() => {
             router.push(`/badges/${competition.id}`);
           }}
@@ -157,7 +162,7 @@ export function CompetitionCard({
             variant="outline"
             className="w-full"
             size="sm"
-            disabled={isNotAvailable}
+            disabled={toolsUnavailable}
             onClick={() => {
               router.push(`/desk/${competition.id}`);
             }}
@@ -171,7 +176,7 @@ export function CompetitionCard({
             variant="outline"
             className="w-full"
             size="sm"
-            disabled={isNotAvailable}
+            disabled={toolsUnavailable}
             onClick={() => {
               router.push(`/groups/${competition.id}`);
             }}

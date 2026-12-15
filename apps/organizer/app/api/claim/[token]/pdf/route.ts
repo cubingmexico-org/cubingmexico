@@ -6,18 +6,23 @@ import {
   parseShareJson,
   renderClaimPdf,
 } from "@/lib/certificates/render-claim-pdf";
+import { getCertificateParticipantsFromResults } from "@/lib/certificates/results-fallback";
 import { requireSessionUser } from "@/lib/design-access";
 
 export const maxDuration = 60;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ token: string }> },
 ): Promise<Response> {
   const user = await requireSessionUser();
   if (!user?.wcaId) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const dispositionParam = new URL(request.url).searchParams.get("disposition");
+  const contentDisposition =
+    dispositionParam === "inline" ? "inline" : "attachment";
 
   const { token } = await context.params;
   if (!token || token.length > 64) {
@@ -53,17 +58,28 @@ export async function GET(
   const wcif = await getWCIFByCompetitionId({
     competitionId: share.competitionId,
   });
+
+  let participants;
   if (!wcif) {
-    return Response.json(
-      { error: "No se pudo cargar el WCIF de la competencia" },
-      { status: 502 },
+    participants = await getCertificateParticipantsFromResults(
+      share.competitionId,
     );
+    if (participants.length === 0) {
+      return Response.json(
+        {
+          error:
+            "No hay WCIF ni resultados en Cubing México para generar el certificado.",
+        },
+        { status: 502 },
+      );
+    }
   }
 
   try {
     const result = await renderClaimPdf({
       competition,
       wcif,
+      participants,
       subject: user.wcaId,
       shareJson,
     });
@@ -97,7 +113,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${result.filename}"`,
+        "Content-Disposition": `${contentDisposition}; filename="${result.filename}"`,
         "Cache-Control": "private, no-store",
       },
     });

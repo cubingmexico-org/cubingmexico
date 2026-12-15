@@ -5,35 +5,21 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import "@cubing/icons";
-import {
-  getCompetitionsManagedByUser,
-  getCompetitionLogosByIds,
-} from "@/db/queries";
+import { getCompetitionLogosByIds } from "@/db/queries";
 import { CompetitionList } from "@/components/competition-list";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-import { unauthorized } from "next/navigation";
+import { getManagedCompetitionsForRequest } from "@/lib/managed-competitions";
+import { redirect, unauthorized } from "next/navigation";
 
 export default async function Page(): Promise<React.JSX.Element> {
-  const headersList = await headers();
-
-  let accessToken = "";
-  try {
-    const tokenData = await auth.api.getAccessToken({
-      body: {
-        useAccountCookie: true,
-      },
-      headers: headersList,
-    });
-    accessToken = tokenData?.accessToken || "";
-  } catch {
-    // Expired/missing account cookie or failed WCA token refresh → reauth.
+  const managed = await getManagedCompetitionsForRequest();
+  if (!managed.ok) {
     unauthorized();
   }
 
-  const competitions = await getCompetitionsManagedByUser({
-    token: accessToken,
-  });
+  const competitions = managed.competitions;
+  if (competitions.length === 0) {
+    redirect("/competitor");
+  }
 
   const logoById = await getCompetitionLogosByIds(
     competitions.map((c) => c.id),

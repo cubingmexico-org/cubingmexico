@@ -52,6 +52,29 @@ vi.mock("@/db/queries", () => ({
   }) => (wcif?.id === competitionId ? wcif : undefined),
 }));
 
+const neonPodiums = vi.hoisted(() =>
+  vi.fn(async () => [
+    { name: "Neon Gold", place: 1, event: "333", result: 999 },
+  ]),
+);
+const neonParticipants = vi.hoisted(() =>
+  vi.fn(async () => [
+    {
+      name: "Neon Competitor",
+      wcaId: "2015NEON01",
+      registrantId: 42,
+      results: [{ event: "333", average: 999, ranking: 1 }],
+    },
+  ]),
+);
+
+vi.mock("@/lib/certificates/results-fallback", () => ({
+  getCertificatePodiumsFromResults: neonPodiums,
+  getCertificateParticipantsFromResults: neonParticipants,
+  getCertificatePersonsFromResults: vi.fn(async () => []),
+  competitionHasNeonResults: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/wca-wcif", () => ({
   requireWcaAccessToken: async () => {
     if (!signedInWcaId) {
@@ -207,6 +230,8 @@ beforeEach(() => {
     json: cloudDesignJson,
     updatedAt: new Date(),
   });
+  neonPodiums.mockClear();
+  neonParticipants.mockClear();
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3001");
 });
 
@@ -221,6 +246,26 @@ describe("GET /api/certificates/participation", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { name: string }[];
     expect(body).toHaveLength(4);
+  });
+
+  it("falls back to Neon results when WCIF is missing", async () => {
+    signedInWcaId = USER;
+    wcif = undefined;
+    const response = await getParticipation(
+      new Request(
+        `http://localhost/api/certificates/participation?competitionId=${COMPETITION}`,
+      ),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      {
+        name: "Neon Competitor",
+        wcaId: "2015NEON01",
+        registrantId: 42,
+        results: [{ event: "333", average: 999, ranking: 1 }],
+      },
+    ]);
+    expect(neonParticipants).toHaveBeenCalledWith(COMPETITION);
   });
 });
 
@@ -275,6 +320,32 @@ describe("POST /api/certificates/podium", () => {
       }),
     );
     expect(response.status).toBe(403);
+  });
+
+  it("falls back to Neon results when WCIF is missing", async () => {
+    signedInWcaId = USER;
+    wcif = undefined;
+    const response = await postPodium(
+      podiumRequest({ competitionId: COMPETITION, template: "general" }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      { name: "Neon Gold", place: 1, event: "333", result: 999 },
+    ]);
+    expect(neonPodiums).toHaveBeenCalledWith(COMPETITION, {
+      gender: undefined,
+    });
+  });
+
+  it("does not use Neon for newcomer templates without WCIF", async () => {
+    signedInWcaId = USER;
+    wcif = undefined;
+    const response = await postPodium(
+      podiumRequest({ competitionId: COMPETITION, template: "newcomer" }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([]);
+    expect(neonPodiums).not.toHaveBeenCalled();
   });
 });
 

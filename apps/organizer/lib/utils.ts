@@ -133,7 +133,7 @@ export function formatEvents(eventId: EventId) {
     case "333mbf":
       return "3x3x3 Múltiples A Ciegas";
     case "fto":
-      return "FTO";
+      return "Face-Turning Octahedron";
     default:
       return eventId;
   }

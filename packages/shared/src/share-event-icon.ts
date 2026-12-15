@@ -21,6 +21,7 @@ export const SHARE_EVENT_ICON_CHARS: Record<string, string> = {
   pyram: "\uEA13",
   skewb: "\uEA14",
   sq1: "\uEA15",
+  fto: "\uEA2E",
 };
 
 const iconCache = new Map<string, string>();

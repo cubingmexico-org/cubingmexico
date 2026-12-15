@@ -128,10 +128,26 @@ describe("GET /api/claim/[token]/pdf", () => {
     });
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/pdf");
+    expect(response.headers.get("Content-Disposition")).toContain(
+      "attachment;",
+    );
     expect(response.headers.get("Content-Disposition")).toContain("Ana Lopez");
     expect(Buffer.from(await response.arrayBuffer()).toString()).toContain(
       "%PDF",
     );
+  });
+
+  it("returns an inline disposition when requested", async () => {
+    signedInWcaId = "2015LOPE01";
+    const response = await getClaimPdf(
+      new Request("http://localhost?disposition=inline"),
+      {
+        params: Promise.resolve({ token: TOKEN }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Disposition")).toContain("inline;");
+    expect(response.headers.get("Content-Disposition")).toContain("Ana Lopez");
   });
 
   it("forbids someone who did not compete", async () => {

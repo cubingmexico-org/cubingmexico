@@ -29,6 +29,7 @@ import { Switch } from "@workspace/ui/components/switch";
 import { Slider } from "@workspace/ui/components/slider";
 import type * as React from "react";
 import { dataUrlToFile } from "@/lib/data-url-file";
+import { eventIconClass } from "@workspace/shared/events";
 import { eventNames, type CertificateTemplate } from "./utils";
 
 export function PodiumCertificatesTab({
@@ -217,7 +218,7 @@ export function PodiumCertificatesTab({
                       htmlFor={`event-${eventId}`}
                       className="flex gap-2 items-center cursor-pointer flex-1"
                     >
-                      <span className={`cubing-icon event-${eventId}`} />
+                      <span className={eventIconClass(eventId)} />
                       <p className="text-xs">
                         {eventNames[eventId] || eventId}
                       </p>

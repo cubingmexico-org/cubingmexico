@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { isCompetitionToolsUnavailable } from "./competition-availability";
+import {
+  isCertificatesUnavailable,
+  isCompetitionToolsUnavailable,
+} from "./competition-availability";
+
+describe("isCertificatesUnavailable", () => {
+  it("is unavailable when not announced", () => {
+    expect(isCertificatesUnavailable({ announced_at: null })).toBe(true);
+  });
+
+  it("is available when announced even long after results posted", () => {
+    expect(
+      isCertificatesUnavailable({
+        announced_at: "2020-01-01T00:00:00.000Z",
+      }),
+    ).toBe(false);
+  });
+});
 
 describe("isCompetitionToolsUnavailable", () => {
   const now = new Date("2026-08-15T12:00:00.000Z");

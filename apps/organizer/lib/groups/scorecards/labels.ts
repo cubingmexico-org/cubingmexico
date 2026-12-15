@@ -25,7 +25,7 @@ export const EVENT_NAMES: Record<string, string> = {
   "444bf": "4x4x4 BLD",
   "555bf": "5x5x5 BLD",
   "333mbf": "3x3x3 MBLD",
-  fto: "FTO",
+  fto: "Face-Turning Octahedron",
 };
 
 const NO_SCRAMBLE_CHECKER = new Set(["555", "666", "777", "minx"]);

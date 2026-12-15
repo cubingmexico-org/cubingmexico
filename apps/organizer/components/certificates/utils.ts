@@ -22,7 +22,7 @@ export const eventNames: Record<string, string> = {
   "444bf": "4x4x4 Blindfolded",
   "555bf": "5x5x5 Blindfolded",
   "333mbf": "3x3x3 Multi-Blind",
-  fto: "FTO",
+  fto: "Face-Turning Octahedron",
 };
 
 export const removeAccents = (str: string) =>
