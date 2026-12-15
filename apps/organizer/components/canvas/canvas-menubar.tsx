@@ -1,7 +1,6 @@
 "use client";
 
 import { useAddCanvasElements } from "@/components/canvas/toolbar";
-import type { DesignLibraryDialogProps } from "@/components/design-library-dialog";
 import { Button } from "@workspace/ui/components/button";
 import {
   Download,
@@ -34,21 +33,27 @@ const pxToMm = (px: number) => (px * 25.4) / DPI;
 interface CanvasMenubarProps {
   competitionId: string;
   onReset: () => void;
-  onOpenCloud: (mode: DesignLibraryDialogProps["mode"]) => void;
+  onSaveCloud: () => void;
+  onLoadCloud: () => void;
+  onOpenTemplates: () => void;
   onExport: () => void;
   onImport: () => void;
   onOpenSettings: () => void;
   onPreview: () => void;
+  cloudBusy?: boolean;
 }
 
 export function CanvasMenubar({
   competitionId,
   onReset,
-  onOpenCloud,
+  onSaveCloud,
+  onLoadCloud,
+  onOpenTemplates,
   onExport,
   onImport,
   onOpenSettings,
   onPreview,
+  cloudBusy = false,
 }: CanvasMenubarProps): React.JSX.Element {
   const {
     canvasWidth,
@@ -72,22 +77,22 @@ export function CanvasMenubar({
                 Reiniciar
               </MenubarItem>
               <MenubarItem
-                disabled={!competitionId}
-                onClick={() => onOpenCloud("save")}
+                disabled={!competitionId || cloudBusy}
+                onClick={onSaveCloud}
               >
                 <Cloud />
                 Guardar en la nube
               </MenubarItem>
               <MenubarItem
-                disabled={!competitionId}
-                onClick={() => onOpenCloud("load")}
+                disabled={!competitionId || cloudBusy}
+                onClick={onLoadCloud}
               >
                 <CloudDownload />
                 Cargar desde la nube
               </MenubarItem>
               <MenubarItem
-                disabled={!competitionId}
-                onClick={() => onOpenCloud("templates")}
+                disabled={!competitionId || cloudBusy}
+                onClick={onOpenTemplates}
               >
                 <LayoutTemplate />
                 Plantillas

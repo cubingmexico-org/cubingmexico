@@ -13,10 +13,11 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { EventId, ExtendedPerson, WCIF } from "@/types/wcif";
 import { State, Team } from "@/db/queries";
+import { DesignLibraryDialog } from "@/components/design-library-dialog";
 import {
-  DesignLibraryDialog,
-  type DesignLibraryDialogProps,
-} from "@/components/design-library-dialog";
+  loadCompetitionDesign,
+  saveCompetitionDesign,
+} from "@/lib/design-cloud";
 import { canvasToBlob } from "@/lib/badges/download";
 import { createCanvasForSide } from "@/lib/badges/preview-canvas";
 import { registerBundledFonts } from "@/lib/load-fonts";
@@ -73,13 +74,12 @@ export function Canvas({
 
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
 
   useEffect(() => {
     registerBundledFonts();
   }, []);
-  const [cloudMode, setCloudMode] = useState<
-    DesignLibraryDialogProps["mode"] | null
-  >(null);
 
   const params = useParams();
 
@@ -94,6 +94,48 @@ export function Canvas({
     importFromJSON,
     resetCanvas,
   } = useBadgeDesignIO(competitionId, { onBackgroundFiles });
+
+  async function handleSaveCloud(): Promise<void> {
+    if (!competitionId || cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      const { created } = await saveCompetitionDesign({
+        competitionId,
+        module: "badges",
+        json: getBadgeDesignJson(),
+      });
+      toast.success(
+        created
+          ? "Diseño guardado en la nube"
+          : "Diseño actualizado en la nube",
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Error al guardar el diseño",
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
+  async function handleLoadCloud(): Promise<void> {
+    if (!competitionId || cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      const loaded = await loadCompetitionDesign({
+        competitionId,
+        module: "badges",
+      });
+      applyBadgeDesignJson(loaded.json);
+      toast.success("Diseño cargado desde la nube");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Error al cargar el diseño",
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  }
 
   const previewCanvas = async () => {
     const canvas = await createCanvasForSide({
@@ -118,16 +160,12 @@ export function Canvas({
 
   return (
     <div className="h-screen w-full flex flex-col bg-background border">
-      {cloudMode && competitionId ? (
+      {templatesOpen && competitionId ? (
         <DesignLibraryDialog
           open
-          onOpenChange={(open) => {
-            if (!open) setCloudMode(null);
-          }}
-          mode={cloudMode}
+          onOpenChange={setTemplatesOpen}
           competitionId={competitionId}
           module="badges"
-          getJson={() => getBadgeDesignJson()}
           onApply={(json) => applyBadgeDesignJson(json)}
         />
       ) : null}
@@ -143,11 +181,14 @@ export function Canvas({
       <CanvasMenubar
         competitionId={competitionId}
         onReset={() => setIsResetDialogOpen(true)}
-        onOpenCloud={setCloudMode}
+        onSaveCloud={() => void handleSaveCloud()}
+        onLoadCloud={() => void handleLoadCloud()}
+        onOpenTemplates={() => setTemplatesOpen(true)}
         onExport={exportToJSON}
         onImport={importFromJSON}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onPreview={previewCanvas}
+        cloudBusy={cloudBusy}
       />
 
       <div className="flex-1 flex overflow-hidden">

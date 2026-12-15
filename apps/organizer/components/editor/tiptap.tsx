@@ -39,6 +39,10 @@ import { TextTransform } from "@/components/editor/extensions/text-transform";
 import { FontSize } from "@/components/editor/extensions/font-size";
 import { DesignLibraryDialog } from "@/components/design-library-dialog";
 import { DEFAULT_TEMPLATES } from "@/data/certificates";
+import {
+  loadCompetitionDesign,
+  saveCompetitionDesign,
+} from "@/lib/design-cloud";
 import Toolbar from "./toolbar";
 import { createPodiumSuggestion } from "./mentions/suggestions/suggestion-podium";
 import { createParticipationSuggestion } from "./mentions/suggestions/suggestion-participation";
@@ -107,9 +111,8 @@ export default function Tiptap({
   delegates,
   organizers,
 }: TiptapProps): React.JSX.Element {
-  const [cloudMode, setCloudMode] = useState<
-    "save" | "load" | "templates" | null
-  >(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
 
   const designModule =
     variant === "podium" ? "certificate_podium" : "certificate_participation";
@@ -253,18 +256,56 @@ export default function Tiptap({
     input.click();
   };
 
+  async function handleSaveCloud(): Promise<void> {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      const { created } = await saveCompetitionDesign({
+        competitionId,
+        module: designModule,
+        json: getDocumentFile(),
+      });
+      toast.success(
+        created
+          ? "Diseño guardado en la nube"
+          : "Diseño actualizado en la nube",
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Error al guardar el diseño",
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
+  async function handleLoadCloud(): Promise<void> {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      const loaded = await loadCompetitionDesign({
+        competitionId,
+        module: designModule,
+      });
+      applyDocumentFile(loaded.json);
+      toast.success("Diseño cargado desde la nube");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Error al cargar el diseño",
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2">
-      {cloudMode ? (
+      {templatesOpen ? (
         <DesignLibraryDialog
           open
-          onOpenChange={(open) => {
-            if (!open) setCloudMode(null);
-          }}
-          mode={cloudMode}
+          onOpenChange={setTemplatesOpen}
           competitionId={competitionId}
           module={designModule}
-          getJson={() => getDocumentFile()}
           onApply={(json) => applyDocumentFile(json)}
         />
       ) : null}
@@ -279,15 +320,24 @@ export default function Tiptap({
               <RotateCcw />
               Reiniciar
             </MenubarItem>
-            <MenubarItem onClick={() => setCloudMode("save")}>
+            <MenubarItem
+              disabled={cloudBusy}
+              onClick={() => void handleSaveCloud()}
+            >
               <Cloud />
               Guardar en la nube
             </MenubarItem>
-            <MenubarItem onClick={() => setCloudMode("load")}>
+            <MenubarItem
+              disabled={cloudBusy}
+              onClick={() => void handleLoadCloud()}
+            >
               <CloudDownload />
               Cargar desde la nube
             </MenubarItem>
-            <MenubarItem onClick={() => setCloudMode("templates")}>
+            <MenubarItem
+              disabled={cloudBusy}
+              onClick={() => setTemplatesOpen(true)}
+            >
               <LayoutTemplate />
               Plantillas
             </MenubarItem>
