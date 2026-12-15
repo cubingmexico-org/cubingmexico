@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { toast } from "sonner";
 import { Cloud, Loader2, Trash2 } from "lucide-react";
@@ -87,7 +87,7 @@ export function DesignLibraryDialog({
   const [saving, setSaving] = useState(false);
 
   const listKey =
-    open && mode === "load"
+    open && (mode === "load" || mode === "save")
       ? `/api/designs?competitionId=${encodeURIComponent(competitionId)}&module=${module}`
       : open && mode === "templates"
         ? `/api/designs/templates?module=${module}`
@@ -98,6 +98,18 @@ export function DesignLibraryDialog({
     fetcher,
   );
 
+  const existingDesign = data?.designs[0];
+
+  useEffect(() => {
+    if (!open || mode !== "save") return;
+    setName("");
+  }, [open, mode]);
+
+  useEffect(() => {
+    if (!open || mode !== "save" || !existingDesign) return;
+    setName((prev) => prev || existingDesign.name);
+  }, [open, mode, existingDesign]);
+
   const title =
     mode === "save"
       ? "Guardar en la nube"
@@ -107,9 +119,11 @@ export function DesignLibraryDialog({
 
   const description =
     mode === "save"
-      ? "Guarda este diseño para la competencia. Los co-organizadores también podrán verlo y editarlo."
+      ? existingDesign
+        ? "Se sobrescribirá el diseño existente de esta competencia. Los co-organizadores también podrán verlo y editarlo."
+        : "Guarda este diseño para la competencia. Los co-organizadores también podrán verlo y editarlo."
       : mode === "load"
-        ? "Elige un diseño guardado de esta competencia."
+        ? "Elige el diseño guardado de esta competencia."
         : "Clona una plantilla compartida a esta competencia y ábrela en el editor.";
 
   async function handleSave(): Promise<void> {
@@ -144,7 +158,11 @@ export function DesignLibraryDialog({
         throw new Error(body?.error || "No se pudo guardar");
       }
 
-      toast.success("Diseño guardado en la nube");
+      toast.success(
+        res.status === 200
+          ? "Diseño actualizado en la nube"
+          : "Diseño guardado en la nube",
+      );
       setName("");
       await revalidateCompetitionDesigns(competitionId);
       onOpenChange(false);

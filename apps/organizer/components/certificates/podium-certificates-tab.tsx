@@ -28,6 +28,7 @@ import { FileUploader } from "../file-uploader";
 import { Switch } from "@workspace/ui/components/switch";
 import { Slider } from "@workspace/ui/components/slider";
 import type * as React from "react";
+import { dataUrlToFile } from "@/lib/data-url-file";
 import { eventNames, type CertificateTemplate } from "./utils";
 
 export function PodiumCertificatesTab({
@@ -323,6 +324,14 @@ export function PodiumCertificatesTab({
             setPageSize(value);
           }}
           background={background}
+          onBackgroundChange={(next) => {
+            if (!next) {
+              setFiles([]);
+              return;
+            }
+            const file = dataUrlToFile(next, "fondo.png");
+            setFiles(file ? [file] : []);
+          }}
           variant="podium"
           delegates={competition.delegates}
           organizers={competition.organizers}

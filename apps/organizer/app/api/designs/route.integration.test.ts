@@ -94,6 +94,43 @@ describe("POST /api/designs", () => {
     });
   });
 
+  it("overwrites the existing competition design for the same module", async () => {
+    signIn(ORGANIZER);
+    await insertDesign({
+      id: "old-badge",
+      competitionId: COMPETITION,
+      name: "Viejo",
+      module: "badges",
+      json: { elements: ["old"] },
+    });
+    await insertDesign({
+      id: "older-badge",
+      competitionId: COMPETITION,
+      name: "Más viejo",
+      module: "badges",
+      json: { elements: ["older"] },
+      updatedAt: new Date("2020-01-01T00:00:00.000Z"),
+    });
+
+    const response = await POST(
+      jsonRequest("/api/designs", "POST", {
+        ...body,
+        name: "Nuevo",
+        competitionId: COMPETITION,
+        json: { elements: ["new"] },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const { design: saved } = await response.json();
+    expect(saved.id).toBe("old-badge");
+    expect(await findDesign("old-badge")).toMatchObject({
+      name: "Nuevo",
+      json: { elements: ["new"] },
+    });
+    expect(await findDesign("older-badge")).toBeUndefined();
+  });
+
   it("forbids creating designs for competitions the user doesn't manage", async () => {
     signIn(STRANGER);
     const response = await POST(

@@ -29,6 +29,7 @@ interface CanvasProps {
   persons?: ExtendedPerson[];
   wcif?: WCIF;
   competitionLogoUrl?: string | null;
+  onBackgroundFiles?: (files: { front: File[]; back: File[] }) => void;
 }
 
 async function openCanvas(canvas: HTMLCanvasElement) {
@@ -59,6 +60,7 @@ export function Canvas({
   persons = [],
   wcif,
   competitionLogoUrl,
+  onBackgroundFiles,
 }: CanvasProps): React.JSX.Element {
   const {
     elements,
@@ -91,7 +93,7 @@ export function Canvas({
     exportToJSON,
     importFromJSON,
     resetCanvas,
-  } = useBadgeDesignIO(competitionId);
+  } = useBadgeDesignIO(competitionId, { onBackgroundFiles });
 
   const previewCanvas = async () => {
     const canvas = await createCanvasForSide({

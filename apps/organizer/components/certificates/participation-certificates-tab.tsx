@@ -45,6 +45,7 @@ import { toast } from "sonner";
 import type * as React from "react";
 import { buildClaimMailto } from "@/lib/certificates/mailto";
 import { publishParticipationShare } from "@/lib/certificates/publish-share";
+import { dataUrlToFile } from "@/lib/data-url-file";
 import type { DesignListItem } from "@/lib/design-schemas";
 
 type DesignsResponse = { designs: DesignListItem[] };
@@ -472,6 +473,14 @@ export function ParticipationCertificatesTab({
             setPageSizeParticipants(value);
           }}
           background={backgroundParticipants}
+          onBackgroundChange={(next) => {
+            if (!next) {
+              setFilesParticipants([]);
+              return;
+            }
+            const file = dataUrlToFile(next, "fondo.png");
+            setFilesParticipants(file ? [file] : []);
+          }}
           variant="participation"
           delegates={competition.delegates}
           organizers={competition.organizers}

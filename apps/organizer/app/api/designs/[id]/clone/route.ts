@@ -7,6 +7,7 @@ import {
   requireSessionUser,
 } from "@/lib/design-access";
 import { cloneDesignSchema, serializeDesign } from "@/lib/design-schemas";
+import { upsertCompetitionDesign } from "@/lib/upsert-competition-design";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -78,30 +79,21 @@ export async function POST(
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const now = new Date();
-  const [cloned] = await db
-    .insert(design)
-    .values({
-      id: crypto.randomUUID(),
-      name: parsed.data.name?.trim() || `${source.name} (copia)`,
+  try {
+    const { row: cloned, created } = await upsertCompetitionDesign({
       competitionId: parsed.data.competitionId,
       userId: user.id,
       module: source.module,
+      name: parsed.data.name?.trim() || `${source.name} (copia)`,
       schemaVersion: source.schemaVersion,
-      json: source.json,
-      isPublic: false,
-      ownerScope: "user",
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
+      json: source.json as Record<string, unknown>,
+    });
 
-  if (!cloned) {
+    return Response.json(
+      { design: serializeDesign(cloned, { includeJson: true }) },
+      { status: created ? 201 : 200 },
+    );
+  } catch {
     return Response.json({ error: "Failed to clone design" }, { status: 500 });
   }
-
-  return Response.json(
-    { design: serializeDesign(cloned, { includeJson: true }) },
-    { status: 201 },
-  );
 }

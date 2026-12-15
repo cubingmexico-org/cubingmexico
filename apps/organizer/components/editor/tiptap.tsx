@@ -32,7 +32,7 @@ import {
   Download,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DialogDocumentSettings } from "@/components/editor/dialog-document-settings";
 import { TextTransform } from "@/components/editor/extensions/text-transform";
@@ -83,6 +83,8 @@ interface TiptapProps {
   variant: "podium" | "participation";
   competitionId: string;
   background: string | undefined;
+  /** Restore or clear the dropzone background when loading a design. */
+  onBackgroundChange?: (background: string | undefined) => void;
   delegates: { name: string }[];
   organizers: { name: string }[];
 }
@@ -101,6 +103,7 @@ export default function Tiptap({
   variant,
   competitionId,
   background,
+  onBackgroundChange,
   delegates,
   organizers,
 }: TiptapProps): React.JSX.Element {
@@ -179,6 +182,22 @@ export default function Tiptap({
     },
   });
 
+  useEffect(() => {
+    if (!editor) return;
+    const el = editor.view.dom as HTMLElement;
+    if (background) {
+      el.style.backgroundImage = `url(${background})`;
+      el.style.backgroundSize = "contain";
+      el.style.backgroundRepeat = "no-repeat";
+      el.style.backgroundPosition = "center";
+    } else {
+      el.style.backgroundImage = "";
+      el.style.backgroundSize = "";
+      el.style.backgroundRepeat = "";
+      el.style.backgroundPosition = "";
+    }
+  }, [editor, background]);
+
   if (!editor) {
     return <></>;
   }
@@ -190,6 +209,7 @@ export default function Tiptap({
       pageOrientation,
       pageMargins,
     },
+    ...(background ? { background } : {}),
   });
 
   const applyDocumentFile = (value: unknown) => {
@@ -202,6 +222,9 @@ export default function Tiptap({
     setPageMargins(value.pageConfig.pageMargins);
     editor.commands.setContent(value.content);
     handleChange(value.content);
+    onBackgroundChange?.(
+      typeof value.background === "string" ? value.background : undefined,
+    );
   };
 
   const saveContent = () => {
