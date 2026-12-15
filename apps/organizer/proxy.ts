@@ -23,6 +23,8 @@ export const config = {
     "/certificates/:path*",
     "/desk/:path*",
     "/groups/:path*",
+    "/competitor",
+    "/competitor/:path*",
     "/",
   ],
 };

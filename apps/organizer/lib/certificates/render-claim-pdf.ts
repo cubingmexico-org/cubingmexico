@@ -1,5 +1,5 @@
 import type { Competition } from "@/types/wca";
-import type { WCIF } from "@/types/wcif";
+import type { ParticipantData, WCIF } from "@/types/wcif";
 import {
   buildParticipantCertificatesDocument,
   createCertificateRenderers,
@@ -34,22 +34,47 @@ export function parseShareJson(raw: unknown): ParticipationShareJson | null {
   return parsed.success ? parsed.data : null;
 }
 
+function findParticipantForSubject(
+  participants: readonly ParticipantData[],
+  subject: string,
+): ParticipantData | undefined {
+  const normalized = subject.trim();
+  if (!normalized) return undefined;
+  return participants.find((p) => p.wcaId === normalized);
+}
+
 export async function renderClaimPdf(params: {
   competition: Competition;
-  wcif: WCIF;
+  wcif?: WCIF;
+  /** Used when WCIF is unavailable (Neon results fallback). */
+  participants?: ParticipantData[];
   subject: string;
   shareJson: ParticipationShareJson;
 }): Promise<ClaimPdfResult> {
-  const person = findPersonForClaim(params.wcif, params.subject);
-  if (!person || person.registrantId === null) {
-    return { ok: false, reason: "not_in_competition" };
-  }
+  let participant: ParticipantData | undefined;
 
-  const participants = buildParticipantResults(params.wcif);
-  const participant = participants.find(
-    (p) => p.registrantId === person.registrantId,
-  );
-  if (!participant) {
+  if (params.wcif) {
+    const person = findPersonForClaim(params.wcif, params.subject);
+    if (!person || person.registrantId === null) {
+      return { ok: false, reason: "not_in_competition" };
+    }
+
+    const participants = buildParticipantResults(params.wcif);
+    participant = participants.find(
+      (p) => p.registrantId === person.registrantId,
+    );
+    if (!participant) {
+      return { ok: false, reason: "no_participation_results" };
+    }
+  } else if (params.participants) {
+    participant = findParticipantForSubject(
+      params.participants,
+      params.subject,
+    );
+    if (!participant) {
+      return { ok: false, reason: "not_in_competition" };
+    }
+  } else {
     return { ok: false, reason: "no_participation_results" };
   }
 

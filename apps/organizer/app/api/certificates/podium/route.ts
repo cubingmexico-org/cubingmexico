@@ -5,6 +5,7 @@ import {
   type PodiumFilter,
 } from "@/lib/certificates/podium-data";
 import { podiumRequestSchema } from "@/lib/certificates/requests";
+import { getCertificatePodiumsFromResults } from "@/lib/certificates/results-fallback";
 import {
   assertManagesCompetition,
   requireSessionUser,
@@ -93,9 +94,17 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const wcif = await getWCIFByCompetitionId({ competitionId });
-  if (!wcif) {
+  if (wcif) {
+    return Response.json(buildPodiums(wcif, filter));
+  }
+
+  // Neon has no newcomers / country ISO2 — those filters need WCIF.
+  if (filter.newcomer || filter.country) {
     return Response.json([]);
   }
 
-  return Response.json(buildPodiums(wcif, filter));
+  const podiums = await getCertificatePodiumsFromResults(competitionId, {
+    gender: filter.gender,
+  });
+  return Response.json(podiums);
 }

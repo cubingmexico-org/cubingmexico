@@ -84,4 +84,24 @@ describe("renderClaimPdf", () => {
     });
     expect(result).toEqual({ ok: false, reason: "not_in_competition" });
   });
+
+  it("renders from Neon participants when WCIF is missing", async () => {
+    const result = await renderClaimPdf({
+      competition,
+      participants: [
+        {
+          name: "Neon López",
+          wcaId: "2015LOPE01",
+          registrantId: 1,
+          results: [{ event: "333", average: 1000, ranking: 2 }],
+        },
+      ],
+      subject: "2015LOPE01",
+      shareJson,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.personName).toBe("Neon López");
+    }
+  });
 });

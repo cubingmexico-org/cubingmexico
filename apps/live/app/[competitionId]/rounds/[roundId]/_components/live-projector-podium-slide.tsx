@@ -119,6 +119,8 @@ export function collectPodiumEntries(
       ? (result.global_pos ?? result.local_pos)
       : (result.local_pos ?? result.global_pos);
     if (place !== 1 && place !== 2 && place !== 3) continue;
+    // Skip DNS/DNF-only rows — podium shows valid results only.
+    if (result.best <= 0 && result.average <= 0) continue;
     if (byPlace.has(place)) continue;
     byPlace.set(place, {
       place,

@@ -2,7 +2,17 @@ import { isBefore, subMonths } from "date-fns";
 import type { Competition } from "@/types/wca";
 
 /**
- * Certificates/badges stay available until ~1 month after results are posted.
+ * Certificates stay available for announced competitions indefinitely
+ * (Neon results cover past comps when WCIF is gone).
+ */
+export function isCertificatesUnavailable(
+  competition: Pick<Competition, "announced_at">,
+): boolean {
+  return competition.announced_at === null;
+}
+
+/**
+ * Badges / groups / desk stay available until ~1 month after results are posted.
  * If results are not posted yet, the competition remains available (once announced).
  */
 export function isCompetitionToolsUnavailable(

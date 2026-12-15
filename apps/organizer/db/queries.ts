@@ -4,16 +4,18 @@ import { wcifLatestUrl } from "@/lib/wcif-api";
 import { reportError } from "@workspace/shared/report-error";
 import { db } from "@workspace/db";
 import {
+  certificateShare,
   competition as competitionTable,
   group as groupTable,
   groupMembership,
   person as personTable,
+  result as resultTable,
   state as stateTable,
   team as teamTable,
   type Team,
 } from "@workspace/db/schema";
 import { wcaFetch } from "@workspace/wca";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 function wcaError(what: string, res: Response): Error {
   return new Error(`WCA API responded ${res.status} for ${what}`);
@@ -218,4 +220,89 @@ export function getCompetitorSponsors(
   wcaIds: string[],
 ): Promise<PersonCommunityRow[]> {
   return getCompetitorGroups(wcaIds, "sponsor");
+}
+
+export type CompetedCompetition = {
+  id: string;
+  name: string;
+  cityName: string;
+  startDate: Date;
+  endDate: Date;
+  logo: string | null;
+  cancelled: boolean;
+};
+
+/**
+ * Distinct Cubing México competitions where the person has results (Neon).
+ * Ordered newest-first by start date.
+ */
+export async function getCompetitionsCompetedByUser(
+  wcaId: string,
+): Promise<CompetedCompetition[]> {
+  if (!wcaId) {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      id: competitionTable.id,
+      name: competitionTable.name,
+      cityName: competitionTable.cityName,
+      startDate: competitionTable.startDate,
+      endDate: competitionTable.endDate,
+      logo: competitionTable.logo,
+      cancelled: competitionTable.cancelled,
+    })
+    .from(resultTable)
+    .innerJoin(
+      competitionTable,
+      eq(resultTable.competitionId, competitionTable.id),
+    )
+    .where(eq(resultTable.personId, wcaId))
+    .groupBy(
+      competitionTable.id,
+      competitionTable.name,
+      competitionTable.cityName,
+      competitionTable.startDate,
+      competitionTable.endDate,
+      competitionTable.logo,
+      competitionTable.cancelled,
+    )
+    .orderBy(desc(competitionTable.startDate));
+
+  return rows.map((row) => ({
+    ...row,
+    logo: row.logo?.trim() || null,
+  }));
+}
+
+/**
+ * Published participation-certificate claim tokens keyed by competition id.
+ */
+export async function getParticipationSharesByCompetitionIds(
+  competitionIds: string[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (competitionIds.length === 0) {
+    return map;
+  }
+
+  const rows = await db
+    .select({
+      competitionId: certificateShare.competitionId,
+      token: certificateShare.token,
+    })
+    .from(certificateShare)
+    .where(
+      and(
+        inArray(certificateShare.competitionId, competitionIds),
+        eq(certificateShare.module, "certificate_participation"),
+      ),
+    );
+
+  for (const row of rows) {
+    map.set(row.competitionId, row.token);
+  }
+
+  return map;
 }

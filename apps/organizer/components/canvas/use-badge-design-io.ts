@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { useCanvasStore } from "@/lib/canvas-store";
+import { dataUrlToFile } from "@/lib/data-url-file";
 import { reportError } from "@workspace/shared/report-error";
 import { DEFAULT_BADGE_DESIGN } from "@/data/badges";
 import type { BadgeDesignFile } from "@/types/canvas";
@@ -9,8 +10,18 @@ import type { BadgeDesignFile } from "@/types/canvas";
 const IMPORT_ERROR_MESSAGE =
   "Error al importar el diseño. Verifica que el archivo sea válido.";
 
+export type BadgeBackgroundFiles = {
+  front: File[];
+  back: File[];
+};
+
 /** Reads, writes and resets the badge design held in the canvas store. */
-export function useBadgeDesignIO(competitionId: string) {
+export function useBadgeDesignIO(
+  competitionId: string,
+  options?: {
+    onBackgroundFiles?: (files: BadgeBackgroundFiles) => void;
+  },
+) {
   const {
     elements,
     canvasWidth,
@@ -34,6 +45,22 @@ export function useBadgeDesignIO(competitionId: string) {
     enableBackSide,
   });
 
+  const syncBackgroundFiles = (
+    frontUrl: string | undefined,
+    backUrl: string | undefined,
+  ) => {
+    const frontFile = frontUrl
+      ? dataUrlToFile(frontUrl, "fondo-anverso.png")
+      : null;
+    const backFile = backUrl
+      ? dataUrlToFile(backUrl, "fondo-reverso.png")
+      : null;
+    options?.onBackgroundFiles?.({
+      front: frontFile ? [frontFile] : [],
+      back: backFile ? [backFile] : [],
+    });
+  };
+
   const applyBadgeDesignJson = (data: unknown) => {
     if (!data || typeof data !== "object") {
       toast.error(IMPORT_ERROR_MESSAGE);
@@ -45,9 +72,20 @@ export function useBadgeDesignIO(competitionId: string) {
     if (design.canvasWidth && design.canvasHeight)
       setCanvasSize(design.canvasWidth, design.canvasHeight);
     if (design.elements) setElements(design.elements);
-    if (design.backgroundImage) setBackgroundImage(design.backgroundImage);
-    if (design.backgroundImageBack)
-      setBackgroundImageBack(design.backgroundImageBack);
+
+    const nextFront =
+      typeof design.backgroundImage === "string"
+        ? design.backgroundImage
+        : undefined;
+    const nextBack =
+      typeof design.backgroundImageBack === "string"
+        ? design.backgroundImageBack
+        : undefined;
+
+    setBackgroundImage(nextFront);
+    setBackgroundImageBack(nextBack);
+    syncBackgroundFiles(nextFront, nextBack);
+
     if (design.enableBackSide !== undefined)
       setEnableBackSide(design.enableBackSide);
   };
@@ -90,6 +128,7 @@ export function useBadgeDesignIO(competitionId: string) {
     setElements(DEFAULT_BADGE_DESIGN.elements);
     setBackgroundImage(undefined);
     setBackgroundImageBack(undefined);
+    syncBackgroundFiles(undefined, undefined);
     setEnableBackSide(DEFAULT_BADGE_DESIGN.enableBackSide);
   };
 

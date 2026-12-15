@@ -7,6 +7,7 @@ import {
   requireSessionUser,
 } from "@/lib/design-access";
 import { createDesignSchema, serializeDesign } from "@/lib/design-schemas";
+import { upsertCompetitionDesign } from "@/lib/upsert-competition-design";
 
 export async function GET(request: Request): Promise<Response> {
   const user = await requireSessionUser();
@@ -87,7 +88,27 @@ export async function POST(request: Request): Promise<Response> {
     if (!access.ok) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
-  } else if (!data.isPublic) {
+
+    try {
+      const { row, created } = await upsertCompetitionDesign({
+        competitionId,
+        userId: user.id,
+        module: data.module,
+        name: data.name,
+        schemaVersion: data.schemaVersion,
+        json: data.json as Record<string, unknown>,
+      });
+
+      return Response.json(
+        { design: serializeDesign(row, { includeJson: true }) },
+        { status: created ? 201 : 200 },
+      );
+    } catch {
+      return Response.json({ error: "Failed to save design" }, { status: 500 });
+    }
+  }
+
+  if (!data.isPublic) {
     return Response.json(
       { error: "Library templates without competitionId must be public" },
       { status: 400 },
@@ -102,12 +123,12 @@ export async function POST(request: Request): Promise<Response> {
     .values({
       id,
       name: data.name,
-      competitionId,
+      competitionId: null,
       userId: user.id,
       module: data.module,
       schemaVersion: data.schemaVersion,
       json: data.json as Record<string, unknown>,
-      isPublic: competitionId ? false : Boolean(data.isPublic),
+      isPublic: true,
       ownerScope: "user",
       createdAt: now,
       updatedAt: now,

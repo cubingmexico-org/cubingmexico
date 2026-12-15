@@ -28,6 +28,8 @@ import { FileUploader } from "../file-uploader";
 import { Switch } from "@workspace/ui/components/switch";
 import { Slider } from "@workspace/ui/components/slider";
 import type * as React from "react";
+import { dataUrlToFile } from "@/lib/data-url-file";
+import { eventIconClass } from "@workspace/shared/events";
 import { eventNames, type CertificateTemplate } from "./utils";
 
 export function PodiumCertificatesTab({
@@ -216,7 +218,7 @@ export function PodiumCertificatesTab({
                       htmlFor={`event-${eventId}`}
                       className="flex gap-2 items-center cursor-pointer flex-1"
                     >
-                      <span className={`cubing-icon event-${eventId}`} />
+                      <span className={eventIconClass(eventId)} />
                       <p className="text-xs">
                         {eventNames[eventId] || eventId}
                       </p>
@@ -304,7 +306,7 @@ export function PodiumCertificatesTab({
         <Tiptap
           competitionId={competition.id}
           content={content}
-          key={`${pageSize}-${pageOrientation}-${pageMargins}-${competition.id}`}
+          key={`${pageSize}-${pageOrientation}-${pageMargins}-${competition.id}-${background?.length ?? 0}-${background?.slice(0, 32) ?? ""}`}
           onChange={(newContent: JSONContent) => {
             setContent(newContent);
           }}
@@ -323,6 +325,14 @@ export function PodiumCertificatesTab({
             setPageSize(value);
           }}
           background={background}
+          onBackgroundChange={(next) => {
+            if (!next) {
+              setFiles([]);
+              return;
+            }
+            const file = dataUrlToFile(next, "fondo.png");
+            setFiles(file ? [file] : []);
+          }}
           variant="podium"
           delegates={competition.delegates}
           organizers={competition.organizers}

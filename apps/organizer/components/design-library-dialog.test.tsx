@@ -160,6 +160,7 @@ describe("DesignLibraryDialog", () => {
   });
 
   it("requires a name before saving", async () => {
+    fetchMock.mockResolvedValue(Response.json({ designs: [] }));
     renderDialog({ mode: "save" });
 
     await userEvent.click(screen.getByRole("button", { name: /Guardar$/ }));
@@ -167,13 +168,21 @@ describe("DesignLibraryDialog", () => {
     expect(toast.error).toHaveBeenCalledWith(
       "Escribe un nombre para el diseño.",
     );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
+    ).toBe(false);
   });
 
   it("saves the current design", async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({ design: design("d3", "Mi diseño") }, { status: 201 }),
-    );
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!init?.method || init.method === "GET") {
+        return Response.json({ designs: [] });
+      }
+      return Response.json(
+        { design: design("d3", "Mi diseño") },
+        { status: 201 },
+      );
+    });
     const { onOpenChange } = renderDialog({ mode: "save" });
 
     await userEvent.type(
@@ -182,13 +191,30 @@ describe("DesignLibraryDialog", () => {
     );
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("/api/designs");
-    expect(JSON.parse(String(init?.body))).toMatchObject({
+    const post = fetchMock.mock.calls.find(
+      ([, init]) => init?.method === "POST",
+    );
+    expect(post?.[0]).toBe("/api/designs");
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
       name: "Mi diseño",
       competitionId: "Comp2026",
       module: "certificate_podium",
       json: { elements: [1, 2] },
     });
+    expect(toast.success).toHaveBeenCalledWith("Diseño guardado en la nube");
+  });
+
+  it("prefills the existing design name and warns about overwrite", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ designs: [design("d1", "Podio oficial")] }),
+    );
+    renderDialog({ mode: "save" });
+
+    expect(
+      await screen.findByText(/Se sobrescribirá el diseño existente/),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nombre")).toHaveValue("Podio oficial"),
+    );
   });
 });

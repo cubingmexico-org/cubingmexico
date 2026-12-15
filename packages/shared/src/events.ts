@@ -51,7 +51,22 @@ export const eventNames: Record<string, string> = {
   magic: "Magic",
   mmagic: "Master Magic",
   "333mbo": "3x3x3 Multi-Blind Old Style",
+  fto: "Face-Turning Octahedron",
 };
+
+/**
+ * Announced / Cubing Contests events that use `.unofficial-*` in `@cubing/icons`
+ * instead of `.event-*`.
+ */
+export const UNOFFICIAL_EVENT_ICON_IDS = new Set(["fto"]);
+
+/** Full `className` for a cubing-icons glyph (`event-*` or `unofficial-*`). */
+export function eventIconClass(eventId: string): string {
+  if (UNOFFICIAL_EVENT_ICON_IDS.has(eventId)) {
+    return `cubing-icon unofficial-${eventId}`;
+  }
+  return `cubing-icon event-${eventId}`;
+}
 
 /** Deprecated events that get their own column in cross-event tables (333mbo has no Mexican results). */
 export const DEPRECATED_EVENT_IDS = ["333ft", "magic", "mmagic"] as const;

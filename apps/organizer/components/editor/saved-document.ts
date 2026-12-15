@@ -8,6 +8,8 @@ export interface SavedDocumentFile {
     pageOrientation: PageOrientation;
     pageMargins: Margins;
   };
+  /** Optional background image as a data URL. */
+  background?: string;
 }
 
 export const isSavedDocumentFile = (

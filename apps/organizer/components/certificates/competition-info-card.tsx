@@ -13,6 +13,7 @@ import { Users, Calendar, MapPin } from "lucide-react";
 import { Competition } from "@/types/wca";
 import Link from "next/link";
 import { WcaMonochrome } from "@workspace/icons";
+import { eventIconClass } from "@workspace/shared/events";
 
 export function CompetitionInfoCard({
   competition,
@@ -67,7 +68,7 @@ export function CompetitionInfoCard({
           </h4>
           <div className="flex flex-wrap gap-2">
             {competition.event_ids.map((eventId) => (
-              <span className={`cubing-icon event-${eventId}`} key={eventId} />
+              <span className={eventIconClass(eventId)} key={eventId} />
             ))}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { getWCIFByCompetitionId } from "@/db/queries";
 import { buildParticipantResults } from "@/lib/certificates/participation-data";
 import { competitionIdSchema } from "@/lib/certificates/requests";
+import { getCertificateParticipantsFromResults } from "@/lib/certificates/results-fallback";
 import { requireSessionUser } from "@/lib/design-access";
 
 export async function GET(request: Request): Promise<Response> {
@@ -18,5 +19,12 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const wcif = await getWCIFByCompetitionId({ competitionId: parsedId.data });
-  return Response.json(wcif ? buildParticipantResults(wcif) : []);
+  if (wcif) {
+    return Response.json(buildParticipantResults(wcif));
+  }
+
+  const participants = await getCertificateParticipantsFromResults(
+    parsedId.data,
+  );
+  return Response.json(participants);
 }

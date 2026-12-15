@@ -154,6 +154,10 @@ export function BadgeManager({
             persons={persons}
             wcif={wcif}
             competitionLogoUrl={competitionLogoUrl}
+            onBackgroundFiles={({ front, back }) => {
+              setFiles(front);
+              setBackFiles(back);
+            }}
           />
         </div>
       </div>
