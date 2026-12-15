@@ -304,14 +304,3 @@ export async function getCertificatePersonsFromResults(
   const rows = await fetchNeonCertificateRows(competitionId);
   return mapNeonRowsToPersons(rows);
 }
-
-export async function competitionHasNeonResults(
-  competitionId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: result.id })
-    .from(result)
-    .where(eq(result.competitionId, competitionId))
-    .limit(1);
-  return Boolean(row);
-}

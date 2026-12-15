@@ -72,7 +72,6 @@ vi.mock("@/lib/certificates/results-fallback", () => ({
   getCertificatePodiumsFromResults: neonPodiums,
   getCertificateParticipantsFromResults: neonParticipants,
   getCertificatePersonsFromResults: vi.fn(async () => []),
-  competitionHasNeonResults: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/wca-wcif", () => ({
