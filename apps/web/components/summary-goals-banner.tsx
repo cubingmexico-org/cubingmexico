@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Target } from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
+import { SummaryGoalsBannerGoalsCta } from "./summary-goals-banner-goals-cta";
 
 type SummaryGoalsBannerProps = {
   summaryYear: number;
   goalYear: number;
   summaryHref: string | null;
+  signedIn: boolean;
 };
 
 export function SummaryGoalsBanner({
   summaryYear,
   goalYear,
   summaryHref,
+  signedIn,
 }: SummaryGoalsBannerProps) {
   return (
     <aside
@@ -49,17 +52,7 @@ export function SummaryGoalsBanner({
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           ) : null}
-          <Link
-            href="/goals"
-            prefetch={false}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-md bg-brand px-3 py-2 text-sm font-medium text-white",
-              "transition-colors hover:bg-brand/90",
-            )}
-          >
-            <Target className="size-4" aria-hidden />
-            Mis metas
-          </Link>
+          <SummaryGoalsBannerGoalsCta signedIn={signedIn} />
         </div>
       </div>
     </aside>

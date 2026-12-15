@@ -8,6 +8,7 @@ import {
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
 import { MedalBreakdown } from "../../../_components/medal-breakdown";
+import { SummaryPodiumsByEventChart } from "../../../_components/summary-podiums-by-event-chart";
 import { Stat } from "../../../_components/summary-stat";
 import {
   EventNameCell,
@@ -68,6 +69,7 @@ export function PodiumsSection({
         )}
         .
       </p>
+      <SummaryPodiumsByEventChart events={podiums.byEvent} />
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
