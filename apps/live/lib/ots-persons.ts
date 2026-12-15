@@ -5,7 +5,8 @@ type OtsAssignment = {
   assignmentCode?: string;
 };
 
-type OtsPerson = {
+export type OtsPerson = {
+  wcaUserId?: number;
   registration?: {
     status?: string;
     isCompeting?: boolean;

@@ -2,7 +2,7 @@ import {
   buildLivePersonAssignmentTimeline,
   type LiveAssignmentTimelineRow,
 } from "./assignments";
-import { isOtsPerson } from "./ots-persons";
+import { isOtsPerson, type OtsPerson } from "./ots-persons";
 import { extractLiveWcifPersons } from "./wcif-persons";
 
 export type CheckInStatus = "present" | "absent" | "pending";
@@ -129,8 +129,7 @@ export function buildCheckInSummary(
     (p): p is typeof p & { wcaUserId: number } => p.wcaUserId != null,
   );
 
-  const rawPersons =
-    (wcif as { persons?: { wcaUserId?: number }[] } | null)?.persons ?? [];
+  const rawPersons = (wcif as { persons?: OtsPerson[] } | null)?.persons ?? [];
   const rawByUserId = new Map(
     rawPersons.flatMap((p) =>
       p.wcaUserId != null ? [[p.wcaUserId, p] as const] : [],
