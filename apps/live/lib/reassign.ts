@@ -1,11 +1,40 @@
 import { buildLivePersonAssignmentTimeline } from "./assignments";
-import { isStaffAssignmentCode, windowsOverlap } from "./check-in";
+import {
+  buildCheckInSummary,
+  isStaffAssignmentCode,
+  windowsOverlap,
+  type StoredCheckInStatus,
+} from "./check-in";
 
 export type ReassignInput = {
   activityId: number;
   assignmentCode: string;
   fromWcaUserId: number;
   toWcaUserId: number;
+};
+
+export type AutoReassignAssigned = {
+  activityId: number;
+  activityName: string;
+  assignmentCode: string;
+  fromWcaUserId: number;
+  fromName: string;
+  toWcaUserId: number;
+  toName: string;
+};
+
+export type AutoReassignSkipped = {
+  activityId: number;
+  activityName: string;
+  assignmentCode: string;
+  fromWcaUserId: number;
+  fromName: string;
+};
+
+export type AutoReassignResult<T> = {
+  wcif: T;
+  assigned: AutoReassignAssigned[];
+  skipped: AutoReassignSkipped[];
 };
 
 export type ReassignErrorCode =
@@ -110,4 +139,77 @@ export function applyStaffReassignment<T>(
   ];
 
   return { ok: true, wcif: copy };
+}
+
+/**
+ * Automatically moves staff assignments of the given absentees to the best free
+ * replacement (OTS preferred). Chains moves on one WCIF copy so one person is
+ * not double-booked. Roles with no free candidate are listed in `skipped`.
+ */
+export function autoReassignAbsentStaff<T>(
+  wcif: T,
+  statuses: ReadonlyMap<number, StoredCheckInStatus>,
+  absentWcaUserIds: readonly number[],
+): AutoReassignResult<T> {
+  const absentSet = new Set(absentWcaUserIds);
+  if (absentSet.size === 0) {
+    return { wcif, assigned: [], skipped: [] };
+  }
+
+  const initial = buildCheckInSummary(wcif, statuses).uncovered.filter((item) =>
+    absentSet.has(item.absentPerson.wcaUserId),
+  );
+
+  let current = wcif;
+  const assigned: AutoReassignAssigned[] = [];
+  const skipped: AutoReassignSkipped[] = [];
+
+  for (const item of initial) {
+    const fresh = buildCheckInSummary(current, statuses).uncovered.find(
+      (row) => row.key === item.key,
+    );
+    if (!fresh) continue;
+
+    const best = fresh.candidates[0];
+    if (!best) {
+      skipped.push({
+        activityId: fresh.activityId,
+        activityName: fresh.activityName,
+        assignmentCode: fresh.assignmentCode,
+        fromWcaUserId: fresh.absentPerson.wcaUserId,
+        fromName: fresh.absentPerson.name,
+      });
+      continue;
+    }
+
+    const result = applyStaffReassignment(current, {
+      activityId: fresh.activityId,
+      assignmentCode: fresh.assignmentCode,
+      fromWcaUserId: fresh.absentPerson.wcaUserId,
+      toWcaUserId: best.wcaUserId,
+    });
+    if (!result.ok) {
+      skipped.push({
+        activityId: fresh.activityId,
+        activityName: fresh.activityName,
+        assignmentCode: fresh.assignmentCode,
+        fromWcaUserId: fresh.absentPerson.wcaUserId,
+        fromName: fresh.absentPerson.name,
+      });
+      continue;
+    }
+
+    current = result.wcif;
+    assigned.push({
+      activityId: fresh.activityId,
+      activityName: fresh.activityName,
+      assignmentCode: fresh.assignmentCode,
+      fromWcaUserId: fresh.absentPerson.wcaUserId,
+      fromName: fresh.absentPerson.name,
+      toWcaUserId: best.wcaUserId,
+      toName: best.name,
+    });
+  }
+
+  return { wcif: current, assigned, skipped };
 }

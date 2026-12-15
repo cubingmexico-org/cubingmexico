@@ -34,7 +34,11 @@ const wcif = {
       { activityId: 10, assignmentCode: "staff-judge", stationNumber: 2 },
       { activityId: 11, assignmentCode: "competitor" },
     ]),
-    person(2, "Beto", [{ activityId: 11, assignmentCode: "staff-judge" }]),
+    person(2, "Beto", [
+      { activityId: 11, assignmentCode: "staff-judge" },
+      // R1 competitor group → not OTS; still free during Ana's G1 staff slot.
+      { activityId: 11, assignmentCode: "competitor" },
+    ]),
     person(3, "Carla", [{ activityId: 10, assignmentCode: "competitor" }]),
     person(4, "Diego", [{ activityId: 12, assignmentCode: "staff-judge" }]),
     person(5, "Eva", []),
@@ -148,16 +152,21 @@ describe("buildCheckInSummary", () => {
     expect(item.stationNumber).toBe(2);
     expect(item.absentPerson.name).toBe("Ana");
 
-    // Carla competes in activity 10 and Diego judges activity 12 (overlaps);
-    // Beto is free (activity 11 starts after) and has the same role elsewhere.
-    expect(item.candidates.map((c) => c.name)).toEqual(["Beto", "Eva"]);
+    // Eva is OTS (no R1 competitor group); Beto is free with same role but not OTS.
+    // OTS ranks first even when Beto has hasSameRole.
+    expect(item.candidates.map((c) => c.name)).toEqual(["Eva", "Beto"]);
     expect(item.candidates[0]).toMatchObject({
       status: "present",
+      isOts: true,
+    });
+    expect(item.candidates[1]).toMatchObject({
+      status: "present",
       hasSameRole: true,
+      isOts: false,
     });
   });
 
-  it("never suggests absent people and puts pending last", () => {
+  it("never suggests absent people and puts pending last within OTS/non-OTS", () => {
     const statuses = new Map<number, StoredCheckInStatus>([
       [1, "absent"],
       [2, "absent"],
@@ -171,10 +180,10 @@ describe("buildCheckInSummary", () => {
     const second = summary.uncovered.find(
       (u) => u.absentPerson.wcaUserId === 2,
     )!;
-    // Ana competes in Beto's slot and Diego judges an overlapping group.
-    expect(second.candidates.map((c) => [c.name, c.status])).toEqual([
-      ["Eva", "present"],
-      ["Carla", "pending"],
+    // Eva (OTS present) before Carla (pending, not OTS).
+    expect(second.candidates.map((c) => [c.name, c.status, c.isOts])).toEqual([
+      ["Eva", "present", true],
+      ["Carla", "pending", false],
     ]);
   });
 });

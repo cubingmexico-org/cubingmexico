@@ -13,8 +13,11 @@ import { z } from "zod";
 import { getPublicWcif } from "@/lib/public-wcif";
 import { getErrorMessage } from "@workspace/shared/handle-error";
 import { canManageCheckIn } from "@/lib/check-in-access";
+import { getCheckInStatusMap } from "@/lib/check-in-store";
+import type { StoredCheckInStatus } from "@/lib/check-in";
 import {
   applyStaffReassignment,
+  autoReassignAbsentStaff,
   REASSIGN_ERROR_MESSAGES,
 } from "@/lib/reassign";
 import {
@@ -38,11 +41,19 @@ const setCheckInSchema = z.object({
   status: z.enum(["present", "absent"]).nullable(),
 });
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult =
+  | {
+      ok: true;
+      autoAssigned?: number;
+      uncoveredLeft?: number;
+      warning?: string;
+    }
+  | { ok: false; error: string };
 
 /**
  * Marks competitors present or absent (`null` resets them to pending).
- * Works for single people and for bulk updates.
+ * Works for single people and for bulk updates. When marking absent, also
+ * auto-reassigns their staff roles on the WCA WCIF when possible.
  */
 export async function setCheckInStatus(input: {
   competitionId: string;
@@ -105,9 +116,103 @@ export async function setCheckInStatus(input: {
         },
       });
 
-    return { ok: true };
+    if (data.status !== "absent") {
+      return { ok: true };
+    }
+
+    return await autoReassignAfterAbsent(wcif, data.competitionId, ids);
   } catch (err) {
     return { ok: false, error: getErrorMessage(err) };
+  }
+}
+
+/**
+ * Best-effort staff auto-reassign after check-in was already saved. Failures
+ * become a warning so attendance is never rolled back.
+ */
+async function autoReassignAfterAbsent(
+  publicWcif: unknown,
+  competitionId: string,
+  absentWcaUserIds: number[],
+): Promise<ActionResult> {
+  try {
+    const stored = await getCheckInStatusMap(competitionId);
+    const statuses = new Map<number, StoredCheckInStatus>(stored);
+    for (const id of absentWcaUserIds) statuses.set(id, "absent");
+
+    const preview = autoReassignAbsentStaff(
+      publicWcif,
+      statuses,
+      absentWcaUserIds,
+    );
+    if (preview.assigned.length === 0) {
+      return {
+        ok: true,
+        autoAssigned: 0,
+        uncoveredLeft: preview.skipped.length,
+      };
+    }
+
+    const token = await requireWcaAccessToken();
+    const authorized = await getAuthorizedWcif<{
+      formatVersion: string;
+      id: string;
+      persons: unknown;
+      schedule: unknown;
+    }>(competitionId, token);
+
+    const result = autoReassignAbsentStaff(
+      authorized,
+      statuses,
+      absentWcaUserIds,
+    );
+    if (result.assigned.length === 0) {
+      return {
+        ok: true,
+        autoAssigned: 0,
+        uncoveredLeft: result.skipped.length,
+      };
+    }
+
+    const payload = {
+      formatVersion: result.wcif.formatVersion,
+      id: result.wcif.id,
+      persons: result.wcif.persons,
+      schedule: result.wcif.schedule,
+    };
+
+    const check = await checkWcif(token, payload);
+    if (!check.ok) {
+      return {
+        ok: true,
+        autoAssigned: 0,
+        uncoveredLeft: result.assigned.length + result.skipped.length,
+        warning: check.error,
+      };
+    }
+
+    const patched = await patchWcif(competitionId, token, payload);
+    if (!patched.ok) {
+      return {
+        ok: true,
+        autoAssigned: 0,
+        uncoveredLeft: result.assigned.length + result.skipped.length,
+        warning: patched.error,
+      };
+    }
+
+    updateTag(`wca-wcif-public-${competitionId}`);
+    return {
+      ok: true,
+      autoAssigned: result.assigned.length,
+      uncoveredLeft: result.skipped.length,
+    };
+  } catch (err) {
+    return {
+      ok: true,
+      autoAssigned: 0,
+      warning: getErrorMessage(err),
+    };
   }
 }
 
