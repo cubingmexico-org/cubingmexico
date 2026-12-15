@@ -305,7 +305,7 @@ export function PodiumCertificatesTab({
         <Tiptap
           competitionId={competition.id}
           content={content}
-          key={`${pageSize}-${pageOrientation}-${pageMargins}-${competition.id}`}
+          key={`${pageSize}-${pageOrientation}-${pageMargins}-${competition.id}-${background?.length ?? 0}-${background?.slice(0, 32) ?? ""}`}
           onChange={(newContent: JSONContent) => {
             setContent(newContent);
           }}

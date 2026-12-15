@@ -454,7 +454,7 @@ export function ParticipationCertificatesTab({
         <Tiptap
           competitionId={competition.id}
           content={participantsContent}
-          key={`${pageSizeParticipants}-${pageOrientationParticipants}-${pageMarginsParticipants}-${competition.id}`}
+          key={`${pageSizeParticipants}-${pageOrientationParticipants}-${pageMarginsParticipants}-${competition.id}-${backgroundParticipants?.length ?? 0}-${backgroundParticipants?.slice(0, 32) ?? ""}`}
           onChange={(newContent: JSONContent) => {
             setParticipantsContent(newContent);
           }}
