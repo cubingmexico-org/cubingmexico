@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { buildLiveRoundsPayload } from "@/lib/build-rounds-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "./_components/live-rate-limited";
 import { usesClassicWcaLive } from "@workspace/shared/live-urls";
 import { LiveCompetitionView } from "./_components/live-competition-view";
 
@@ -38,7 +40,8 @@ export default async function LiveCompetitionPage({ params }: Props) {
   let meta;
   try {
     meta = await fetchLiveCompetitionMeta(competitionId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 
@@ -54,7 +57,8 @@ export default async function LiveCompetitionPage({ params }: Props) {
   let payload;
   try {
     payload = await buildLiveRoundsPayload(competitionId, meta);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 

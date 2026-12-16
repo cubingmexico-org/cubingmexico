@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { backendConfig, fetchBackend, postToBackend } =
+const { backendConfig, backendErrorMessage, fetchBackend, postToBackend } =
   await import("./backend");
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -84,5 +84,30 @@ describe("postToBackend", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       "https://backend.example/update-all",
     );
+  });
+});
+
+describe("backendErrorMessage", () => {
+  it("returns a JSON error message", () => {
+    expect(
+      backendErrorMessage({
+        ok: false,
+        status: 500,
+        body: { message: "Error updating group ranks" },
+      }),
+    ).toBe("Error updating group ranks");
+  });
+
+  it("does not surface an HTML error page", () => {
+    expect(
+      backendErrorMessage({
+        ok: false,
+        status: 403,
+        body: {
+          message:
+            "<!doctype html>\n<html lang=en>\n<title>403 Forbidden</title>",
+        },
+      }),
+    ).toBe("Backend error (HTTP 403)");
   });
 });

@@ -1,11 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
-import { reportError } from "@workspace/shared/report-error";
 import {
   classicWcaLiveResponse,
   competitionNotFoundResponse,
   invalidCompetitionIdResponse,
   isValidCompetitionId,
+  liveUpstreamErrorResponse,
 } from "@/lib/api-guard";
 import { buildLiveCheckInPayload } from "@/lib/build-check-in-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
@@ -43,10 +43,6 @@ export async function GET(
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
-    reportError(error);
-    return NextResponse.json(
-      { success: false, message: "Error fetching live check-in" },
-      { status: 502 },
-    );
+    return liveUpstreamErrorResponse(error, "Error fetching live check-in");
   }
 }

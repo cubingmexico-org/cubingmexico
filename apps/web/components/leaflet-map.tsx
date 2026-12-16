@@ -5,6 +5,7 @@ import type { GeoJSONProps } from "react-leaflet";
 import type { Map } from "leaflet";
 import { useTheme } from "next-themes";
 
+import { disposeLeafletMap } from "@/lib/dispose-leaflet-map";
 import { getMapTileConfig } from "@/lib/map-tiles";
 
 import "leaflet/dist/leaflet.css";
@@ -60,7 +61,7 @@ export function LeafletMap({
     if (!containerRef.current) return;
 
     if (mapRef.current) {
-      mapRef.current.remove();
+      disposeLeafletMap(mapRef.current);
       mapRef.current = null;
     }
 
@@ -172,7 +173,7 @@ export function LeafletMap({
     }
 
     return () => {
-      map.remove();
+      disposeLeafletMap(map);
       mapRef.current = null;
       delete node._leaflet_id;
     };

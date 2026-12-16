@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { LatLngExpression, Map as LeafletMapType } from "leaflet";
 import { useTheme } from "next-themes";
 
+import { disposeLeafletMap } from "@/lib/dispose-leaflet-map";
 import { getMapTileConfig } from "@/lib/map-tiles";
 
 import "leaflet/dist/leaflet.css";
@@ -63,7 +64,7 @@ export function Map({
     if (!containerRef.current) return;
 
     if (mapRef.current) {
-      mapRef.current.remove();
+      disposeLeafletMap(mapRef.current);
       mapRef.current = null;
     }
 
@@ -103,7 +104,7 @@ export function Map({
     }
 
     return () => {
-      map.remove();
+      disposeLeafletMap(map);
       mapRef.current = null;
       delete node._leaflet_id;
     };

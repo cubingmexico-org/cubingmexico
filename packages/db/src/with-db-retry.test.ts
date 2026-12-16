@@ -17,6 +17,14 @@ describe("isTransientDbError", () => {
         }),
       ),
     ).toBe(true);
+    expect(
+      isTransientDbError(
+        new Error(
+          "write CONNECT_TIMEOUT ep-example.us-east-2.aws.neon.tech:5432",
+        ),
+      ),
+    ).toBe(true);
+    expect(isTransientDbError(new Error("read ETIMEDOUT"))).toBe(true);
   });
 
   it("ignores ordinary query errors", () => {
@@ -37,6 +45,19 @@ describe("withDbRetry", () => {
     const operation = vi
       .fn()
       .mockRejectedValueOnce(new Error("write CONNECTION_CLOSED host:5432"))
+      .mockResolvedValueOnce("recovered");
+    await expect(withDbRetry(operation)).resolves.toBe("recovered");
+    expect(operation).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once on CONNECT_TIMEOUT", async () => {
+    const operation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error(
+          "write CONNECT_TIMEOUT ep-example.us-east-2.aws.neon.tech:5432",
+        ),
+      )
       .mockResolvedValueOnce("recovered");
     await expect(withDbRetry(operation)).resolves.toBe("recovered");
     expect(operation).toHaveBeenCalledTimes(2);

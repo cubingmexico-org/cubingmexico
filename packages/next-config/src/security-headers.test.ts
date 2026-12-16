@@ -63,6 +63,21 @@ describe("securityHeaders", () => {
     expect(csp).toContain("report-uri https://o42.ingest.us.sentry.io/");
   });
 
+  it("can report CSP violations to a first-party endpoint", () => {
+    const csp = header(
+      securityHeaders({
+        enforce: true,
+        sentryDsn: "https://abc123@o42.ingest.us.sentry.io/7",
+        cspReportUri: "/api/csp-report",
+      }),
+      "Content-Security-Policy",
+    );
+    expect(csp).toContain("report-uri /api/csp-report");
+    expect(csp).toMatch(
+      /connect-src 'self' blob: data: https:\/\/o42\.ingest\.us\.sentry\.io;/,
+    );
+  });
+
   it("appends the app's extra script sources", () => {
     const csp = header(
       securityHeaders({

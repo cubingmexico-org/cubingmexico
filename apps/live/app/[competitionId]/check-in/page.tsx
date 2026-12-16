@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { buildLiveCheckInPayload } from "@/lib/build-check-in-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "../_components/live-rate-limited";
 import { usesClassicWcaLive } from "@workspace/shared/live-urls";
 import { LiveCheckInView } from "./_components/live-check-in-view";
 
@@ -35,7 +37,8 @@ export default async function LiveCheckInPage({ params }: Props) {
   let meta;
   try {
     meta = await fetchLiveCompetitionMeta(competitionId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 

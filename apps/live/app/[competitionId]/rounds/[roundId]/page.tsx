@@ -8,6 +8,8 @@ import {
   usesClassicWcaLive,
 } from "@workspace/shared/live-urls";
 import { fetchLiveCompetitionMeta, fetchLiveRoundDetails } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "../../_components/live-rate-limited";
 import { LiveResultsView } from "./_components/live-results-view";
 
 type Props = {
@@ -40,7 +42,8 @@ export default async function LiveRoundPage({ params }: Props) {
   let meta;
   try {
     meta = await fetchLiveCompetitionMeta(competitionId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 
@@ -57,7 +60,8 @@ export default async function LiveRoundPage({ params }: Props) {
   let round;
   try {
     round = await fetchLiveRoundDetails(competitionId, roundId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 

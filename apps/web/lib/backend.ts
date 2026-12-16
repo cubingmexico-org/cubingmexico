@@ -93,10 +93,16 @@ export async function postToBackend(
   };
 }
 
+function looksLikeHtml(value: string): boolean {
+  const start = value.trimStart().slice(0, 32).toLowerCase();
+  return start.startsWith("<!doctype") || start.startsWith("<html");
+}
+
 export function backendErrorMessage(response: BackendResponse): string {
   const body = response.body as { message?: unknown; error?: unknown } | null;
   const message = body?.message ?? body?.error;
-  return typeof message === "string"
-    ? message
-    : `Backend error (HTTP ${response.status})`;
+  if (typeof message === "string" && !looksLikeHtml(message)) {
+    return message;
+  }
+  return `Backend error (HTTP ${response.status})`;
 }

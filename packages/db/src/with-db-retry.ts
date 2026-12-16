@@ -18,7 +18,9 @@ export function isTransientDbError(error: unknown): boolean {
     /terminating connection due to administrator command/i.test(text) ||
     /Connection terminated unexpectedly/i.test(text) ||
     /ECONNRESET/i.test(text) ||
-    /ECONNREFUSED/i.test(text)
+    /ECONNREFUSED/i.test(text) ||
+    /CONNECT_TIMEOUT/i.test(text) ||
+    /ETIMEDOUT/i.test(text)
   );
 }
 

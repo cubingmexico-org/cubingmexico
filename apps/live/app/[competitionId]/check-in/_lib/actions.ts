@@ -64,6 +64,9 @@ export async function setCheckInStatus(input: {
     const data = setCheckInSchema.parse(input);
 
     const wcif = await getPublicWcif(data.competitionId);
+    if (!wcif) {
+      return { ok: false, error: "No se pudo cargar la competencia." };
+    }
     const access = await canManageCheckIn(wcif);
     if (!access.allowed) {
       return { ok: false, error: "No tienes permiso." };
@@ -239,6 +242,9 @@ export async function reassignStaffAssignment(input: {
     const data = reassignSchema.parse(input);
 
     const publicWcif = await getPublicWcif(data.competitionId);
+    if (!publicWcif) {
+      return { ok: false, error: "No se pudo cargar la competencia." };
+    }
     const access = await canManageCheckIn(publicWcif);
     if (!access.allowed) {
       return { ok: false, error: "No tienes permiso." };
@@ -301,6 +307,13 @@ export async function setCompetitorState(input: {
     const data = setCompetitorStateSchema.parse(input);
 
     const wcif = await getPublicWcif(data.competitionId);
+    if (!wcif) {
+      return {
+        data: null,
+        error: "No se pudo cargar la competencia.",
+        warning: null,
+      };
+    }
     const access = await canEditCompetitorStates(wcif);
     if (!access.allowed) {
       return { data: null, error: "No tienes permiso.", warning: null };

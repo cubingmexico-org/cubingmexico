@@ -8,10 +8,15 @@ vi.mock("@workspace/wca", () => ({
   wcaFetch,
 }));
 
-import { fetchLiveRoundDetails, fetchLiveRounds } from "./wca";
+import {
+  clearWcaCooldown,
+  fetchLiveRoundDetails,
+  fetchLiveRounds,
+} from "./wca";
 
 afterEach(() => {
   wcaFetch.mockReset();
+  clearWcaCooldown();
 });
 
 describe("fetchLiveRounds", () => {
@@ -37,6 +42,20 @@ describe("fetchLiveRounds", () => {
     await expect(fetchLiveRounds("Foo2026")).rejects.toThrow(
       "Failed to fetch live rounds for Foo2026: 500",
     );
+  });
+
+  it("fails fast with 429 while the rate-limit cooldown is active", async () => {
+    wcaFetch.mockResolvedValue(new Response(null, { status: 429 }));
+
+    await expect(fetchLiveRounds("Foo2026")).rejects.toThrow(
+      "Failed to fetch live rounds for Foo2026: 429",
+    );
+    wcaFetch.mockClear();
+
+    await expect(fetchLiveRounds("Bar2026")).rejects.toThrow(
+      "Failed to fetch live rounds for Bar2026: 429",
+    );
+    expect(wcaFetch).not.toHaveBeenCalled();
   });
 });
 

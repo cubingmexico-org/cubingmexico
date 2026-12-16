@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { reportError } from "@workspace/shared/report-error";
 import { LIVE_CACHE_HEADERS } from "./cache-headers";
 import type { LiveCompetitionMeta } from "./types";
+import { isRateLimitError } from "./wca-errors";
 import {
   officialLiveUrl,
   usesClassicWcaLive,
@@ -46,4 +48,19 @@ export function classicWcaLiveResponse(
 
 export function isValidCompetitionId(competitionId: string): boolean {
   return Boolean(competitionId) && competitionId.length <= 64;
+}
+
+/** 429s are expected under WCA load; other failures still go to Sentry. */
+export function liveUpstreamErrorResponse(
+  error: unknown,
+  message: string,
+): NextResponse {
+  if (isRateLimitError(error)) {
+    return NextResponse.json(
+      { success: false, message: "WCA rate limited" },
+      { status: 429 },
+    );
+  }
+  reportError(error);
+  return NextResponse.json({ success: false, message }, { status: 502 });
 }

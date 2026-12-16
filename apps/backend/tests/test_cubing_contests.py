@@ -1,6 +1,16 @@
 from datetime import datetime
+from unittest.mock import Mock
 
-from routes.admin.cubing_contests import candidate_competition_ids, read_cc_csv, select_cc_rows
+import pytest
+import requests
+
+from routes.admin import cubing_contests
+from routes.admin.cubing_contests import (
+    candidate_competition_ids,
+    read_cc_csv,
+    run_update_cubing_contests,
+    select_cc_rows,
+)
 
 CONTESTS = read_cc_csv(
     "competition_id,type,state,region_code\n"
@@ -109,3 +119,44 @@ def test_missing_competition_skipped_and_counted():
 def test_missing_round_falls_back_to_event_defaults():
     out = _select([_result(1, "fto", "[1]", "MexOpen2025", round_id="999")])
     assert out["results"][0][3:6] == (None, 1, "a")
+
+
+def _http_error(status):
+    response = Mock()
+    response.status_code = status
+    response.raise_for_status.side_effect = requests.HTTPError(f"{status} Server Error", response=response)
+    return response
+
+
+def test_export_metadata_retries_502_then_fails(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(cubing_contests.time, "sleep", lambda seconds: sleeps.append(seconds))
+    get = Mock(side_effect=[_http_error(502), _http_error(502), _http_error(502)])
+    monkeypatch.setattr(cubing_contests.requests, "get", get)
+
+    payload, status = run_update_cubing_contests()
+
+    assert status == 500
+    assert payload["success"] is False
+    assert get.call_count == 3
+    assert sleeps == [1, 2]
+
+
+def test_export_metadata_succeeds_after_one_502(monkeypatch):
+    monkeypatch.setattr(cubing_contests.time, "sleep", lambda _seconds: None)
+    ok = Mock()
+    ok.status_code = 200
+    ok.raise_for_status.return_value = None
+    ok.json.return_value = {"exportDate": "2026-12-16", "publicUrl": "https://example.test/export.zip"}
+    get = Mock(side_effect=[_http_error(502), ok])
+    monkeypatch.setattr(cubing_contests.requests, "get", get)
+    monkeypatch.setattr(
+        cubing_contests,
+        "get_connection",
+        Mock(side_effect=RuntimeError("stop after metadata")),
+    )
+
+    with pytest.raises(RuntimeError, match="stop after metadata"):
+        run_update_cubing_contests()
+
+    assert get.call_count == 2

@@ -6,6 +6,10 @@ const fetchLiveRoundDetails = vi.hoisted(() => vi.fn());
 const fetchLiveRounds = vi.hoisted(() => vi.fn());
 
 vi.mock("./wca", () => ({ fetchLiveRoundDetails, fetchLiveRounds }));
+vi.mock("./wca-errors", () => ({
+  isRateLimitError: (error: unknown) =>
+    error instanceof Error && error.message.includes("429"),
+}));
 
 import {
   ROUND_DETAILS_FRESH_MS,
@@ -75,11 +79,19 @@ describe("fetchLiveRoundDetailsCached", () => {
     );
   });
 
-  it("throws when there is nothing usable to fall back to", async () => {
+  it("returns null on a 429 when there is nothing usable to fall back to", async () => {
     fetchLiveRoundDetails.mockRejectedValue(new Error("429"));
 
+    await expect(
+      fetchLiveRoundDetailsCached("C", "333-r1"),
+    ).resolves.toBeNull();
+  });
+
+  it("throws non-rate-limit errors when there is nothing usable to fall back to", async () => {
+    fetchLiveRoundDetails.mockRejectedValue(new Error("500"));
+
     await expect(fetchLiveRoundDetailsCached("C", "333-r1")).rejects.toThrow(
-      "429",
+      "500",
     );
   });
 
@@ -95,7 +107,7 @@ describe("fetchLiveRoundDetailsCached", () => {
 
     await expect(
       fetchLiveRoundDetailsCached("C", "333-r1", now),
-    ).rejects.toThrow("429");
+    ).resolves.toBeNull();
   });
 });
 
@@ -121,9 +133,16 @@ describe("fetchLiveRoundsResilient", () => {
     await expect(fetchLiveRoundsResilient("C")).resolves.toBe(good);
   });
 
-  it("throws when there is no previous list", async () => {
+  it("returns an empty list on a 429 when there is no previous list", async () => {
     fetchLiveRounds.mockRejectedValue(new Error("429"));
-    await expect(fetchLiveRoundsResilient("C")).rejects.toThrow("429");
+    await expect(fetchLiveRoundsResilient("C")).resolves.toEqual({
+      rounds: [],
+    });
+  });
+
+  it("throws non-rate-limit errors when there is no previous list", async () => {
+    fetchLiveRounds.mockRejectedValue(new Error("500"));
+    await expect(fetchLiveRoundsResilient("C")).rejects.toThrow("500");
   });
 });
 

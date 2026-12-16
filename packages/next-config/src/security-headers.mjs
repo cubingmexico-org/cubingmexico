@@ -43,6 +43,7 @@ const VERCEL_TOOLBAR = "https://vercel.live";
  *   enforce?: boolean;
  *   sentryDsn?: string;
  *   environment?: string;
+ *   cspReportUri?: string;
  * }} [options]
  * @returns {{ key: string; value: string }[]}
  */
@@ -53,8 +54,10 @@ export function securityHeaders({
   enforce = false,
   sentryDsn,
   environment,
+  cspReportUri,
 } = {}) {
-  const reportUri = sentryCspReportUri(sentryDsn, environment);
+  const sentryReportUri = sentryCspReportUri(sentryDsn, environment);
+  const reportUri = cspReportUri ?? sentryReportUri;
   const preview = environment === "preview";
 
   /** @type {Record<string, string[]>} */
@@ -83,7 +86,7 @@ export function securityHeaders({
       "'self'",
       "blob:",
       "data:",
-      ...(reportUri ? [new URL(reportUri).origin] : []),
+      ...(sentryReportUri ? [new URL(sentryReportUri).origin] : []),
       ...(dev ? ["ws:"] : []),
       ...(preview ? [VERCEL_TOOLBAR, "wss://ws-us3.pusher.com"] : []),
       ...connectSrc,
