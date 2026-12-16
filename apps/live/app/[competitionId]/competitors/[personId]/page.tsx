@@ -7,6 +7,8 @@ import { buildLivePersonAssignmentsForFilter } from "@/lib/assignments";
 import { buildLivePersonResultsPayload } from "@/lib/build-person-results-payload";
 import { parseCompetitorPersonId } from "@/lib/competitor-person-id";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "../../_components/live-rate-limited";
 import { usesClassicWcaLive } from "@workspace/shared/live-urls";
 import { LiveCompetitorPersonLoading } from "../_components/live-competitor-person-loading";
 import { LiveCompetitorsView } from "../_components/live-competitors-view";
@@ -55,7 +57,8 @@ export default async function LiveCompetitorPersonPage({ params }: Props) {
   let meta;
   try {
     meta = await fetchLiveCompetitionMeta(competitionId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "./_components/live-rate-limited";
 import { getLiveCompetitionLogo } from "@workspace/shared/live-queries";
 import {
   officialLiveUrl,
@@ -31,7 +33,14 @@ export default async function LiveCompetitionLayout({
       fetchLiveCompetitionMeta(competitionId),
       getLiveCompetitionLogo(competitionId).catch(() => null),
     ]);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      return (
+        <main className="grow container mx-auto px-4 py-8">
+          <LiveRateLimited />
+        </main>
+      );
+    }
     notFound();
   }
 

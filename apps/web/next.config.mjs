@@ -19,6 +19,9 @@ const nextConfig = {
           enforce: true,
           sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
           environment: process.env.NEXT_PUBLIC_VERCEL_ENV,
+          cspReportUri: process.env.NEXT_PUBLIC_SENTRY_DSN
+            ? "/api/csp-report"
+            : undefined,
           // IMG.LY / ONNX Runtime Web: wasm compile, blob: workers, and
           // 'unsafe-eval' for ndarray/ort `new Function` (wasm-unsafe-eval alone
           // is not enough — see Sentry WEB-1 on /admin/competitions).

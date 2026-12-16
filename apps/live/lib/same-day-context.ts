@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db } from "@workspace/db";
+import { db, withDbRetry } from "@workspace/db";
 import { competition } from "@workspace/db/schema";
 import { and, eq, gte, lte, ne } from "drizzle-orm";
 import { cacheLife } from "next/cache";
@@ -23,6 +23,7 @@ import {
   finishedFreshMs,
 } from "./round-details-cache";
 import { fetchLiveCompetitionMeta } from "./wca";
+import { isRateLimitError } from "./wca-errors";
 
 const REFERENCE_CONCURRENCY = 4;
 
@@ -30,27 +31,31 @@ const REFERENCE_CONCURRENCY = 4;
 async function getOverlappingCompetitionIds(
   competitionId: string,
 ): Promise<string[]> {
-  const [current] = await db
-    .select({
-      startDate: competition.startDate,
-      endDate: competition.endDate,
-    })
-    .from(competition)
-    .where(eq(competition.id, competitionId))
-    .limit(1);
+  const [current] = await withDbRetry(() =>
+    db
+      .select({
+        startDate: competition.startDate,
+        endDate: competition.endDate,
+      })
+      .from(competition)
+      .where(eq(competition.id, competitionId))
+      .limit(1),
+  );
   if (!current) return [];
 
-  const rows = await db
-    .select({ id: competition.id })
-    .from(competition)
-    .where(
-      and(
-        eq(competition.countryId, "Mexico"),
-        ne(competition.id, competitionId),
-        lte(competition.startDate, current.endDate),
-        gte(competition.endDate, current.startDate),
+  const rows = await withDbRetry(() =>
+    db
+      .select({ id: competition.id })
+      .from(competition)
+      .where(
+        and(
+          eq(competition.countryId, "Mexico"),
+          ne(competition.id, competitionId),
+          lte(competition.startDate, current.endDate),
+          gte(competition.endDate, current.startDate),
+        ),
       ),
-    );
+  );
   return rows.map((row) => row.id);
 }
 
@@ -254,7 +259,9 @@ async function computeSameDayRecordContext(
       otherIds.map((id) =>
         getCompetitionReference(id, [...days].sort(), eventIds).catch(
           (error) => {
-            reportError(error, { competitionId: id });
+            if (!isRateLimitError(error)) {
+              reportError(error, { competitionId: id });
+            }
             return [] as SameDayReferenceEntry[];
           },
         ),
@@ -266,7 +273,9 @@ async function computeSameDayRecordContext(
       reference: references.flat().filter((entry) => days.has(entry.dayKey)),
     };
   } catch (error) {
-    reportError(error, { competitionId });
+    if (!isRateLimitError(error)) {
+      reportError(error, { competitionId });
+    }
     return null;
   }
 }

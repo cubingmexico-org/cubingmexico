@@ -3,6 +3,7 @@ import "server-only";
 import type { LiveRoundDetails, LiveRoundsResponse } from "./types";
 import { isCompetitionFinished } from "@workspace/shared/competition-status";
 import { fetchLiveRoundDetails, fetchLiveRounds } from "./wca";
+import { isRateLimitError } from "./wca-errors";
 
 /** Responses younger than this are reused without calling WCA again. */
 export const ROUND_DETAILS_FRESH_MS = 5_000;
@@ -86,6 +87,8 @@ export async function fetchLiveRoundDetailsCached(
       if (cached && now() - cached.at < ROUND_DETAILS_STALE_MS) {
         return cached.value;
       }
+      // No stale round to serve: skip it so the page can render and poll again.
+      if (isRateLimitError(error)) return null;
       throw error;
     } finally {
       inflight.delete(key);
@@ -129,6 +132,9 @@ export async function fetchLiveRoundsResilient(
       const cached = roundsCache.get(competitionId);
       if (cached && now() - cached.at < ROUND_DETAILS_STALE_MS) {
         return cached.value;
+      }
+      if (isRateLimitError(error)) {
+        return { rounds: [] };
       }
       throw error;
     } finally {

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
-import { reportError } from "@workspace/shared/report-error";
+import { liveUpstreamErrorResponse } from "@/lib/api-guard";
 import { enrichLiveRoundDetails } from "@/lib/enrich";
 import { isCompetitionFinished } from "@workspace/shared/competition-status";
 import {
@@ -111,10 +111,6 @@ export async function GET(
       { headers: CACHE_HEADERS },
     );
   } catch (error) {
-    reportError(error);
-    return NextResponse.json(
-      { success: false, message: "Error fetching live round" },
-      { status: 502 },
-    );
+    return liveUpstreamErrorResponse(error, "Error fetching live round");
   }
 }

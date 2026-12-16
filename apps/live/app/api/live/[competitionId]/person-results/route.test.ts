@@ -204,4 +204,19 @@ describe("GET /api/live/[competitionId]/person-results", () => {
     expect(body.data.results).toHaveLength(1);
     expect(body.data.selected.wcaId).toBe("2015ADAM01");
   });
+
+  it("returns a degraded payload when WCA rate-limits the rounds list", async () => {
+    const { WcaLiveError } = await import("@/lib/wca-errors");
+    fetchLiveCompetitionMeta.mockResolvedValue(meta);
+    fetchLiveRounds.mockRejectedValue(
+      new WcaLiveError("Failed to fetch live rounds for Foo2026: 429", 429),
+    );
+
+    const response = await request("Foo2026");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.persons).toHaveLength(1);
+    expect(body.data.results).toEqual([]);
+  });
 });

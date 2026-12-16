@@ -12,6 +12,7 @@ import "leaflet-defaulticon-compatibility";
 
 import type { Team } from "./teams";
 import { useRouter } from "next/navigation";
+import { disposeLeafletMap } from "@/lib/dispose-leaflet-map";
 import { getMapTileConfig } from "@/lib/map-tiles";
 import { normalizeSearchText } from "@/lib/search";
 import { StateLabel } from "@workspace/shared/components/state-flag";
@@ -119,7 +120,7 @@ export function TeamsStateMap({
     if (!containerRef.current) return;
 
     if (mapRef.current) {
-      mapRef.current.remove();
+      disposeLeafletMap(mapRef.current);
       mapRef.current = null;
     }
 
@@ -146,7 +147,7 @@ export function TeamsStateMap({
 
     if (!statesData) {
       return () => {
-        map.remove();
+        disposeLeafletMap(map);
         mapRef.current = null;
       };
     }
@@ -279,7 +280,7 @@ export function TeamsStateMap({
     }
 
     return () => {
-      map.remove();
+      disposeLeafletMap(map);
       mapRef.current = null;
     };
   }, [onTeamSelect, selectedState, statesData, teams, resolvedTheme, router]);

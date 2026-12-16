@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { buildLiveSchedulePayload } from "@/lib/build-schedule-payload";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
+import { isRateLimitError } from "@/lib/wca-errors";
+import { LiveRateLimited } from "../_components/live-rate-limited";
 import { usesClassicWcaLive } from "@workspace/shared/live-urls";
 import { LiveScheduleView } from "./_components/live-schedule-view";
 
@@ -35,7 +37,8 @@ export default async function LiveSchedulePage({ params }: Props) {
   let meta;
   try {
     meta = await fetchLiveCompetitionMeta(competitionId);
-  } catch {
+  } catch (error) {
+    if (isRateLimitError(error)) return <LiveRateLimited />;
     notFound();
   }
 

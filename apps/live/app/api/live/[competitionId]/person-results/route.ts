@@ -1,11 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
-import { reportError } from "@workspace/shared/report-error";
 import {
   classicWcaLiveResponse,
   competitionNotFoundResponse,
   invalidCompetitionIdResponse,
   isValidCompetitionId,
+  liveUpstreamErrorResponse,
 } from "@/lib/api-guard";
 import { buildLivePersonResultsPayload } from "@/lib/build-person-results-payload";
 import { liveCacheHeaders } from "@/lib/cache-headers";
@@ -64,10 +64,6 @@ export async function GET(
       { headers: liveCacheHeaders(meta) },
     );
   } catch (error) {
-    reportError(error);
-    return NextResponse.json(
-      { success: false, message: "Error fetching person results" },
-      { status: 502 },
-    );
+    return liveUpstreamErrorResponse(error, "Error fetching person results");
   }
 }

@@ -7,28 +7,49 @@ import type {
   LiveRoundDetails,
   LiveRoundsResponse,
 } from "./types";
+import { WcaLiveError } from "./wca-errors";
 
 export type { LiveCompetitionMeta };
+export { isRateLimitError, WcaLiveError } from "./wca-errors";
 
-/** A non-OK WCA live response; `status` lets callers treat rate limits (429) quietly. */
-export class WcaLiveError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "WcaLiveError";
+/** After a 429, skip WCA for a short window so retries do not stampede the limit. */
+export const WCA_RATE_LIMIT_COOLDOWN_MS = 8_000;
+
+let cooldownUntil = 0;
+
+export function noteWcaRateLimit(now: number = Date.now()): void {
+  cooldownUntil = Math.max(cooldownUntil, now + WCA_RATE_LIMIT_COOLDOWN_MS);
+}
+
+export function isWcaCoolingDown(now: number = Date.now()): boolean {
+  return now < cooldownUntil;
+}
+
+/** Test helper. */
+export function clearWcaCooldown(): void {
+  cooldownUntil = 0;
+}
+
+async function liveWcaFetch(
+  path: string,
+  init: { cache: RequestCache } = { cache: "no-store" },
+): Promise<Response> {
+  if (isWcaCoolingDown()) {
+    return new Response(null, { status: 429, statusText: "Too Many Requests" });
   }
+  const response = await wcaFetch(path, init);
+  if (response.status === 429) {
+    noteWcaRateLimit();
+  }
+  return response;
 }
 
-export function isRateLimitError(error: unknown): boolean {
-  return error instanceof WcaLiveError && error.status === 429;
-}
+export { liveWcaFetch };
 
 export async function fetchLiveCompetitionMeta(
   competitionId: string,
 ): Promise<LiveCompetitionMeta | null> {
-  const response = await wcaFetch(`/api/v0/competitions/${competitionId}`, {
+  const response = await liveWcaFetch(`/api/v0/competitions/${competitionId}`, {
     cache: "no-store",
   });
 
@@ -37,8 +58,9 @@ export async function fetchLiveCompetitionMeta(
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new WcaLiveError(
       `Failed to fetch competition ${competitionId}: ${response.status}`,
+      response.status,
     );
   }
 
@@ -71,7 +93,7 @@ function isLiveUnavailable(status: number): boolean {
 export async function fetchLiveRounds(
   competitionId: string,
 ): Promise<LiveRoundsResponse> {
-  const response = await wcaFetch(
+  const response = await liveWcaFetch(
     `/api/v1/competitions/${competitionId}/live/rounds`,
     { cache: "no-store" },
   );
@@ -94,7 +116,7 @@ export async function fetchLiveRoundDetails(
   competitionId: string,
   roundId: string,
 ): Promise<LiveRoundDetails | null> {
-  const response = await wcaFetch(
+  const response = await liveWcaFetch(
     `/api/v1/competitions/${competitionId}/live/rounds/${encodeURIComponent(roundId)}`,
     { cache: "no-store" },
   );

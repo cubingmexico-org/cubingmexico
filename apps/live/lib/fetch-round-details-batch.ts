@@ -8,7 +8,7 @@ import type {
   LiveCompetitionMeta,
   LiveRoundDetails,
 } from "./types";
-import { isRateLimitError } from "./wca";
+import { isRateLimitError } from "./wca-errors";
 import { isCompetitionFinished } from "@workspace/shared/competition-status";
 import {
   ROUND_DETAILS_FINISHED_FRESH_MS,
@@ -137,6 +137,8 @@ export async function fetchEnrichedLiveRoundDetailsBatch(
   }
 
   if (failures > 0 && results.length === 0) {
+    // First load with nothing cached: a 429 should degrade the page, not crash it.
+    if (isRateLimitError(lastError)) return [];
     throw lastError;
   }
 

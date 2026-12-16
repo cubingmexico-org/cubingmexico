@@ -8,6 +8,7 @@ in the official/all event scopes.
 import csv
 import io
 import json
+import time
 import zipfile
 from datetime import datetime
 
@@ -19,6 +20,7 @@ from routes.admin.blueprint import admin_bp
 
 CC_EXPORT_URL = "https://cubingcontests.com/api/default/export/v1/csv"
 CC_EXPORT_TIMEOUT = (30, 300)
+CC_EXPORT_MAX_RETRIES = 3
 CC_METADATA_KEY = "cubing_contests_export_date"
 CC_EMPTY_STRING = "__EMPTY_STRING__"
 CC_FILES = {
@@ -143,16 +145,35 @@ def select_cc_rows(contests, persons, events, rounds, results, competition_ids, 
     }
 
 
+def _get_with_retries(url, *, timeout, params=None):
+    """GET with retries on timeouts, connection errors, and 5xx."""
+    last_error = None
+    for attempt in range(CC_EXPORT_MAX_RETRIES):
+        try:
+            response = requests.get(url, params=params, timeout=timeout)
+            if response.status_code >= 500 and attempt + 1 < CC_EXPORT_MAX_RETRIES:
+                time.sleep(2**attempt)
+                continue
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            last_error = exc
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            retryable = status is None or status >= 500
+            if not retryable or attempt + 1 >= CC_EXPORT_MAX_RETRIES:
+                raise
+            time.sleep(2**attempt)
+    raise last_error or requests.RequestException("Cubing Contests request failed")
+
+
 def _fetch_export_metadata():
-    response = requests.get(CC_EXPORT_URL, params={"metadataOnly": "true"}, timeout=(10, 30))
-    response.raise_for_status()
+    response = _get_with_retries(CC_EXPORT_URL, params={"metadataOnly": "true"}, timeout=(10, 30))
     data = response.json()
     return data["exportDate"], data["publicUrl"]
 
 
 def _read_export_zip(url):
-    response = requests.get(url, timeout=CC_EXPORT_TIMEOUT)
-    response.raise_for_status()
+    response = _get_with_retries(url, timeout=CC_EXPORT_TIMEOUT)
     with zipfile.ZipFile(io.BytesIO(response.content), "r") as z:
         return {key: read_cc_csv(z.read(name).decode("utf-8")) for key, name in CC_FILES.items()}
 
@@ -198,7 +219,8 @@ def run_update_cubing_contests(force=False):
     try:
         export_date, public_url = _fetch_export_metadata()
     except (requests.RequestException, KeyError, ValueError) as e:
-        log.exception("Failed to fetch Cubing Contests export metadata")
+        # Warning: update-all records the optional step failure once if it raises.
+        log.warning("Failed to fetch Cubing Contests export metadata: %s", e)
         return {"success": False, "message": f"Failed to fetch export metadata: {e}"}, 500
 
     with get_connection() as conn:
@@ -213,7 +235,7 @@ def run_update_cubing_contests(force=False):
         log.info("Fetching Cubing Contests export from %s", public_url)
         data = _read_export_zip(public_url)
     except (requests.RequestException, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as e:
-        log.exception("Failed to download or read the Cubing Contests export")
+        log.warning("Failed to download or read the Cubing Contests export: %s", e)
         return {"success": False, "message": f"Failed to read export: {e}"}, 500
 
     candidates = list(candidate_competition_ids(data["contests"]))
