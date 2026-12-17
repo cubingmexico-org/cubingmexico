@@ -13,9 +13,11 @@ let share:
   | {
       token: string;
       competitionId: string;
+      module: "certificate_participation";
       json: unknown;
     }
   | undefined;
+let latestDesignJson: unknown = null;
 
 vi.mock("@/lib/auth", () => ({
   auth: {
@@ -52,8 +54,17 @@ vi.mock("@workspace/db", () => ({
   },
 }));
 
+let lastDocDefinition: unknown = null;
+
+vi.mock("@/lib/design-queries", () => ({
+  getLatestCompetitionDesignJson: async () => latestDesignJson,
+}));
+
 vi.mock("@/lib/certificates/render-pdf-buffer", () => ({
-  renderPdfBuffer: async () => Buffer.from("%PDF-fake"),
+  renderPdfBuffer: async (docDefinition: unknown) => {
+    lastDocDefinition = docDefinition;
+    return Buffer.from("%PDF-fake");
+  },
 }));
 
 import { GET as getClaimPdf } from "./route";
@@ -95,6 +106,7 @@ beforeEach(() => {
   share = {
     token: TOKEN,
     competitionId: COMPETITION,
+    module: "certificate_participation",
     json: {
       content: { type: "doc", content: [] },
       pageMargins: [40, 40, 40, 40],
@@ -102,6 +114,8 @@ beforeEach(() => {
       pageSize: "LETTER",
     },
   };
+  latestDesignJson = null;
+  lastDocDefinition = null;
 });
 
 describe("GET /api/claim/[token]/pdf", () => {
@@ -156,5 +170,31 @@ describe("GET /api/claim/[token]/pdf", () => {
       params: Promise.resolve({ token: TOKEN }),
     });
     expect(response.status).toBe(403);
+  });
+
+  it("falls back to the cloud-saved design background when share json omits it", async () => {
+    signedInWcaId = "2015LOPE01";
+    latestDesignJson = {
+      content: { type: "doc", content: [] },
+      pageConfig: {
+        pageSize: "LETTER",
+        pageOrientation: "landscape",
+        pageMargins: [40, 40, 40, 40],
+      },
+      background: "data:image/png;base64,ZmFrZQ==",
+    };
+    const response = await getClaimPdf(new Request("http://localhost"), {
+      params: Promise.resolve({ token: TOKEN }),
+    });
+    expect(response.status).toBe(200);
+    const bg = (
+      lastDocDefinition as {
+        background: (
+          page: number,
+          size: { width: number; height: number },
+        ) => { image?: string } | null;
+      }
+    ).background(1, { width: 792, height: 612 });
+    expect(bg?.image).toBe("data:image/png;base64,ZmFrZQ==");
   });
 });

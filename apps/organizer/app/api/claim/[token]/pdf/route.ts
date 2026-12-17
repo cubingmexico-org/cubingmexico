@@ -7,7 +7,9 @@ import {
   renderClaimPdf,
 } from "@/lib/certificates/render-claim-pdf";
 import { getCertificateParticipantsFromResults } from "@/lib/certificates/results-fallback";
+import { isSavedDocumentFile } from "@/components/editor/saved-document";
 import { requireSessionUser } from "@/lib/design-access";
+import { getLatestCompetitionDesignJson } from "@/lib/design-queries";
 
 export const maxDuration = 60;
 
@@ -39,12 +41,23 @@ export async function GET(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  const shareJson = parseShareJson(share.json);
-  if (!shareJson) {
+  const parsedShareJson = parseShareJson(share.json);
+  if (!parsedShareJson) {
     return Response.json(
       { error: "El diseño publicado no es válido" },
       { status: 500 },
     );
+  }
+
+  let shareJson = parsedShareJson;
+  if (!shareJson.background) {
+    const savedDesignJson = await getLatestCompetitionDesignJson(
+      share.competitionId,
+      share.module,
+    );
+    if (isSavedDocumentFile(savedDesignJson) && savedDesignJson.background) {
+      shareJson = { ...shareJson, background: savedDesignJson.background };
+    }
   }
 
   const competition = await getCompetitionById({ id: share.competitionId });

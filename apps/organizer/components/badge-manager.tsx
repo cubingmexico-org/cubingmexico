@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Home } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,6 +16,7 @@ import type { Competition } from "@/types/wca";
 import type { ExtendedPerson, WCIF } from "@/types/wcif";
 import type { State, Team } from "@/db/queries";
 import { useCanvasStore } from "@/lib/canvas-store";
+import { useBadgeDesignIO } from "./canvas/use-badge-design-io";
 import { Canvas } from "./canvas/canvas";
 import { CompetitionInfoCard } from "./certificates/competition-info-card";
 import { parseCompetitionDates } from "./certificates/utils";
@@ -32,6 +33,7 @@ interface BadgeManagerProps {
   teams: Team[];
   wcif: WCIF;
   competitionLogoUrl?: string | null;
+  initialDesign?: unknown;
 }
 
 export function BadgeManager({
@@ -41,12 +43,29 @@ export function BadgeManager({
   teams,
   wcif,
   competitionLogoUrl,
+  initialDesign,
 }: BadgeManagerProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [backFiles, setBackFiles] = useState<File[]>([]);
 
   const { setBackgroundImage, setBackgroundImageBack, enableBackSide } =
     useCanvasStore();
+
+  const { applyBadgeDesignJson } = useBadgeDesignIO(competition.id, {
+    onBackgroundFiles: ({ front, back }) => {
+      setFiles(front);
+      setBackFiles(back);
+    },
+  });
+
+  const hydratedCompetitionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialDesign || hydratedCompetitionRef.current === competition.id) {
+      return;
+    }
+    hydratedCompetitionRef.current = competition.id;
+    applyBadgeDesignJson(initialDesign);
+  }, [competition.id, initialDesign, applyBadgeDesignJson]);
 
   useBackgroundFile(files, setBackgroundImage);
   useBackgroundFile(backFiles, setBackgroundImageBack);

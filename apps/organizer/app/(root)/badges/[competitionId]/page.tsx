@@ -11,6 +11,7 @@ import {
   getWCIFByCompetitionId,
 } from "@/db/queries";
 import { isCompetitionToolsUnavailable } from "@/lib/competition-availability";
+import { getLatestCompetitionDesignJson } from "@/lib/design-queries";
 import { enrichPersonsWithStates } from "@/lib/enrich-persons";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -121,11 +122,13 @@ export default async function Page({
     competitorCommunities,
     competitorSponsors,
     competitionLogoUrl,
+    initialDesign,
   ] = await Promise.all([
     getCompetitorStates(wcaIds),
     getCompetitorCommunities(wcaIds),
     getCompetitorSponsors(wcaIds),
     getCompetitionLogoById(competitionId),
+    getLatestCompetitionDesignJson(competitionId, "badges"),
   ]);
   const extendedPersons = enrichPersonsWithStates(
     wcif.persons,
@@ -144,6 +147,7 @@ export default async function Page({
         teams={teams}
         wcif={wcif}
         competitionLogoUrl={competitionLogoUrl}
+        initialDesign={initialDesign}
       />
     </>
   );

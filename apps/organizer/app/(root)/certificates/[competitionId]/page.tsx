@@ -1,5 +1,6 @@
 import { CertificateManager } from "@/components/certificate-manager";
 import { CompetitionModuleNav } from "@/components/competition-module-nav";
+import { isSavedDocumentFile } from "@/components/editor/saved-document";
 import {
   getCompetitionById,
   getCompetitionLogoById,
@@ -7,6 +8,7 @@ import {
 } from "@/db/queries";
 import { isCertificatesUnavailable } from "@/lib/competition-availability";
 import { getCertificatePersonsFromResults } from "@/lib/certificates/results-fallback";
+import { getLatestCompetitionDesignJson } from "@/lib/design-queries";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -114,6 +116,17 @@ export default async function Page({
     );
   }
 
+  const [rawPodiumDesign, rawParticipationDesign] = await Promise.all([
+    getLatestCompetitionDesignJson(competitionId!, "certificate_podium"),
+    getLatestCompetitionDesignJson(competitionId!, "certificate_participation"),
+  ]);
+  const initialPodiumDesign = isSavedDocumentFile(rawPodiumDesign)
+    ? rawPodiumDesign
+    : null;
+  const initialParticipationDesign = isSavedDocumentFile(rawParticipationDesign)
+    ? rawParticipationDesign
+    : null;
+
   return (
     <>
       <CompetitionModuleNav competitionId={competitionId} />
@@ -121,6 +134,8 @@ export default async function Page({
         competition={competition}
         persons={persons}
         competitionLogoUrl={competitionLogoUrl}
+        initialPodiumDesign={initialPodiumDesign}
+        initialParticipationDesign={initialParticipationDesign}
       />
     </>
   );

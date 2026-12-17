@@ -20,6 +20,8 @@ import type {
   PodiumData,
 } from "@/types/wcif";
 import { DEFAULT_TEMPLATES } from "@/data/certificates";
+import { dataUrlToFile } from "@/lib/data-url-file";
+import type { SavedDocumentFile } from "./editor/saved-document";
 import { JSONContent } from "@tiptap/react";
 import { Margins, PageOrientation, PageSize } from "pdfmake/interfaces";
 import { CertificateManagerSkeleton } from "./certificate-manager-skeleton";
@@ -46,10 +48,14 @@ export function CertificateManager({
   competition,
   persons,
   competitionLogoUrl,
+  initialPodiumDesign,
+  initialParticipationDesign,
 }: {
   competition: Competition;
   persons: RegisteredPerson[];
   competitionLogoUrl?: string | null;
+  initialPodiumDesign?: SavedDocumentFile | null;
+  initialParticipationDesign?: SavedDocumentFile | null;
 }) {
   const [activeTab, setActiveTab] = useState<"podium" | "participation">(
     "podium",
@@ -63,32 +69,57 @@ export function CertificateManager({
 
   const { podium, participation } = DEFAULT_TEMPLATES;
 
-  const [content, setContent] = useState<JSONContent>(podium.content);
+  const [content, setContent] = useState<JSONContent>(
+    initialPodiumDesign?.content ?? podium.content,
+  );
   const [participantsContent, setParticipantsContent] = useState<JSONContent>(
-    participation.content,
+    initialParticipationDesign?.content ?? participation.content,
   );
 
   const [pageMargins, setPageMargins] = useState<Margins>(
-    podium.pageConfig.pageMargins,
+    initialPodiumDesign?.pageConfig.pageMargins ??
+      podium.pageConfig.pageMargins,
   );
   const [pageMarginsParticipants, setPageMarginsParticipants] =
-    useState<Margins>(participation.pageConfig.pageMargins);
+    useState<Margins>(
+      initialParticipationDesign?.pageConfig.pageMargins ??
+        participation.pageConfig.pageMargins,
+    );
 
   const [pageOrientation, setPageOrientation] = useState<PageOrientation>(
-    podium.pageConfig.pageOrientation,
+    initialPodiumDesign?.pageConfig.pageOrientation ??
+      podium.pageConfig.pageOrientation,
   );
   const [pageOrientationParticipants, setPageOrientationParticipants] =
-    useState<PageOrientation>(participation.pageConfig.pageOrientation);
+    useState<PageOrientation>(
+      initialParticipationDesign?.pageConfig.pageOrientation ??
+        participation.pageConfig.pageOrientation,
+    );
 
   const [pageSize, setPageSize] = useState<PageSize>(
-    podium.pageConfig.pageSize,
+    initialPodiumDesign?.pageConfig.pageSize ?? podium.pageConfig.pageSize,
   );
   const [pageSizeParticipants, setPageSizeParticipants] = useState<PageSize>(
-    participation.pageConfig.pageSize,
+    initialParticipationDesign?.pageConfig.pageSize ??
+      participation.pageConfig.pageSize,
   );
 
   const [files, setFiles] = useState<File[]>([]);
   const [filesParticipants, setFilesParticipants] = useState<File[]>([]);
+
+  useEffect(() => {
+    if (initialPodiumDesign?.background) {
+      const file = dataUrlToFile(initialPodiumDesign.background, "fondo.png");
+      if (file) setFiles([file]);
+    }
+    if (initialParticipationDesign?.background) {
+      const file = dataUrlToFile(
+        initialParticipationDesign.background,
+        "fondo.png",
+      );
+      if (file) setFilesParticipants([file]);
+    }
+  }, [initialPodiumDesign?.background, initialParticipationDesign?.background]);
 
   const background = useFileDataUrl(files);
   const backgroundParticipants = useFileDataUrl(filesParticipants);

@@ -115,7 +115,7 @@ export async function POST(request: Request): Promise<Response> {
     pageMargins: savedDesign.json.pageConfig.pageMargins,
     pageOrientation: savedDesign.json.pageConfig.pageOrientation,
     pageSize: savedDesign.json.pageConfig.pageSize,
-    background,
+    background: background ?? savedDesign.json.background,
   };
 
   const now = new Date();
