@@ -8,7 +8,16 @@ import {
 } from "@/lib/constants";
 import { isOfficialEvent, officialEventIdsSql } from "@/lib/official-events";
 import { getTier } from "@/lib/utils";
-import { and, countDistinct, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import {
+  and,
+  countDistinct,
+  eq,
+  gt,
+  inArray,
+  lte,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { MollerzConditions, RankProgressRow, YearMollerz } from "./types";
 import { dayBefore } from "./utils";
 
@@ -17,6 +26,7 @@ export async function getAsOfPersonRanks(
   stateId: string | null,
   asOf: Date,
   kind: "single" | "average",
+  eventIds: SQL = officialEventIdsSql,
 ): Promise<
   Map<
     string,
@@ -34,7 +44,7 @@ export async function getAsOfPersonRanks(
       FROM results r
       INNER JOIN competitions c ON c.id = r.competition_id
       WHERE r.person_id = ${wcaId}
-        AND r.event_id IN ${officialEventIdsSql}
+        AND r.event_id IN ${eventIds}
         AND r.${valueCol} > 0
         AND c.start_date <= ${asOfIso}
       GROUP BY r.event_id

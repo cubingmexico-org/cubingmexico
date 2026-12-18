@@ -128,14 +128,11 @@ describe("createGoalAction", () => {
     expect(await createGoalAction(2027, SUB_10)).toMatchObject({ ok: false });
   });
 
-  it("rejects goals for events that aren't official", async () => {
+  it("rejects goals for deprecated events", async () => {
     signIn(ANA);
-    for (const eventId of ["333ft", "fto"]) {
-      expect(await createGoalAction(2027, { ...SUB_10, eventId })).toEqual({
-        ok: false,
-        error: "Elige un evento oficial.",
-      });
-    }
+    expect(
+      await createGoalAction(2027, { ...SUB_10, eventId: "333ft" }),
+    ).toEqual({ ok: false, error: "Elige un evento válido." });
     expect(
       await createGoalAction(2027, {
         type: "count",
@@ -143,8 +140,28 @@ describe("createGoalAction", () => {
         value: 3,
         eventId: "333ft",
       }),
-    ).toEqual({ ok: false, error: "Elige un evento oficial." });
+    ).toEqual({ ok: false, error: "Elige un evento válido." });
     expect(await goalsOf(ANA)).toEqual([]);
+  });
+
+  it("accepts goals for announced events like fto", async () => {
+    signIn(ANA);
+    const ftoResult = {
+      type: "result",
+      eventId: "fto",
+      kind: "single",
+      value: 1000,
+    };
+    expect(await createGoalAction(2027, ftoResult)).toEqual({ ok: true });
+    expect(
+      await createGoalAction(2027, {
+        type: "count",
+        metric: "podiums",
+        value: 3,
+        eventId: "fto",
+      }),
+    ).toEqual({ ok: true });
+    expect(await goalsOf(ANA)).toHaveLength(2);
   });
 
   it("rejects malformed targets", async () => {

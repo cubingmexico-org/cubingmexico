@@ -21,7 +21,7 @@ import {
   MAX_GOALS_PER_YEAR,
   type GoalTarget,
 } from "@/lib/goals/types";
-import { isOfficialEvent } from "@/lib/official-events";
+import { isGoalEvent } from "@/lib/official-events";
 import { getSessionUserId } from "@/lib/team-auth";
 import { z } from "zod";
 
@@ -58,9 +58,9 @@ async function validateTarget(target: GoalTarget): Promise<string | null> {
     const [official] = await db
       .select({ id: event.id })
       .from(event)
-      .where(and(eq(event.id, eventId), isOfficialEvent))
+      .where(and(eq(event.id, eventId), isGoalEvent))
       .limit(1);
-    if (!official) return "Elige un evento oficial.";
+    if (!official) return "Elige un evento válido.";
     if (
       eventId === "333mbf" &&
       (target.type === "result" || target.type === "rank") &&

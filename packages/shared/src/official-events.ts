@@ -18,6 +18,16 @@ export function inOfficialEvents(column: SQLWrapper): SQL {
   return sql`${column} IN ${officialEventIdsSql}`;
 }
 
+/** Goals can target official and announced events (e.g. fto), never deprecated ones. */
+export const isGoalEvent: SQL = lt(event.rank, DEPRECATED_EVENT_MIN_RANK);
+
+/** Parenthesized subquery of goal-eligible event ids, for raw SQL. */
+export const goalEventIdsSql: SQL = sql`(SELECT id FROM events WHERE rank < ${DEPRECATED_EVENT_MIN_RANK})`;
+
+export function inGoalEvents(column: SQLWrapper): SQL {
+  return sql`${column} IN ${goalEventIdsSql}`;
+}
+
 export function eventScopeFromDeprecated(
   includeDeprecated: boolean,
 ): EventScope {

@@ -36,7 +36,12 @@ import {
 import { computeYearPersonalBests } from "@/app/(root)/summary/[year]/[wcaId]/_lib/queries/personal-bests";
 import { countNemesesAsOf } from "@/app/(root)/persons/_lib/nemesis-queries";
 import { personGoalsTag } from "@/lib/cache-tag-names";
-import { inOfficialEvents, isOfficialEvent } from "@/lib/official-events";
+import {
+  goalEventIdsSql,
+  inGoalEvents,
+  inOfficialEvents,
+  isGoalEvent,
+} from "@/lib/official-events";
 import { getTier } from "@/lib/utils";
 import {
   describeCount,
@@ -97,7 +102,7 @@ async function bestInYear(
       and(
         eq(result.personId, ctx.wcaId),
         eq(result.eventId, target.eventId),
-        inOfficialEvents(result.eventId),
+        inGoalEvents(result.eventId),
         sql`${column} > 0`,
         gte(competition.startDate, ctx.yearStart),
         lte(competition.startDate, ctx.asOf),
@@ -115,7 +120,7 @@ async function podiumsInEvent(ctx: Context, eventId: string): Promise<number> {
       and(
         eq(result.personId, ctx.wcaId),
         eq(result.eventId, eventId),
-        inOfficialEvents(result.eventId),
+        inGoalEvents(result.eventId),
         medalEligibleSql(),
         gte(competition.startDate, ctx.yearStart),
         lte(competition.startDate, ctx.asOf),
@@ -206,6 +211,7 @@ async function evaluateTarget(
         ctx.stateId,
         ctx.asOf,
         target.kind,
+        goalEventIdsSql,
       );
       const row = ranks.get(target.eventId);
       const rank = (target.region === "national" ? row?.nr : row?.sr) ?? null;
@@ -276,7 +282,7 @@ async function getEventNames(eventIds: string[]): Promise<Map<string, string>> {
   const rows = await db
     .select({ id: event.id, name: event.name })
     .from(event)
-    .where(and(inArray(event.id, eventIds), isOfficialEvent));
+    .where(and(inArray(event.id, eventIds), isGoalEvent));
   return new Map(rows.map((row) => [row.id, row.name]));
 }
 
