@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import { hasAverage, parseAttemptInput } from "@/lib/attempt-input";
+import { eventIconClass } from "@/lib/constants";
 import { formatAttemptValue } from "@/lib/utils";
 import {
   COUNT_METRIC_LABELS,
@@ -271,7 +272,7 @@ export function GoalForm({
         <SelectContent>
           {events.map((event) => (
             <SelectItem key={event.id} value={event.id}>
-              <span className={`cubing-icon event-${event.id}`} />
+              <span className={eventIconClass(event.id)} />
               {event.name}
             </SelectItem>
           ))}
@@ -399,7 +400,7 @@ export function GoalForm({
                   <SelectItem value={ALL_EVENTS}>Todos los eventos</SelectItem>
                   {events.map((event) => (
                     <SelectItem key={event.id} value={event.id}>
-                      <span className={`cubing-icon event-${event.id}`} />
+                      <span className={eventIconClass(event.id)} />
                       {event.name}
                     </SelectItem>
                   ))}

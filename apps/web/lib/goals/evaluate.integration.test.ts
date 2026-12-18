@@ -419,6 +419,49 @@ describe("getGoalViews", () => {
     ]);
   });
 
+  it("evaluates announced events like fto in event goals", async () => {
+    await addResult({
+      competitionId: "Open2019",
+      personId: ANA,
+      eventId: "fto",
+      best: 1000,
+      average: 1100,
+    });
+    await addResult({
+      competitionId: "Open2019",
+      personId: BETO,
+      eventId: "fto",
+      best: 900,
+      average: 1000,
+    });
+
+    await addGoal({
+      type: "result",
+      eventId: "fto",
+      kind: "single",
+      value: 1100,
+    });
+    // Beto is faster, so Ana is second nationally.
+    await addGoal({
+      type: "rank",
+      eventId: "fto",
+      kind: "single",
+      region: "national",
+      maxRank: 1,
+    });
+    await addGoal({
+      type: "rank",
+      eventId: "fto",
+      kind: "single",
+      region: "national",
+      maxRank: 2,
+    });
+
+    const views = await getGoalViews(ANA, 2019, YEAR_END);
+    expect(views.map((v) => v.achieved)).toEqual([true, false, true]);
+    expect(views[0]?.label).toContain("Face-Turning Octahedron");
+  });
+
   it("compares the Mollerz tier reached by the evaluation day", async () => {
     await addResult({
       competitionId: "Open2020",
