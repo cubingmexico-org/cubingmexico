@@ -20,11 +20,11 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { reportError } from "@workspace/shared/report-error";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useGatedSession } from "@/lib/auth-client";
 import { ORGANIZER_APP_URL, WEB_APP_URL } from "@/lib/site";
 
 export function HeaderAuth() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending } = useGatedSession();
   const [signingIn, startTransition] = useTransition();
   const router = useRouter();
 

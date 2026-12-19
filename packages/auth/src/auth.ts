@@ -1,6 +1,8 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { customSession, genericOAuth } from "better-auth/plugins";
+import { SESSION_HINT_COOKIE, SESSION_HINT_MAX_AGE } from "./session-hint";
 import { wcaFetch, wcaUrl } from "@workspace/wca";
 import {
   tokensFromWcaResponse,
@@ -22,6 +24,25 @@ const options = {
     },
   },
   trustedOrigins: trustedOriginsFromEnv(),
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      const setHint = (present: boolean) =>
+        ctx.setCookie(SESSION_HINT_COOKIE, present ? "1" : "", {
+          ...ctx.context.authCookies.sessionToken.attributes,
+          httpOnly: false,
+          maxAge: present ? SESSION_HINT_MAX_AGE : 0,
+        });
+
+      if (ctx.path === "/sign-out") {
+        setHint(false);
+      } else if (ctx.path === "/get-session") {
+        const returned = ctx.context.returned;
+        if (!isAPIError(returned)) setHint(Boolean(returned));
+      } else if (ctx.context.newSession) {
+        setHint(true);
+      }
+    }),
+  },
   user: {
     additionalFields: {
       wcaId: {

@@ -6,7 +6,7 @@ import {
   getHeaderContextAction,
   type HeaderContext,
 } from "@/lib/header-context";
-import { authClient } from "@/lib/auth-client";
+import { useGatedSession } from "@/lib/auth-client";
 import { UserAuthForm } from "./user-auth-form";
 import { UserDropdown } from "./user-dropdown";
 
@@ -19,7 +19,7 @@ const EMPTY_CONTEXT: HeaderContext = {
 };
 
 export function HeaderAuth() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending } = useGatedSession();
   const [context, setContext] = useState<HeaderContext>(EMPTY_CONTEXT);
 
   useEffect(() => {

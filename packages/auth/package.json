@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
+    "./gated-session": "./src/gated-session.ts",
     "./env": "./src/env.ts"
   },
   "scripts": {
@@ -16,10 +17,12 @@
   "dependencies": {
     "@workspace/wca": "workspace:*",
     "better-auth": "catalog:",
+    "react": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "catalog:",
