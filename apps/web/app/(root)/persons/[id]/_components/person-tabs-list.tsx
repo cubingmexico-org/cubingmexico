@@ -14,6 +14,7 @@ export function PersonTabsList({
   showUpcomingTab,
   showUnofficialTab,
   showAchievementsTab,
+  showGoalsTab,
 }: {
   activeTab: string;
   showRecordsTab: boolean;
@@ -22,6 +23,7 @@ export function PersonTabsList({
   showUpcomingTab: boolean;
   showUnofficialTab: boolean;
   showAchievementsTab: boolean;
+  showGoalsTab: boolean;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -79,6 +81,11 @@ export function PersonTabsList({
       {showAchievementsTab && (
         <TabsTrigger className={triggerClassName} value="achievements">
           Logros
+        </TabsTrigger>
+      )}
+      {showGoalsTab && (
+        <TabsTrigger className={triggerClassName} value="goals">
+          Metas
         </TabsTrigger>
       )}
       <TabsTrigger className={triggerClassName} value="nemesis">

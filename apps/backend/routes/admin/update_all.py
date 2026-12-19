@@ -28,10 +28,17 @@ from web_cache import UPDATE_ALL_TAGS, revalidate_web_tags
 JOB_NAME = "update_all"
 
 
+class UpstreamUnavailable(RuntimeError):
+    """An external service a step depends on is down; the step fails without reporting an error."""
+
+
 def _run_cubing_contests():
     payload, status = run_update_cubing_contests()
     if status != 200:
-        raise RuntimeError(payload.get("message", "Cubing Contests import failed"))
+        message = payload.get("message", "Cubing Contests import failed")
+        if payload.get("upstream"):
+            raise UpstreamUnavailable(message)
+        raise RuntimeError(message)
     return payload
 
 
@@ -78,6 +85,11 @@ def _execute(run_id, steps):
             step["result"] = job_runs.jsonable(run() or {})
             step["status"] = "succeeded"
             log.info("Completed update: %s", name)
+        except UpstreamUnavailable as e:
+            log.warning("Skipped %s, upstream unavailable: %s", name, e)
+            step.update(status="failed", error=str(e))
+            if required:
+                failed_step = name
         except Exception as e:
             log.exception("Error occurred during %s", name)
             step.update(status="failed", error=str(e) or type(e).__name__)

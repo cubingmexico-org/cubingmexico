@@ -26,6 +26,7 @@ import {
   hasPersonUnofficialResults,
   getPersonUnofficialPrs,
   getPersonUnofficialHonors,
+  hasPublicGoals,
 } from "./_lib/queries";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cacheLife, cacheTag } from "next/cache";
@@ -120,6 +121,7 @@ async function PersonPageContent({
     personGroups,
     holdsCurrentNr,
     achievements,
+    showGoalsTab,
   ] = await Promise.all([
     getPersonAvatarFromWCA(id),
     getPersonData(id, scope),
@@ -139,6 +141,7 @@ async function PersonPageContent({
     getPersonGroups(id),
     personHoldsAnyCurrentNr(id),
     computePersonAchievements(id),
+    hasPublicGoals(id),
   ]);
 
   if (!personData) {
@@ -280,6 +283,7 @@ async function PersonPageContent({
         showStaffCompetitionsTab={showStaffCompetitionsTab}
         showUpcomingTab={showUpcomingTab}
         showUnofficialTab={showUnofficialTab}
+        showGoalsTab={showGoalsTab}
       />
     </>
   );

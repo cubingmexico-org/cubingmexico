@@ -147,6 +147,8 @@ export async function deleteGoalAction(
 
   await deleteGoal(row.id);
   updateTag(personGoalsTag(row.personId, row.year));
+  // The profile's Metas tab depends on whether any public goal exists.
+  updateTag(`person-page-${row.personId}`);
   return { ok: true };
 }
 
@@ -161,6 +163,8 @@ export async function setGoalPublicAction(
 
   await setGoalPublic({ id: row.id, isPublic });
   updateTag(personGoalsTag(row.personId, row.year));
+  // The profile's Metas tab shows up or disappears with the first or last public goal.
+  updateTag(`person-page-${row.personId}`);
   return { ok: true };
 }
 
