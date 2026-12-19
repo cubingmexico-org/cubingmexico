@@ -27,7 +27,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { RecordValue } from "@workspace/shared/components/record-badges";
 import { StateFlag } from "@workspace/shared/components/state-flag";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useGatedSession } from "@/lib/auth-client";
 import type { LivePersonResultEntry } from "@/lib/aggregate";
 import type { LiveAssignmentTimelineRow } from "@/lib/assignments";
 import {
@@ -159,7 +159,7 @@ export function LiveCompetitorsView({
   assignments?: LiveAssignmentTimelineRow[];
 }) {
   const pathname = usePathname();
-  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = useGatedSession();
   const isPersonDetail = Boolean(personId);
 
   const [data, setData] = useState(initial);
