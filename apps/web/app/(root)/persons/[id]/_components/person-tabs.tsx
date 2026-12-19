@@ -23,6 +23,7 @@ import { PersonPodiumsTab } from "./podiums-tab";
 import { PersonStaffCompetitionsTab } from "./staff-competitions-tab";
 import { PersonUpcomingCompetitionsTab } from "./upcoming-competitions-tab";
 import { PersonUnofficialTab } from "./unofficial-tab";
+import { PersonPublicGoalsTab } from "./public-goals-tab";
 import { MapContainer } from "./map-container";
 import { AchievementsGrid } from "@/components/achievements-grid";
 import type { AchievementUnlock } from "@/lib/achievements/types";
@@ -39,6 +40,7 @@ import {
   loadPersonNemeses,
   loadPersonPodiumsByEvent,
   loadPersonPrStreaks,
+  loadPersonPublicGoals,
   loadPersonRecordHistory,
   loadPersonStaffCompetitions,
   loadPersonUnofficialPodiums,
@@ -54,6 +56,7 @@ const TAB_VALUES = [
   "podiums",
   "championship-podiums",
   "achievements",
+  "goals",
   "nemesis",
   "map",
   "staff-competitions",
@@ -79,6 +82,8 @@ type PersonTabsProps = {
   showStaffCompetitionsTab: boolean;
   showUpcomingTab: boolean;
   showUnofficialTab: boolean;
+  /** The person has at least one public goal. */
+  showGoalsTab: boolean;
   achievements: AchievementUnlock[];
 };
 
@@ -92,6 +97,7 @@ export function PersonTabs({
   showStaffCompetitionsTab,
   showUpcomingTab,
   showUnofficialTab,
+  showGoalsTab,
   achievements,
 }: PersonTabsProps) {
   const showAchievementsTab = achievements.length > 0;
@@ -165,6 +171,9 @@ export function PersonTabs({
     wcaId,
     () => loadPersonUnofficialResults(wcaId),
   );
+  const publicGoals = useTabData(tab === "goals" && showGoalsTab, wcaId, () =>
+    loadPersonPublicGoals(wcaId),
+  );
 
   useEffect(() => {
     if (
@@ -173,7 +182,8 @@ export function PersonTabs({
       (tab === "staff-competitions" && !showStaffCompetitionsTab) ||
       (tab === "upcoming" && !showUpcomingTab) ||
       (tab === "unofficial" && !showUnofficialTab) ||
-      (tab === "achievements" && !showAchievementsTab)
+      (tab === "achievements" && !showAchievementsTab) ||
+      (tab === "goals" && !showGoalsTab)
     ) {
       void setQuery({ tab: "results-by-event" });
     }
@@ -185,6 +195,7 @@ export function PersonTabs({
     showUpcomingTab,
     showUnofficialTab,
     showAchievementsTab,
+    showGoalsTab,
     setQuery,
   ]);
 
@@ -240,6 +251,7 @@ export function PersonTabs({
         showStaffCompetitionsTab={showStaffCompetitionsTab}
         showUpcomingTab={showUpcomingTab}
         showUnofficialTab={showUnofficialTab}
+        showGoalsTab={showGoalsTab}
       />
 
       <TabsContent value="results-by-event" className="mt-6">
@@ -319,6 +331,16 @@ export function PersonTabs({
             unlocks={achievements}
             description="Hitos desbloqueados a lo largo de su carrera"
           />
+        </TabsContent>
+      )}
+
+      {showGoalsTab && (
+        <TabsContent value="goals" className="mt-6">
+          {publicGoals === null ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <PersonPublicGoalsTab years={publicGoals} />
+          )}
         </TabsContent>
       )}
 

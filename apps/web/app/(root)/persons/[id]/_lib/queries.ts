@@ -50,3 +50,4 @@ export {
   getPersonUpcomingCompetitions,
   hasPersonUpcomingCompetitions,
 } from "./upcoming-competitions";
+export { getPublicGoalYears, hasPublicGoals } from "./public-goals";

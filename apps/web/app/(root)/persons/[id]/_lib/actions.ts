@@ -1,5 +1,8 @@
 "use server";
 
+import { getPublicGoalYears } from "./public-goals";
+import { getGoalViews, goalAsOfDay } from "@/lib/goals/evaluate";
+import { isGoalYearClosed } from "@/app/(root)/summary/_lib/summary-year";
 import {
   getPersonChampionshipPodiums,
   getPersonCompetitionLocations,
@@ -68,6 +71,44 @@ export async function loadPersonUpcomingCompetitions(wcaId: string) {
 
 export async function loadPersonUnofficialResults(wcaId: string) {
   return getPersonUnofficialResults(requireWcaId(wcaId));
+}
+
+export type PublicGoalYear = {
+  year: number;
+  /** The year is over, so unmet goals count as missed. */
+  closed: boolean;
+  goals: {
+    id: string;
+    label: string;
+    progress: string | null;
+    achieved: boolean;
+  }[];
+};
+
+/** Only public goals leave the server; private goals are filtered out here. */
+export async function loadPersonPublicGoals(
+  wcaId: string,
+): Promise<PublicGoalYear[]> {
+  const id = requireWcaId(wcaId);
+  const now = new Date();
+  const years = await getPublicGoalYears(id);
+
+  const byYear = await Promise.all(
+    years.map(async (year) => {
+      const views = await getGoalViews(id, year, goalAsOfDay(year, now));
+      const goals = views
+        .filter((goal) => goal.isPublic)
+        .map(({ id: goalId, label, progress, achieved }) => ({
+          id: goalId,
+          label,
+          progress,
+          achieved,
+        }));
+      return { year, closed: isGoalYearClosed(year, now), goals };
+    }),
+  );
+
+  return byYear.filter((entry) => entry.goals.length > 0);
 }
 
 export async function loadPersonUnofficialPodiums(wcaId: string) {
