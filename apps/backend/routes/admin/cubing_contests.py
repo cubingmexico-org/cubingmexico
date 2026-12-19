@@ -219,9 +219,8 @@ def run_update_cubing_contests(force=False):
     try:
         export_date, public_url = _fetch_export_metadata()
     except (requests.RequestException, KeyError, ValueError) as e:
-        # Warning: update-all records the optional step failure once if it raises.
         log.warning("Failed to fetch Cubing Contests export metadata: %s", e)
-        return {"success": False, "message": f"Failed to fetch export metadata: {e}"}, 500
+        return {"success": False, "upstream": True, "message": f"Failed to fetch export metadata: {e}"}, 502
 
     with get_connection() as conn:
         with conn.cursor(row_factory=named_row) as cur:
@@ -236,7 +235,7 @@ def run_update_cubing_contests(force=False):
         data = _read_export_zip(public_url)
     except (requests.RequestException, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as e:
         log.warning("Failed to download or read the Cubing Contests export: %s", e)
-        return {"success": False, "message": f"Failed to read export: {e}"}, 500
+        return {"success": False, "upstream": True, "message": f"Failed to read export: {e}"}, 502
 
     candidates = list(candidate_competition_ids(data["contests"]))
     with get_connection() as conn:

@@ -126,6 +126,23 @@ async function getCompetitionReference(
   "use cache";
   cacheLife("seconds");
 
+  // Errors thrown out of a "use cache" function lose their type and message in
+  // production builds, so classify and report them here.
+  try {
+    return await buildCompetitionReference(competitionId, days, eventIds);
+  } catch (error) {
+    if (!isRateLimitError(error)) {
+      reportError(error, { competitionId });
+    }
+    return [];
+  }
+}
+
+async function buildCompetitionReference(
+  competitionId: string,
+  days: string[],
+  eventIds: string[],
+): Promise<SameDayReferenceEntry[]> {
   const meta = await fetchLiveCompetitionMeta(competitionId);
   if (!meta || usesClassicWcaLive(meta.scoretakingSoftware)) return [];
 
@@ -258,12 +275,7 @@ async function computeSameDayRecordContext(
     const references = await Promise.all(
       otherIds.map((id) =>
         getCompetitionReference(id, [...days].sort(), eventIds).catch(
-          (error) => {
-            if (!isRateLimitError(error)) {
-              reportError(error, { competitionId: id });
-            }
-            return [] as SameDayReferenceEntry[];
-          },
+          () => [] as SameDayReferenceEntry[],
         ),
       ),
     );

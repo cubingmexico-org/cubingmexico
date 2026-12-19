@@ -136,8 +136,9 @@ def test_export_metadata_retries_502_then_fails(monkeypatch):
 
     payload, status = run_update_cubing_contests()
 
-    assert status == 500
+    assert status == 502
     assert payload["success"] is False
+    assert payload["upstream"] is True
     assert get.call_count == 3
     assert sleeps == [1, 2]
 

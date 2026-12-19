@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./csp-report": "./src/csp-report.mjs",
     "./security-headers": "./src/security-headers.mjs"
   },
   "scripts": {
