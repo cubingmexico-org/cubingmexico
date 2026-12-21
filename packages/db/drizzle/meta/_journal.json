@@ -218,6 +218,13 @@
       "when": 1797034313375,
       "tag": "0030_competition_main_event",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797867875222,
+      "tag": "0031_competitions_country_index",
+      "breakpoints": true
     }
   ]
 }

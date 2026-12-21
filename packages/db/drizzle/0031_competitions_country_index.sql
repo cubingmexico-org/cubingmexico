@@ -1,0 +1,1 @@
+CREATE INDEX "competitions_country_date_idx" ON "competitions" USING btree ("country_id","start_date");

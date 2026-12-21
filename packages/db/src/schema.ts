@@ -54,6 +54,7 @@ export const competition = pgTable(
   (t) => [
     index("competitions_state_idx").on(t.stateId),
     index("competitions_date_idx").on(t.startDate, t.endDate),
+    index("competitions_country_date_idx").on(t.countryId, t.startDate),
     trigramSearchIndex("competitions_name_search_idx", t.name),
     trigramSearchIndex("competitions_city_search_idx", t.cityName),
   ],
