@@ -1,3 +1,4 @@
+import { calculateAge } from "@workspace/shared/age";
 import type { Event, Person, PodiumData, WCIF } from "@/types/wcif";
 import { rankingValue } from "./result-format";
 
@@ -15,16 +16,6 @@ export type PodiumFilter = {
     referenceDate: Date;
   };
 };
-
-export function calculateAge(birthdate: string, referenceDate: Date): number {
-  const [year, month, day] = birthdate.split("-").map(Number);
-  let age = referenceDate.getFullYear() - year!;
-  const monthDiff = referenceDate.getMonth() + 1 - month!;
-  if (monthDiff < 0 || (monthDiff === 0 && referenceDate.getDate() < day!)) {
-    age--;
-  }
-  return age;
-}
 
 function matchesFilter(person: Person, filter: PodiumFilter): boolean {
   if (person.registrantId === null) return false;

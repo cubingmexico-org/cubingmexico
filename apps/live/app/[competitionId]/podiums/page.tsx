@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { buildLivePodiumsPayload } from "@/lib/build-podiums-payload";
+import { canManageCheckIn } from "@/lib/check-in-access";
+import { getPublicWcif } from "@/lib/public-wcif";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
 import { isRateLimitError } from "@/lib/wca-errors";
 import { LiveRateLimited } from "../_components/live-rate-limited";
@@ -51,6 +53,14 @@ export default async function LivePodiumsPage({ params }: Props) {
   }
 
   const payload = await buildLivePodiumsPayload(competitionId, meta);
+  const publicWcif = await getPublicWcif(competitionId).catch(() => null);
+  const { allowed: canFilterByAge } = await canManageCheckIn(publicWcif);
 
-  return <LivePodiumsView competitionId={competitionId} initial={payload} />;
+  return (
+    <LivePodiumsView
+      competitionId={competitionId}
+      initial={payload}
+      canFilterByAge={canFilterByAge}
+    />
+  );
 }

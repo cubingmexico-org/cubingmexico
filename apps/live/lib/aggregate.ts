@@ -85,12 +85,67 @@ function eventLabel(eventId: string): string {
   return eventNames[eventId] ?? eventId;
 }
 
+/**
+ * Limits a podium to the competitors it accepts (for example one gender or an
+ * age range). The accepted results are then ranked again from 1, so the top
+ * three are the best among those competitors.
+ */
+export type LivePodiumInclude = (
+  competitor: EnrichedLiveCompetitor | null,
+) => boolean;
+
+function podiumEntriesForRound(
+  round: EnrichedLiveRoundDetails,
+  eventId: string,
+  include?: LivePodiumInclude,
+): LivePodiumEntry[] {
+  const candidates: {
+    result: EnrichedLiveResult;
+    competitor: EnrichedLiveCompetitor | null;
+    place: number;
+  }[] = [];
+
+  for (const result of round.results) {
+    // Skip DNS/DNF-only rows with no meaningful place value edge cases.
+    if (result.best <= 0 && result.average <= 0) continue;
+    const competitor = competitorForResult(round, result);
+    if (include && !include(competitor)) continue;
+    const place = result.local_pos ?? result.global_pos;
+    if (place == null) continue;
+    candidates.push({ result, competitor, place });
+  }
+
+  const entries: LivePodiumEntry[] = [];
+  for (const candidate of candidates) {
+    // Unfiltered podiums keep the official place. Filtered ones rank only the
+    // accepted competitors, and tied results share a place.
+    const rank = include
+      ? 1 + candidates.filter((other) => other.place < candidate.place).length
+      : candidate.place;
+    const medal = liveMedalPlace(rank);
+    if (!medal) continue;
+
+    entries.push({
+      place: medal,
+      eventId,
+      eventName: eventLabel(eventId),
+      roundId: round.id,
+      roundLabel: liveRoundLabel(round.id),
+      result: candidate.result,
+      competitor: candidate.competitor,
+    });
+  }
+  return entries;
+}
+
 /** Build podium groups from enriched finals (top 3 settled places). */
 export function buildLivePodiumGroups(
   rounds: readonly EnrichedLiveRoundDetails[],
   allRoundIds: readonly string[],
   /** Dual (linked) rounds: the podium combines both rounds of the pair. */
   linkedByRound: ReadonlyMap<string, string[]> = new Map(),
+  /** Optional competitor filter; the podium is re-ranked among matches. */
+  include?: LivePodiumInclude,
 ): LivePodiumEventGroup[] {
   const roundsById = new Map(rounds.map((round) => [round.id, round]));
   const finals = rounds
@@ -125,25 +180,7 @@ export function buildLivePodiumGroups(
     if (hasPendingPlaces) continue;
 
     const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
-    const entries: LivePodiumEntry[] = [];
-
-    for (const result of round.results) {
-      const place = result.local_pos ?? result.global_pos;
-      const medal = liveMedalPlace(place, { hasPendingPlaces: false });
-      if (!medal) continue;
-      // Skip DNS/DNF-only rows with no meaningful place value edge cases.
-      if (result.best <= 0 && result.average <= 0) continue;
-
-      entries.push({
-        place: medal,
-        eventId,
-        eventName: eventLabel(eventId),
-        roundId: round.id,
-        roundLabel: liveRoundLabel(round.id),
-        result,
-        competitor: competitorForResult(round, result),
-      });
-    }
+    const entries = podiumEntriesForRound(round, eventId, include);
 
     if (entries.length === 0) continue;
 

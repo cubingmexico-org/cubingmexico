@@ -239,3 +239,127 @@ describe("live aggregate helpers", () => {
     ).toEqual(["333-r2", "222-r1"]);
   });
 });
+
+describe("buildLivePodiumGroups with a competitor filter", () => {
+  function filteredFinal() {
+    return round({
+      id: "333-r2",
+      competitors: [
+        competitor({ id: 1, name: "Ana", stateId: "JAL" }),
+        competitor({ id: 2, name: "Beto", stateId: "CMX" }),
+        competitor({ id: 3, name: "Carla", stateId: "JAL" }),
+        competitor({ id: 4, name: "Dani", stateId: "NLE" }),
+      ],
+      results: [
+        result({
+          registration_id: 1,
+          result_id: 1,
+          global_pos: 1,
+          local_pos: 1,
+        }),
+        result({
+          registration_id: 2,
+          result_id: 2,
+          global_pos: 2,
+          local_pos: 2,
+        }),
+        result({
+          registration_id: 3,
+          result_id: 3,
+          global_pos: 3,
+          local_pos: 3,
+        }),
+        result({
+          registration_id: 4,
+          result_id: 4,
+          global_pos: 4,
+          local_pos: 4,
+        }),
+      ],
+    });
+  }
+
+  it("re-ranks the accepted competitors from first place", () => {
+    const groups = buildLivePodiumGroups(
+      [filteredFinal()],
+      ["333-r1", "333-r2"],
+      new Map(),
+      (c) => c?.stateId === "JAL",
+    );
+
+    expect(groups).toHaveLength(1);
+    expect(
+      groups[0]?.entries.map((e) => [e.place, e.competitor?.name]),
+    ).toEqual([
+      [1, "Ana"],
+      [2, "Carla"],
+    ]);
+  });
+
+  it("gives tied results the same place and drops anyone past third", () => {
+    const tied = round({
+      id: "333-r2",
+      competitors: [
+        competitor({ id: 1, name: "Ana" }),
+        competitor({ id: 2, name: "Beto" }),
+        competitor({ id: 3, name: "Carla" }),
+        competitor({ id: 4, name: "Dani" }),
+      ],
+      results: [
+        result({
+          registration_id: 1,
+          result_id: 1,
+          global_pos: 1,
+          local_pos: 1,
+        }),
+        result({
+          registration_id: 2,
+          result_id: 2,
+          global_pos: 2,
+          local_pos: 2,
+        }),
+        result({
+          registration_id: 3,
+          result_id: 3,
+          global_pos: 2,
+          local_pos: 2,
+        }),
+        result({
+          registration_id: 4,
+          result_id: 4,
+          global_pos: 4,
+          local_pos: 4,
+        }),
+      ],
+    });
+
+    const groups = buildLivePodiumGroups(
+      [tied],
+      ["333-r1", "333-r2"],
+      new Map(),
+      () => true,
+    );
+
+    expect(groups[0]?.entries.map((e) => e.place)).toEqual([1, 2, 2]);
+  });
+
+  it("omits the event when no accepted competitor has a result", () => {
+    const groups = buildLivePodiumGroups(
+      [filteredFinal()],
+      ["333-r1", "333-r2"],
+      new Map(),
+      () => false,
+    );
+
+    expect(groups).toEqual([]);
+  });
+
+  it("keeps official places when no filter is given", () => {
+    const groups = buildLivePodiumGroups(
+      [filteredFinal()],
+      ["333-r1", "333-r2"],
+    );
+
+    expect(groups[0]?.entries.map((e) => e.place)).toEqual([1, 2, 3]);
+  });
+});

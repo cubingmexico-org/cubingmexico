@@ -1,7 +1,16 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import {
   Table,
   TableBody,
@@ -10,7 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import {
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryState,
+} from "nuqs";
 import { RecordValue } from "@workspace/shared/components/record-badges";
+import { StateFlag } from "@workspace/shared/components/state-flag";
 import type { LivePodiumEventGroup } from "@/lib/aggregate";
 import { liveMedalPlace } from "@/lib/format";
 import type { LiveCompetitionMeta } from "@/lib/types";
@@ -31,23 +47,89 @@ type LivePodiumsPayload = {
   officialLiveUrl: string;
 };
 
+const MODES = ["general", "state", "female", "age"] as const;
+type Mode = (typeof MODES)[number];
+
+const MODE_LABELS: Record<Mode, string> = {
+  general: "General",
+  state: "Por estado",
+  female: "Femenil",
+  age: "Por edad",
+};
+
+/** Query string sent to the API for each mode. State is filtered on the client. */
+function podiumQuery(
+  mode: Mode,
+  age: { min: number; max: number } | null,
+): string | null {
+  if (mode === "female")
+    return new URLSearchParams({ podium: "female" }).toString();
+  if (mode === "age") {
+    if (!age) return null;
+    return new URLSearchParams({
+      podium: "age",
+      minAge: String(age.min),
+      maxAge: String(age.max),
+    }).toString();
+  }
+  return "";
+}
+
 export function LivePodiumsView({
   competitionId,
   initial,
+  canFilterByAge,
 }: {
   competitionId: string;
   initial: LivePodiumsPayload;
+  /** Organizers and delegates only; the server enforces this too. */
+  canFilterByAge: boolean;
 }) {
-  const [data, setData] = useState(initial);
+  const [modeParam, setModeParam] = useQueryState(
+    "podio",
+    parseAsStringLiteral(MODES)
+      .withDefault("general")
+      .withOptions({ clearOnDefault: true }),
+  );
+  const [stateId, setStateId] = useQueryState("estado", parseAsString);
+  const [minAge, setMinAge] = useQueryState("minAge", parseAsInteger);
+  const [maxAge, setMaxAge] = useQueryState("maxAge", parseAsInteger);
+
+  const mode: Mode =
+    modeParam === "age" && !canFilterByAge ? "general" : modeParam;
+  const ageRange =
+    minAge != null && maxAge != null && minAge >= 0 && minAge <= maxAge
+      ? { min: minAge, max: maxAge }
+      : null;
+
+  const [minDraft, setMinDraft] = useState(minAge?.toString() ?? "");
+  const [maxDraft, setMaxDraft] = useState(maxAge?.toString() ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  const requestQuery = podiumQuery(mode, ageRange);
+
+  // Payload for the query it was loaded with. The server-rendered payload is
+  // the general podium, which is also the state mode's source data.
+  const [loaded, setLoaded] = useState<{
+    query: string;
+    payload: LivePodiumsPayload;
+  }>({ query: "", payload: initial });
+  const loadedQueryRef = useRef("");
+  const queryRef = useRef<string | null>(requestQuery);
+
   const poll = useCallback(async () => {
+    const query = queryRef.current;
+    if (query == null) return;
     try {
-      const response = await fetch(
-        `/api/live/${encodeURIComponent(competitionId)}/podiums`,
-      );
+      const url = `/api/live/${encodeURIComponent(competitionId)}/podiums${query ? `?${query}` : ""}`;
+      const response = await fetch(url);
+      // The user switched filters while this request was in flight.
+      if (queryRef.current !== query) return;
       if (!response.ok) {
-        setError("No se pudieron actualizar los podios.");
+        const json = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(json?.message ?? "No se pudieron actualizar los podios.");
         return;
       }
       const json = (await response.json()) as {
@@ -55,46 +137,213 @@ export function LivePodiumsView({
         data?: LivePodiumsPayload;
       };
       if (json.success && json.data) {
-        setData(json.data);
+        loadedQueryRef.current = query;
+        setLoaded({ query, payload: json.data });
         setError(null);
       }
     } catch {
       setError("No se pudieron actualizar los podios.");
     }
-  }, [competitionId]);
+  }, [competitionId, setError, setLoaded]);
+
+  useEffect(() => {
+    queryRef.current = requestQuery;
+    if (requestQuery == null) return;
+    if (loadedQueryRef.current === requestQuery) return;
+    void poll();
+  }, [requestQuery, poll]);
 
   useVisiblePoll(poll);
+
+  const payload = loaded.query === requestQuery ? loaded.payload : null;
+
+  // Only states with a place on the overall podium, so every option has results.
+  const stateOptions = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const group of payload?.groups ?? []) {
+      for (const entry of group.entries) {
+        const competitor = entry.competitor;
+        if (competitor?.stateId && competitor.stateName) {
+          names.set(competitor.stateId, competitor.stateName);
+        }
+      }
+    }
+    return [...names]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }, [payload]);
+
+  const selectedState = stateOptions.find((state) => state.id === stateId);
+
+  const groups = useMemo(() => {
+    if (!payload) return [];
+    if (mode !== "state" || !stateId) return payload.groups;
+    return payload.groups
+      .map((group) => ({
+        ...group,
+        entries: group.entries.filter(
+          (entry) => entry.competitor?.stateId === stateId,
+        ),
+      }))
+      .filter((group) => group.entries.length > 0);
+  }, [payload, mode, stateId]);
+
+  const isFiltered = mode !== "general";
+  const heading =
+    mode === "state" && selectedState
+      ? `Podios · ${selectedState.name}`
+      : mode === "female"
+        ? "Podios femeniles"
+        : mode === "age" && ageRange
+          ? `Podios · ${ageRange.min}–${ageRange.max} años`
+          : "Podios";
+
+  function applyAgeRange() {
+    const min = Number(minDraft);
+    const max = Number(maxDraft);
+    if (!Number.isInteger(min) || !Number.isInteger(max)) return;
+    if (min < 0 || max > 120 || min > max) return;
+    void setMinAge(min);
+    void setMaxAge(max);
+    void setModeParam("age");
+  }
+
+  const ageDraftValid =
+    minDraft !== "" &&
+    maxDraft !== "" &&
+    Number(minDraft) >= 0 &&
+    Number(maxDraft) <= 120 &&
+    Number(minDraft) <= Number(maxDraft);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Podios</h2>
-        {data.groups.length > 0 ? (
-          <LiveShareButton
-            competitionId={competitionId}
-            path="podiums"
-            title="Podios"
-            filename={`${competitionId}-podios`}
-            card={buildPodiumOverviewShareCard({
-              competitionName: data.competition.name,
-              groups: data.groups,
-            })}
-          />
-        ) : null}
+        <h2 className="text-lg font-semibold">{heading}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={mode}
+            onValueChange={(value) => void setModeParam(value as Mode)}
+          >
+            <SelectTrigger
+              className="w-full sm:w-44"
+              aria-label="Tipo de podio"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="general">{MODE_LABELS.general}</SelectItem>
+              <SelectItem value="state">{MODE_LABELS.state}</SelectItem>
+              <SelectItem value="female">{MODE_LABELS.female}</SelectItem>
+              {canFilterByAge ? (
+                <SelectItem value="age">{MODE_LABELS.age}</SelectItem>
+              ) : null}
+            </SelectContent>
+          </Select>
+          {!isFiltered && payload && payload.groups.length > 0 ? (
+            <LiveShareButton
+              competitionId={competitionId}
+              path="podiums"
+              title="Podios"
+              filename={`${competitionId}-podios`}
+              card={buildPodiumOverviewShareCard({
+                competitionName: payload.competition.name,
+                groups: payload.groups,
+              })}
+            />
+          ) : null}
+        </div>
       </div>
+
+      {mode === "state" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {stateOptions.length > 0 ? (
+            <Select
+              value={stateId ?? ""}
+              onValueChange={(value) => void setStateId(value)}
+            >
+              <SelectTrigger className="w-full sm:w-64" aria-label="Estado">
+                <SelectValue placeholder="Elige un estado" />
+              </SelectTrigger>
+              <SelectContent>
+                {stateOptions.map((state) => (
+                  <SelectItem key={state.id} value={state.id}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <StateFlag stateId={state.id} />
+                      {state.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+        </div>
+      ) : null}
+
+      {mode === "age" && canFilterByAge ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="grid gap-1 text-sm">
+            <label htmlFor="podium-min-age" className="text-muted-foreground">
+              Edad mínima
+            </label>
+            <Input
+              id="podium-min-age"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={120}
+              value={minDraft}
+              onChange={(event) => setMinDraft(event.target.value)}
+              className="w-28"
+            />
+          </div>
+          <div className="grid gap-1 text-sm">
+            <label htmlFor="podium-max-age" className="text-muted-foreground">
+              Edad máxima
+            </label>
+            <Input
+              id="podium-max-age"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={120}
+              value={maxDraft}
+              onChange={(event) => setMaxDraft(event.target.value)}
+              className="w-28"
+            />
+          </div>
+          <Button
+            type="button"
+            onClick={applyAgeRange}
+            disabled={!ageDraftValid}
+          >
+            Aplicar
+          </Button>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
       ) : null}
 
-      {data.groups.length === 0 ? (
+      {mode === "state" && !stateId ? (
         <p className="text-muted-foreground">
-          Aún no hay podios. Aparecerán cuando las finales tengan lugares
-          definidos.
+          Elige un estado para ver sus podios.
+        </p>
+      ) : mode === "age" && !ageRange ? (
+        <p className="text-muted-foreground">
+          Elige un rango de edad y pulsa Aplicar.
+        </p>
+      ) : !payload ? (
+        <p className="text-muted-foreground">Cargando podios…</p>
+      ) : groups.length === 0 ? (
+        <p className="text-muted-foreground">
+          {mode === "state" && selectedState
+            ? `Nadie de ${selectedState.name} ha subido al podio todavía.`
+            : "Aún no hay podios. Aparecerán cuando las finales tengan lugares definidos."}
         </p>
       ) : (
         <div className="space-y-8">
-          {data.groups.map((group) => {
+          {groups.map((group) => {
             const attemptCount = Math.max(
               1,
               ...group.entries.map((e) => e.result.attempts.length),
@@ -115,18 +364,20 @@ export function LivePodiumsView({
                   >
                     {group.roundLabel}
                   </Link>
-                  <div className="ml-auto">
-                    <LiveShareButton
-                      competitionId={competitionId}
-                      path={`rounds/${encodeURIComponent(group.roundId)}`}
-                      title={`Podio ${group.eventName}`}
-                      filename={`${competitionId}-podio-${group.eventId}`}
-                      card={buildPodiumEventShareCard({
-                        competitionName: data.competition.name,
-                        group,
-                      })}
-                    />
-                  </div>
+                  {!isFiltered && payload ? (
+                    <div className="ml-auto">
+                      <LiveShareButton
+                        competitionId={competitionId}
+                        path={`rounds/${encodeURIComponent(group.roundId)}`}
+                        title={`Podio ${group.eventName}`}
+                        filename={`${competitionId}-podio-${group.eventId}`}
+                        card={buildPodiumEventShareCard({
+                          competitionName: payload.competition.name,
+                          group,
+                        })}
+                      />
+                    </div>
+                  ) : null}
                 </div>
                 <div className="overflow-x-auto rounded-xl border">
                   <Table>
