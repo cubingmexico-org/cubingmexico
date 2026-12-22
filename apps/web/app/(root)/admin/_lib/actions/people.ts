@@ -6,7 +6,10 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getErrorMessage } from "@workspace/shared/handle-error";
-import { invalidateStateMemberTags } from "@/lib/cache-tags";
+import {
+  invalidateCurrentUserTeam,
+  invalidateStateMemberTags,
+} from "@/lib/cache-tags";
 import { requireSuperadmin } from "@/lib/superadmin";
 import {
   refreshStatesAfterRosterChange,
@@ -258,6 +261,8 @@ export async function updatePersonHideFromRoster(input: {
     if (stateId) {
       invalidateStateMemberTags(stateId);
     }
+    updateTag(`person-data-${data.personId}`);
+    invalidateCurrentUserTeam([data.personId]);
     updateTag("teams-data");
 
     return { data: null, error: null };
