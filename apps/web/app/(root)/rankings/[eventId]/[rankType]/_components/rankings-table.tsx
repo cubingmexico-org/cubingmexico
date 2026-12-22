@@ -15,6 +15,7 @@ import type {
 import { getColumns } from "./rankings-table-columns";
 import { parseAsArrayOf, parseAsString, useQueryStates } from "nuqs";
 import type { EventId } from "@/types/wca";
+import type { getRankingDeltas } from "@/lib/odds-queries";
 
 const searchParams = {
   state: parseAsArrayOf(parseAsString).withDefault([]),
@@ -26,13 +27,15 @@ interface RankSinglesTableProps {
       Awaited<ReturnType<typeof getRankSingles>>,
       Awaited<ReturnType<typeof getRankSinglesStateCounts>>,
       Awaited<ReturnType<typeof getRankSinglesGenderCounts>>,
+      Awaited<ReturnType<typeof getRankingDeltas>>,
     ]
   >;
   eventId: EventId;
 }
 
 export function RankSinglesTable({ promises, eventId }: RankSinglesTableProps) {
-  const [{ data, pageCount }, stateCounts, genderCounts] = React.use(promises);
+  const [{ data, pageCount }, stateCounts, genderCounts, rankDeltas] =
+    React.use(promises);
 
   const columns = React.useMemo(
     () =>
@@ -41,8 +44,9 @@ export function RankSinglesTable({ promises, eventId }: RankSinglesTableProps) {
         genderCounts,
         eventId,
         rankType: "single",
+        rankDeltas,
       }),
-    [stateCounts, genderCounts, eventId],
+    [stateCounts, genderCounts, eventId, rankDeltas],
   );
 
   const [{ state }] = useQueryStates(searchParams);
@@ -84,6 +88,7 @@ interface RankAveragesTableProps {
       Awaited<ReturnType<typeof getRankAverages>>,
       Awaited<ReturnType<typeof getRankAveragesStateCounts>>,
       Awaited<ReturnType<typeof getRankAveragesGenderCounts>>,
+      Awaited<ReturnType<typeof getRankingDeltas>>,
     ]
   >;
   eventId: EventId;
@@ -93,7 +98,8 @@ export function RankAveragesTable({
   promises,
   eventId,
 }: RankAveragesTableProps) {
-  const [{ data, pageCount }, stateCounts, genderCounts] = React.use(promises);
+  const [{ data, pageCount }, stateCounts, genderCounts, rankDeltas] =
+    React.use(promises);
 
   const columns = React.useMemo(
     () =>
@@ -102,8 +108,9 @@ export function RankAveragesTable({
         genderCounts,
         eventId,
         rankType: "average",
+        rankDeltas,
       }),
-    [stateCounts, genderCounts, eventId],
+    [stateCounts, genderCounts, eventId, rankDeltas],
   );
 
   const [{ state }] = useQueryStates(searchParams);

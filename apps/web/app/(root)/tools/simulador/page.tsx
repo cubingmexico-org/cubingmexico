@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SimuladorClient } from "./simulador-client";
 
@@ -7,10 +8,12 @@ export const metadata: Metadata = {
     "Simula una final o enfrentamiento personalizado entre competidores WCA usando Monte Carlo y distribuciones log-skew-normal.",
 };
 
-export default async function Page({
+type SearchParamsInput = Promise<{ event?: string; ids?: string }>;
+
+async function SimuladorLoader({
   searchParams,
 }: {
-  searchParams: Promise<{ event?: string; ids?: string }>;
+  searchParams: SearchParamsInput;
 }) {
   const sp = await searchParams;
   const initialEventId = sp.event?.trim() || "333";
@@ -21,6 +24,16 @@ export default async function Page({
     .slice(0, 32);
 
   return (
+    <SimuladorClient initialEventId={initialEventId} initialIds={initialIds} />
+  );
+}
+
+export default function Page({
+  searchParams,
+}: {
+  searchParams: SearchParamsInput;
+}) {
+  return (
     <main className="grow container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Simulador de probabilidades</h1>
       <p className="text-muted-foreground mb-6">
@@ -29,10 +42,13 @@ export default async function Page({
         ver cómo cambian las probabilidades en vivo.
       </p>
 
-      <SimuladorClient
-        initialEventId={initialEventId}
-        initialIds={initialIds}
-      />
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">Cargando simulador...</p>
+        }
+      >
+        <SimuladorLoader searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

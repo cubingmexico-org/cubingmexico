@@ -9,6 +9,7 @@ import {
 } from "../_lib/queries";
 import { RankSinglesTable, RankAveragesTable } from "./rankings-table";
 import { getValidFilters } from "@/lib/data-table";
+import { getRankingDeltas } from "@/lib/odds-queries";
 import type { SearchParams } from "@/types";
 import type { EventId } from "@/types/wca";
 
@@ -25,6 +26,7 @@ export async function RankSinglesLoader({
     getRankSingles({ ...search, filters: validFilters }, eventId),
     getRankSinglesStateCounts(eventId, search.asOf),
     getRankSinglesGenderCounts(eventId, search.asOf),
+    getRankingDeltas(eventId, "single"),
   ]);
   return <RankSinglesTable promises={promises} eventId={eventId} />;
 }
@@ -42,6 +44,7 @@ export async function RankAveragesLoader({
     getRankAverages({ ...search, filters: validFilters }, eventId),
     getRankAveragesStateCounts(eventId, search.asOf),
     getRankAveragesGenderCounts(eventId, search.asOf),
+    getRankingDeltas(eventId, "average"),
   ]);
   return <RankAveragesTable promises={promises} eventId={eventId} />;
 }

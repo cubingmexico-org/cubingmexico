@@ -92,10 +92,13 @@ export async function getCompetitorSolveBatches(
 }
 
 export interface RankDeltaMap {
-  /** personId -> national rank change (prev - current; positive = improved) */
-  national: Map<string, number | null>;
-  /** personId -> state rank change (prev - current; positive = improved) */
-  state: Map<string, number | null>;
+  /**
+   * personId -> national rank change (previous - current; positive = improved).
+   * `null` means the person is new to the ranking since the previous snapshot.
+   */
+  national: Record<string, number | null>;
+  /** personId -> state rank change (previous - current; positive = improved) */
+  state: Record<string, number | null>;
   hasHistory: boolean;
 }
 
@@ -121,7 +124,7 @@ export async function getRankingDeltas(
     .limit(2);
 
   if (recentDates.length < 2) {
-    return { national: new Map(), state: new Map(), hasHistory: false };
+    return { national: {}, state: {}, hasHistory: false };
   }
 
   const [latestDate, prevDate] = [
@@ -154,20 +157,18 @@ export async function getRankingDeltas(
     target.set(r.personId, { nr: r.nationalRank, sr: r.stateRank });
   }
 
-  const national = new Map<string, number | null>();
-  const state = new Map<string, number | null>();
+  const national: Record<string, number | null> = {};
+  const state: Record<string, number | null> = {};
 
   for (const [personId, cur] of latest.entries()) {
     const old = prev.get(personId);
     if (!old) {
-      national.set(personId, null);
-      state.set(personId, null);
+      national[personId] = null;
+      state[personId] = null;
     } else {
-      national.set(personId, old.nr - cur.nr);
-      state.set(
-        personId,
-        old.sr != null && cur.sr != null ? old.sr - cur.sr : null,
-      );
+      national[personId] = old.nr - cur.nr;
+      state[personId] =
+        old.sr != null && cur.sr != null ? old.sr - cur.sr : null;
     }
   }
 
