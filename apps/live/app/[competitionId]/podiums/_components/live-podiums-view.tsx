@@ -469,6 +469,7 @@ export function LivePodiumsView({
                               <RecordValue
                                 regional={result.average_record_tag}
                                 state={result.stateAverageRecord}
+                                female={result.femaleAverageRecord}
                               >
                                 {
                                   <LiveResultValue
@@ -483,6 +484,7 @@ export function LivePodiumsView({
                               <RecordValue
                                 regional={result.single_record_tag}
                                 state={result.stateSingleRecord}
+                                female={result.femaleSingleRecord}
                               >
                                 {
                                   <LiveResultValue

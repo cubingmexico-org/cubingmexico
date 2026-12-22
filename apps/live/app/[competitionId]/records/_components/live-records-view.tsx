@@ -26,6 +26,103 @@ type LiveRecordsPayload = {
   officialLiveUrl: string;
 };
 
+function RecordsTable({
+  competitionId,
+  records,
+}: {
+  competitionId: string;
+  records: LiveRecordEntry[];
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Evento</TableHead>
+            <TableHead>Tipo</TableHead>
+            <TableHead>Marca</TableHead>
+            <TableHead>Competidor</TableHead>
+            <TableHead>Región</TableHead>
+            <TableHead>Ronda</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {records.map((entry) => {
+            const name =
+              entry.competitor?.name ??
+              `Registrant ${entry.result.registration_id}`;
+
+            return (
+              <TableRow
+                key={`${entry.roundId}-${entry.result.result_id}-${entry.resultType}`}
+              >
+                <TableCell>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className={`cubing-icon event-${entry.eventId}`}
+                      aria-hidden
+                    />
+                    {entry.eventName}
+                  </span>
+                </TableCell>
+                <TableCell className="capitalize">
+                  {entry.resultType === "single" ? "Single" : "Average"}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <RecordValue
+                    regional={entry.regionalTag}
+                    state={entry.stateTag}
+                    female={entry.femaleTag}
+                  >
+                    {
+                      <LiveResultValue
+                        eventId={entry.eventId}
+                        value={entry.value}
+                        type={entry.resultType}
+                      />
+                    }
+                  </RecordValue>
+                </TableCell>
+                <TableCell>
+                  {entry.competitor ? (
+                    <Link
+                      href={liveCompetitorHref(competitionId, entry.competitor)}
+                      prefetch={false}
+                      className="font-medium hover:underline"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{name}</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <LiveRegion
+                    countryIso2={entry.competitor?.country_iso2}
+                    stateId={entry.competitor?.stateId}
+                    stateName={entry.competitor?.stateName}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Link
+                    href={`/${competitionId}/rounds/${encodeURIComponent(entry.roundId)}`}
+                    prefetch={false}
+                    className="text-sm hover:underline"
+                  >
+                    {entry.roundLabel}
+                  </Link>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+const UNOFFICIAL_TAGS = new Set(["FNR", "FSR"]);
+
 export function LiveRecordsView({
   competitionId,
   initial,
@@ -60,6 +157,13 @@ export function LiveRecordsView({
 
   useVisiblePoll(poll);
 
+  const officialRecords = data.records.filter(
+    (entry) => !UNOFFICIAL_TAGS.has(entry.sortTag),
+  );
+  const unofficialFemaleRecords = data.records.filter((entry) =>
+    UNOFFICIAL_TAGS.has(entry.sortTag),
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -69,7 +173,7 @@ export function LiveRecordsView({
             WR, NAR, NR y SR batidos en esta competencia.
           </p>
         </div>
-        {data.records.length > 0 ? (
+        {officialRecords.length > 0 ? (
           <LiveShareButton
             competitionId={competitionId}
             path="records"
@@ -77,7 +181,7 @@ export function LiveRecordsView({
             filename={`${competitionId}-records`}
             card={buildRecordsShareCard({
               competitionName: data.competition.name,
-              records: data.records,
+              records: officialRecords,
             })}
           />
         ) : null}
@@ -87,99 +191,31 @@ export function LiveRecordsView({
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
       ) : null}
 
-      {data.records.length === 0 ? (
+      {officialRecords.length === 0 ? (
         <p className="text-muted-foreground">
           Todavía no se ha batido ningún récord WR, NAR, NR o SR en esta
           competencia.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Evento</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Marca</TableHead>
-                <TableHead>Competidor</TableHead>
-                <TableHead>Región</TableHead>
-                <TableHead>Ronda</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.records.map((entry) => {
-                const name =
-                  entry.competitor?.name ??
-                  `Registrant ${entry.result.registration_id}`;
-
-                return (
-                  <TableRow
-                    key={`${entry.roundId}-${entry.result.result_id}-${entry.resultType}`}
-                  >
-                    <TableCell>
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          className={`cubing-icon event-${entry.eventId}`}
-                          aria-hidden
-                        />
-                        {entry.eventName}
-                      </span>
-                    </TableCell>
-                    <TableCell className="capitalize">
-                      {entry.resultType === "single" ? "Single" : "Average"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <RecordValue
-                        regional={entry.regionalTag}
-                        state={entry.stateTag}
-                      >
-                        {
-                          <LiveResultValue
-                            eventId={entry.eventId}
-                            value={entry.value}
-                            type={entry.resultType}
-                          />
-                        }
-                      </RecordValue>
-                    </TableCell>
-                    <TableCell>
-                      {entry.competitor ? (
-                        <Link
-                          href={liveCompetitorHref(
-                            competitionId,
-                            entry.competitor,
-                          )}
-                          prefetch={false}
-                          className="font-medium hover:underline"
-                        >
-                          {name}
-                        </Link>
-                      ) : (
-                        <span className="font-medium">{name}</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <LiveRegion
-                        countryIso2={entry.competitor?.country_iso2}
-                        stateId={entry.competitor?.stateId}
-                        stateName={entry.competitor?.stateName}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={`/${competitionId}/rounds/${encodeURIComponent(entry.roundId)}`}
-                        prefetch={false}
-                        className="text-sm hover:underline"
-                      >
-                        {entry.roundLabel}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <RecordsTable competitionId={competitionId} records={officialRecords} />
       )}
+
+      {unofficialFemaleRecords.length > 0 ? (
+        <div className="space-y-3 pt-2">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Récords femeniles (no oficiales)
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              FNR y FSR no reconocidos oficialmente por la WCA.
+            </p>
+          </div>
+          <RecordsTable
+            competitionId={competitionId}
+            records={unofficialFemaleRecords}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

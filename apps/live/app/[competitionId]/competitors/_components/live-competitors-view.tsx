@@ -813,6 +813,7 @@ export function LiveCompetitorsView({
                               <RecordValue
                                 regional={entry.result.average_record_tag}
                                 state={entry.result.stateAverageRecord}
+                                female={entry.result.femaleAverageRecord}
                               >
                                 {
                                   <LiveResultValue
@@ -827,6 +828,7 @@ export function LiveCompetitorsView({
                               <RecordValue
                                 regional={entry.result.single_record_tag}
                                 state={entry.result.stateSingleRecord}
+                                female={entry.result.femaleSingleRecord}
                               >
                                 {
                                   <LiveResultValue

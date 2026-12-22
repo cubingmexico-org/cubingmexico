@@ -275,6 +275,8 @@
     "best",
     "competition_id",
     "event_id",
+    "female_average_record",
+    "female_single_record",
     "format_id",
     "global_pos",
     "id",

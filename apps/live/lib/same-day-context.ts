@@ -80,8 +80,11 @@ function toReferenceEntries(
         value: number,
         regionalTag: string | null,
         stateRecord: boolean,
+        femaleRecord: string | null | undefined,
       ) => {
-        if (value <= 0 || (!regionalTag && !stateRecord)) return;
+        if (value <= 0 || (!regionalTag && !stateRecord && !femaleRecord)) {
+          return;
+        }
         entries.push({
           competitionId,
           eventId: result.event_id,
@@ -92,6 +95,8 @@ function toReferenceEntries(
           stateId: competitor.stateId,
           regionalTag,
           stateRecord,
+          gender: competitor.gender ?? null,
+          femaleRecord: femaleRecord ?? null,
         });
       };
 
@@ -100,12 +105,14 @@ function toReferenceEntries(
         result.best,
         result.single_record_tag,
         result.stateSingleRecord === "SR",
+        result.femaleSingleRecord,
       );
       push(
         "average",
         result.average,
         result.average_record_tag,
         result.stateAverageRecord === "SR",
+        result.femaleAverageRecord,
       );
     }
   }

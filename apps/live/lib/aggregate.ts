@@ -43,7 +43,8 @@ export type LiveRecordEntry = {
   value: number;
   regionalTag: string | null;
   stateTag: string | null;
-  /** Strongest tag for sorting (WR > NAR > NR > SR). */
+  femaleTag?: string | null;
+  /** Strongest tag for sorting (WR > NAR > NR > SR > FNR > FSR). */
   sortTag: string;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | null;
@@ -70,9 +71,12 @@ const RECORD_STRENGTH: Record<string, number> = {
   NAR: 1,
   NR: 2,
   SR: 3,
+  FNR: 4,
+  FSR: 5,
 };
 
 const REGIONAL_TAGS = new Set(["WR", "NAR", "NR"]);
+const FEMALE_RECORD_TAGS = new Set(["FNR", "FSR"]);
 
 function competitorForResult(
   round: EnrichedLiveRoundDetails,
@@ -200,8 +204,9 @@ export function buildLivePodiumGroups(
 function strongestTag(
   regional: string | null | undefined,
   state: string | null | undefined,
+  female?: string | null,
 ): string | null {
-  const tags = [regional, state].filter((t): t is string => Boolean(t));
+  const tags = [regional, state, female].filter((t): t is string => Boolean(t));
   if (tags.length === 0) return null;
   return tags.sort(
     (a, b) => (RECORD_STRENGTH[a] ?? 99) - (RECORD_STRENGTH[b] ?? 99),
@@ -210,10 +215,10 @@ function strongestTag(
 
 function isRecordTag(tag: string | null | undefined): boolean {
   if (!tag) return false;
-  return REGIONAL_TAGS.has(tag) || tag === "SR";
+  return REGIONAL_TAGS.has(tag) || tag === "SR" || FEMALE_RECORD_TAGS.has(tag);
 }
 
-/** Collect WR/NAR/NR/SR breaks from enriched rounds. */
+/** Collect WR/NAR/NR/SR and unofficial FNR/FSR breaks from enriched rounds. */
 export function buildLiveRecordEntries(
   rounds: readonly EnrichedLiveRoundDetails[],
 ): LiveRecordEntry[] {
@@ -227,11 +232,13 @@ export function buildLiveRecordEntries(
 
       if (
         isRecordTag(result.single_record_tag) ||
-        isRecordTag(result.stateSingleRecord)
+        isRecordTag(result.stateSingleRecord) ||
+        isRecordTag(result.femaleSingleRecord)
       ) {
         const sortTag = strongestTag(
           result.single_record_tag,
           result.stateSingleRecord,
+          result.femaleSingleRecord,
         );
         if (sortTag && result.best > 0) {
           entries.push({
@@ -243,6 +250,7 @@ export function buildLiveRecordEntries(
             value: result.best,
             regionalTag: result.single_record_tag,
             stateTag: result.stateSingleRecord,
+            femaleTag: result.femaleSingleRecord ?? null,
             sortTag,
             result,
             competitor,
@@ -252,11 +260,13 @@ export function buildLiveRecordEntries(
 
       if (
         isRecordTag(result.average_record_tag) ||
-        isRecordTag(result.stateAverageRecord)
+        isRecordTag(result.stateAverageRecord) ||
+        isRecordTag(result.femaleAverageRecord)
       ) {
         const sortTag = strongestTag(
           result.average_record_tag,
           result.stateAverageRecord,
+          result.femaleAverageRecord,
         );
         if (sortTag && result.average > 0) {
           entries.push({
@@ -268,6 +278,7 @@ export function buildLiveRecordEntries(
             value: result.average,
             regionalTag: result.average_record_tag,
             stateTag: result.stateAverageRecord,
+            femaleTag: result.femaleAverageRecord ?? null,
             sortTag,
             result,
             competitor,

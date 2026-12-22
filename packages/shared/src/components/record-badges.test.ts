@@ -10,6 +10,13 @@ describe("recordBadgeClass", () => {
     expect(recordBadgeClass("PR")).toContain("sky");
   });
 
+  it("maps FNR and FSR to muted outline styles", () => {
+    expect(recordBadgeClass("FNR")).toContain("border");
+    expect(recordBadgeClass("FNR")).toContain("green");
+    expect(recordBadgeClass("FSR")).toContain("border");
+    expect(recordBadgeClass("FSR")).toContain("violet");
+  });
+
   it("returns empty for unknown or null tags", () => {
     expect(recordBadgeClass(null)).toBe("");
     expect(recordBadgeClass(undefined)).toBe("");
@@ -27,5 +34,12 @@ describe("visibleRecordTags", () => {
     expect(visibleRecordTags("NR", null)).toEqual(["NR"]);
     expect(visibleRecordTags("PR", "NR")).toEqual(["NR"]);
     expect(visibleRecordTags("WR", "SR")).toEqual(["WR", "SR"]);
+  });
+
+  it("hides FNR/FSR when an official record is present, but keeps PR alongside FNR/FSR", () => {
+    expect(visibleRecordTags("NR", null, "FNR")).toEqual(["NR"]);
+    expect(visibleRecordTags(null, "SR", "FSR")).toEqual(["SR"]);
+    expect(visibleRecordTags("PR", null, "FNR")).toEqual(["PR", "FNR"]);
+    expect(visibleRecordTags(null, null, "FSR")).toEqual(["FSR"]);
   });
 });

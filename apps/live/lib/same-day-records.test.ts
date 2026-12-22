@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  demoteSameDayFemaleRecord,
   demoteSameDayRegionalTags,
   demoteSameDayStateRecord,
   type SameDayReferenceEntry,
@@ -59,6 +60,44 @@ function entry(
     ...overrides,
   };
 }
+
+describe("demoteSameDayFemaleRecord", () => {
+  it("demotes FNR when another same-day Mexican female result is strictly better", () => {
+    const ref = [
+      entry({
+        type: "single",
+        value: 850,
+        countryIso2: "MX",
+        gender: "f",
+        femaleRecord: "FNR",
+      }),
+    ];
+    expect(
+      demoteSameDayFemaleRecord("FNR", "single", 900, "JAL", ref),
+    ).toBeNull();
+    expect(demoteSameDayFemaleRecord("FNR", "single", 850, "JAL", ref)).toBe(
+      "FNR",
+    );
+  });
+
+  it("demotes FSR only for the same state", () => {
+    const ref = [
+      entry({
+        type: "single",
+        value: 950,
+        stateId: "NLE",
+        gender: "f",
+        femaleRecord: "FSR",
+      }),
+    ];
+    expect(demoteSameDayFemaleRecord("FSR", "single", 1000, "JAL", ref)).toBe(
+      "FSR",
+    );
+    expect(
+      demoteSameDayFemaleRecord("FSR", "single", 1000, "NLE", ref),
+    ).toBeNull();
+  });
+});
 
 const competitors = new Map([[1, competitor(1)]]);
 

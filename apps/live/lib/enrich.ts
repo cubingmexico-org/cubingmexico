@@ -5,9 +5,20 @@ import { person, personStateOverride, state } from "@workspace/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { liveRoundEventId } from "./format";
 import { getPublicWcif } from "./public-wcif";
-import { extractWcifAvatarsByUserId } from "./wcif-persons";
-import { getStateAverageBests, getStateSingleBests } from "./state-bests";
 import {
+  extractWcifAvatarsByUserId,
+  extractWcifGendersByUserId,
+} from "./wcif-persons";
+import {
+  getFemaleNationalAverageBest,
+  getFemaleNationalSingleBest,
+  getFemaleStateAverageBests,
+  getFemaleStateSingleBests,
+  getStateAverageBests,
+  getStateSingleBests,
+} from "./state-bests";
+import {
+  demoteSameDayFemaleRecord,
   demoteSameDayRegionalTags,
   demoteSameDayStateRecord,
   type SameDayRecordContext,
@@ -36,6 +47,7 @@ export async function getPersonStateMap(
       wcaId: person.wcaId,
       stateId: person.stateId,
       stateName: state.name,
+      gender: person.gender,
     })
     .from(person)
     .leftJoin(state, eq(person.stateId, state.id))
@@ -46,6 +58,7 @@ export async function getPersonStateMap(
     map.set(row.wcaId, {
       stateId: row.stateId,
       stateName: row.stateName,
+      gender: row.gender,
     });
   }
   return map;
@@ -190,10 +203,14 @@ export async function enrichLiveRoundDetails(
     overrideLookupCache,
     getPersonStateOverrideMap,
   ).catch(() => new Map<number, PersonStateOverrideLookup>());
-  const avatars = meta.competitionId
-    ? await getPublicWcif(meta.competitionId)
-        .then(extractWcifAvatarsByUserId)
-        .catch(() => new Map<number, string>())
+  const wcif = meta.competitionId
+    ? await getPublicWcif(meta.competitionId).catch(() => null)
+    : null;
+  const avatars = wcif
+    ? extractWcifAvatarsByUserId(wcif)
+    : new Map<number, string>();
+  const wcifGenders = wcif
+    ? extractWcifGendersByUserId(wcif)
     : new Map<number, string>();
   const competitors = enrichCompetitors(round.competitors, states)
     .map((competitor) => {
@@ -209,17 +226,39 @@ export async function enrichLiveRoundDetails(
     })
     .map((competitor) => {
       const avatarUrl = avatars.get(competitor.user_id);
-      return avatarUrl ? { ...competitor, avatarUrl } : competitor;
+      const gender =
+        competitor.gender ?? wcifGenders.get(competitor.user_id) ?? null;
+      return {
+        ...competitor,
+        ...(avatarUrl ? { avatarUrl } : {}),
+        gender,
+      };
     });
 
   const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
   const stateIds = competitors
     .map((c) => c.stateId)
     .filter((id): id is string => Boolean(id));
+  const hasFemale = competitors.some((c) => c.gender === "f");
 
-  const [singleBests, averageBests] = await Promise.all([
+  const [
+    singleBests,
+    averageBests,
+    femaleNationalSingleBest,
+    femaleNationalAverageBest,
+    femaleStateSingleBests,
+    femaleStateAverageBests,
+  ] = await Promise.all([
     getStateSingleBests(eventId, stateIds),
     getStateAverageBests(eventId, stateIds),
+    hasFemale ? getFemaleNationalSingleBest(eventId) : Promise.resolve(null),
+    hasFemale ? getFemaleNationalAverageBest(eventId) : Promise.resolve(null),
+    hasFemale
+      ? getFemaleStateSingleBests(eventId, stateIds)
+      : Promise.resolve(new Map<string, number>()),
+    hasFemale
+      ? getFemaleStateAverageBests(eventId, stateIds)
+      : Promise.resolve(new Map<string, number>()),
   ]);
 
   const competitorsByRegistrationId = new Map(
@@ -244,6 +283,14 @@ export async function enrichLiveRoundDetails(
     competitorsByRegistrationId,
     singleBests,
     averageBests,
+    hasFemale
+      ? {
+          nationalSingleBest: femaleNationalSingleBest,
+          nationalAverageBest: femaleNationalAverageBest,
+          stateSingleBests: femaleStateSingleBests,
+          stateAverageBests: femaleStateAverageBests,
+        }
+      : undefined,
   );
 
   const results: EnrichedLiveResult[] = rawResults.map((result, i) => {
@@ -260,6 +307,20 @@ export async function enrichLiveRoundDetails(
       ),
       stateAverageRecord: demoteSameDayStateRecord(
         tags[i]!.stateAverageRecord,
+        "average",
+        result.average,
+        stateId,
+        reference,
+      ),
+      femaleSingleRecord: demoteSameDayFemaleRecord(
+        tags[i]!.femaleSingleRecord,
+        "single",
+        result.best,
+        stateId,
+        reference,
+      ),
+      femaleAverageRecord: demoteSameDayFemaleRecord(
+        tags[i]!.femaleAverageRecord,
         "average",
         result.average,
         stateId,

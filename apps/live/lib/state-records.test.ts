@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   attachLiveStateRecords,
   beatsOrTiesStateBest,
+  liveFemaleRecordTag,
   liveStateRecordTag,
 } from "./state-records";
 import type { EnrichedLiveCompetitor, LiveResult } from "./types";
@@ -43,6 +44,32 @@ describe("liveStateRecordTag", () => {
   it("returns null when the time does not improve", () => {
     expect(liveStateRecordTag(1100, null, 1000)).toBeNull();
     expect(liveStateRecordTag(-1, null, null)).toBeNull();
+  });
+});
+
+describe("liveFemaleRecordTag", () => {
+  it("returns FNR when a female Mexican competitor beats the female national best", () => {
+    expect(
+      liveFemaleRecordTag(900, true, "MX", null, null, 1000, 1200, true),
+    ).toBe("FNR");
+  });
+
+  it("returns FSR when a female competitor beats the female state best but not FNR", () => {
+    expect(
+      liveFemaleRecordTag(1100, true, "MX", null, null, 1000, 1200, true),
+    ).toBe("FSR");
+  });
+
+  it("suppresses FNR/FSR when an official tag (NR/SR) applies or competitor is not female", () => {
+    expect(
+      liveFemaleRecordTag(900, true, "MX", "NR", null, 1000, 1200, true),
+    ).toBeNull();
+    expect(
+      liveFemaleRecordTag(900, true, "MX", null, "SR", 1000, 1200, true),
+    ).toBeNull();
+    expect(
+      liveFemaleRecordTag(900, false, "MX", null, null, 1000, 1200, true),
+    ).toBeNull();
   });
 });
 
@@ -88,6 +115,8 @@ describe("attachLiveStateRecords", () => {
       average_record_tag: null,
       stateSingleRecord: "SR",
       stateAverageRecord: "SR",
+      femaleSingleRecord: null,
+      femaleAverageRecord: null,
     });
   });
 

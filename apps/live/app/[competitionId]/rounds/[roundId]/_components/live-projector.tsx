@@ -534,6 +534,7 @@ export function LiveProjector({
                           <RecordValue
                             regional={row.result.average_record_tag}
                             state={row.result.stateAverageRecord}
+                            female={row.result.femaleAverageRecord}
                           >
                             <LiveResultValue
                               eventId={eventId}
@@ -546,6 +547,7 @@ export function LiveProjector({
                           <RecordValue
                             regional={row.result.single_record_tag}
                             state={row.result.stateSingleRecord}
+                            female={row.result.femaleSingleRecord}
                           >
                             <LiveResultValue
                               eventId={eventId}
@@ -633,6 +635,7 @@ export function LiveProjector({
                           <RecordValue
                             regional={result.average_record_tag}
                             state={result.stateAverageRecord}
+                            female={result.femaleAverageRecord}
                           >
                             <LiveResultValue
                               eventId={eventId}
@@ -645,6 +648,7 @@ export function LiveProjector({
                           <RecordValue
                             regional={result.single_record_tag}
                             state={result.stateSingleRecord}
+                            female={result.femaleSingleRecord}
                           >
                             <LiveResultValue
                               eventId={eventId}
