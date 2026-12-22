@@ -7,7 +7,10 @@ import {
 } from "./queries";
 import type { GetKinchSinglesSchema } from "./validations";
 
-function kinchInput(deprecated: boolean): GetKinchSinglesSchema {
+function kinchInput(
+  deprecated: boolean,
+  ranking: GetKinchSinglesSchema["ranking"] = "general",
+): GetKinchSinglesSchema {
   return {
     page: 1,
     perPage: 10,
@@ -18,6 +21,7 @@ function kinchInput(deprecated: boolean): GetKinchSinglesSchema {
     filters: [],
     joinOperator: "and",
     deprecated,
+    ranking,
   } as GetKinchSinglesSchema;
 }
 
@@ -32,6 +36,12 @@ beforeEach(async () => {
   });
   await insertKinchRank({ personId: "2020AAAA01", scope: "all", overall: 80 });
   await insertKinchRank({ personId: "2020BBBB01", scope: "all", overall: 70 });
+  await insertKinchRank({
+    personId: "2020AAAA01",
+    scope: "official",
+    category: "female",
+    overall: 100,
+  });
 });
 
 describe("getKinchRanks", () => {
@@ -50,6 +60,13 @@ describe("getKinchRanks", () => {
       ["2020BBBB01", 70],
     ]);
   });
+
+  it("reads only the female rows with ranking=femenil", async () => {
+    const { data } = await getKinchRanks(kinchInput(false, "femenil"));
+    expect(data.map((row) => [row.personId, row.overall])).toEqual([
+      ["2020AAAA01", 100],
+    ]);
+  });
 });
 
 describe("Kinch facet counts", () => {
@@ -66,5 +83,12 @@ describe("Kinch facet counts", () => {
   it("counts genders per scope", async () => {
     expect(await getKinchRanksGenderCounts("official")).toEqual({ f: 1 });
     expect(await getKinchRanksGenderCounts("all")).toEqual({ f: 1, m: 1 });
+  });
+
+  it("counts only the requested category", async () => {
+    expect(await getKinchRanksStateCounts("all", "female")).toEqual({});
+    expect(await getKinchRanksGenderCounts("official", "female")).toEqual({
+      f: 1,
+    });
   });
 });

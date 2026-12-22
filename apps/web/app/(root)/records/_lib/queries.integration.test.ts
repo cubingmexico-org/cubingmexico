@@ -269,4 +269,89 @@ describe("getRecordHistory", () => {
     );
     expect(withDeprecated.map((h) => h.resultId)).toEqual(["ftsr"]);
   });
+
+  it("lists the FNR progression for women, counting NRs set by women", async () => {
+    await insertResult({
+      id: "fnr",
+      competitionId: "Comp2023",
+      eventId: "333",
+      personId: "2020AAAA01",
+      best: 900,
+      femaleSingleRecord: "FNR",
+    });
+    await insertResult({
+      id: "womanNr",
+      competitionId: "Comp2024",
+      eventId: "222",
+      personId: "2020AAAA01",
+      best: 250,
+      average: 300,
+      regionalAverageRecord: "NR",
+    });
+    await insertResult({
+      id: "fsr",
+      competitionId: "Comp2024",
+      eventId: "333",
+      personId: "2020AAAA01",
+      best: 950,
+      femaleSingleRecord: "FSR",
+    });
+    await insertResult({
+      id: "manNr",
+      competitionId: "Comp2024",
+      eventId: "333",
+      personId: "2020BBBB01",
+      best: 700,
+      regionalSingleRecord: "NR",
+    });
+
+    const history = await getRecordHistory(recordsInput({ gender: "f" }));
+
+    expect(
+      history.map((h) => [h.resultId, h.isSingleRecord, h.isAverageRecord]),
+    ).toEqual([
+      ["womanNr", false, true],
+      ["fnr", true, false],
+    ]);
+  });
+
+  it("lists the FSR progression for women of a state, counting FNR and SR", async () => {
+    await insertResult({
+      id: "fsr",
+      competitionId: "Comp2023",
+      eventId: "333",
+      personId: "2020AAAA01",
+      best: 1000,
+      femaleSingleRecord: "FSR",
+    });
+    await insertResult({
+      id: "fnr",
+      competitionId: "Comp2024",
+      eventId: "333",
+      personId: "2020AAAA01",
+      best: 900,
+      femaleSingleRecord: "FNR",
+    });
+    await insertResult({
+      id: "sr",
+      competitionId: "Comp2024",
+      eventId: "222",
+      personId: "2020AAAA01",
+      best: 300,
+      average: 350,
+      stateAverageRecord: "SR",
+    });
+
+    const history = await getRecordHistory(
+      recordsInput({ gender: "f", state: "Jalisco" }),
+    );
+
+    expect(
+      history.map((h) => [h.resultId, h.isSingleRecord, h.isAverageRecord]),
+    ).toEqual([
+      ["fnr", true, false],
+      ["sr", false, true],
+      ["fsr", true, false],
+    ]);
+  });
 });

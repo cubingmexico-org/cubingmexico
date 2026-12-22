@@ -9,3 +9,18 @@ export type StatsWindow = (typeof STATS_WINDOWS)[number];
 /** `?window=all` switches windowed stats from the last 2 years to all-time. */
 export const statsWindowParser =
   parseAsStringLiteral(STATS_WINDOWS).withDefault("2y");
+
+export const RANKING_CATEGORIES = ["general", "femenil"] as const;
+export type RankingCategoryParam = (typeof RANKING_CATEGORIES)[number];
+/** Value stored in `kinch_ranks.category` / `sum_of_ranks.category`. */
+export type RankingCategory = "general" | "female";
+
+/** `?ranking=femenil` switches Kinch / SOR to the women-only ranking (vs FNR / female ranks). */
+export const rankingCategoryParser =
+  parseAsStringLiteral(RANKING_CATEGORIES).withDefault("general");
+
+export function rankingCategoryFromParam(
+  param: RankingCategoryParam,
+): RankingCategory {
+  return param === "femenil" ? "female" : "general";
+}

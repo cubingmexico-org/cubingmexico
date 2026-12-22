@@ -260,6 +260,66 @@ export function buildRecordsShareCard({
   };
 }
 
+export function buildFemaleRecordsShareCard({
+  competitionName,
+  records,
+}: {
+  competitionName: string;
+  records: LiveRecordEntry[];
+}): LiveShareCardProps {
+  const count = (tag: string) =>
+    records.filter((r) => (r.femaleTag ?? r.sortTag) === tag).length;
+
+  const stats = (["FNR", "FSR"] as const)
+    .map((tag) => ({ tag, value: count(tag) }))
+    .filter((item) => item.value > 0)
+    .map((item) => ({
+      value: String(item.value),
+      label: item.tag,
+      tone: "default" as const,
+    }));
+
+  const rows: ShareRowData[] = records
+    .slice(0, RECORDS_SHARE_ROWS)
+    .map((entry) => ({
+      key: `${entry.roundId}-${entry.result.result_id}-${entry.resultType}`,
+      eventId: entry.eventId,
+      primary:
+        entry.competitor?.name ?? `Registrant ${entry.result.registration_id}`,
+      secondary: `${entry.eventName} · ${entry.resultType === "single" ? "Single" : "Average"}`,
+      countryIso2: entry.competitor?.country_iso2,
+      stateId: entry.competitor?.stateId,
+      stateName: entry.competitor?.stateName,
+      values: [
+        {
+          text: formatLiveResultValue(
+            entry.eventId,
+            entry.value,
+            entry.resultType,
+          ),
+          tag: entry.femaleTag ?? entry.sortTag,
+        },
+      ],
+    }));
+
+  return {
+    subtitle: "Récords femeniles en vivo",
+    competitionName,
+    heading: {
+      title:
+        records.length === 1
+          ? "1 récord femenil"
+          : `${records.length} récords femeniles`,
+      caption:
+        records.length > rows.length
+          ? `Top ${rows.length} de ${records.length}`
+          : "FNR y FSR de la competencia",
+    },
+    stats: stats.length > 1 ? stats : undefined,
+    sections: [{ rows }],
+  };
+}
+
 export function buildStatsShareCard({
   competitionName,
   data,

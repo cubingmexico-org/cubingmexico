@@ -8,14 +8,17 @@ import {
 } from "./podium-filters";
 import type { EnrichedLiveCompetitor } from "./types";
 
-function competitor(registrantId: number): EnrichedLiveCompetitor {
+function competitor(
+  registrantId: number,
+  wcaId: string | null = null,
+): EnrichedLiveCompetitor {
   return {
     id: registrantId,
     user_id: registrantId,
     registrant_id: registrantId,
     name: `Competitor ${registrantId}`,
     country_iso2: "MX",
-    wca_id: null,
+    wca_id: wcaId,
     stateId: null,
     stateName: null,
   };
@@ -29,17 +32,53 @@ describe("parsePodiumQuery", () => {
     });
   });
 
-  it("accepts the female podium", () => {
+  it("accepts the female podium with optional round source", () => {
     expect(parsePodiumQuery(new URLSearchParams("podium=female"))).toEqual({
       ok: true,
-      variant: { kind: "female" },
+      variant: { kind: "female", round: "final" },
+    });
+    expect(
+      parsePodiumQuery(new URLSearchParams("podium=female&round=first")),
+    ).toEqual({
+      ok: true,
+      variant: { kind: "female", round: "first" },
     });
   });
 
-  it("reads an age range", () => {
+  it("accepts the newcomer podium with optional round source", () => {
+    expect(parsePodiumQuery(new URLSearchParams("podium=newcomer"))).toEqual({
+      ok: true,
+      variant: { kind: "newcomer", round: "final" },
+    });
+    expect(
+      parsePodiumQuery(new URLSearchParams("podium=newcomer&round=first")),
+    ).toEqual({
+      ok: true,
+      variant: { kind: "newcomer", round: "first" },
+    });
+  });
+
+  it("reads an age range with optional round source", () => {
     expect(
       parsePodiumQuery(new URLSearchParams("podium=age&minAge=10&maxAge=12")),
-    ).toEqual({ ok: true, variant: { kind: "age", minAge: 10, maxAge: 12 } });
+    ).toEqual({
+      ok: true,
+      variant: { kind: "age", minAge: 10, maxAge: 12, round: "final" },
+    });
+    expect(
+      parsePodiumQuery(
+        new URLSearchParams("podium=age&minAge=10&maxAge=12&round=first"),
+      ),
+    ).toEqual({
+      ok: true,
+      variant: { kind: "age", minAge: 10, maxAge: 12, round: "first" },
+    });
+  });
+
+  it("rejects invalid round sources", () => {
+    expect(
+      parsePodiumQuery(new URLSearchParams("podium=female&round=semi")).ok,
+    ).toBe(false);
   });
 
   it("rejects ages that are missing, non-numeric, reversed, or above 120", () => {
@@ -112,6 +151,13 @@ describe("podiumInclude", () => {
     expect(include(competitor(1))).toBe(true);
     expect(include(competitor(2))).toBe(false);
     expect(include(competitor(3))).toBe(false);
+    expect(include(null)).toBe(false);
+  });
+
+  it("keeps only newcomers (competitors without a WCA ID)", () => {
+    const include = podiumInclude({ kind: "newcomer" }, null);
+    expect(include(competitor(1, null))).toBe(true);
+    expect(include(competitor(2, "2024TEST01"))).toBe(false);
     expect(include(null)).toBe(false);
   });
 

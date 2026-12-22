@@ -177,6 +177,8 @@ export async function getPersonData(
       continental: sql<number>`SUM((CASE WHEN ${result.regionalSingleRecord} = 'NAR' THEN 1 ELSE 0 END) + (CASE WHEN ${result.regionalAverageRecord} = 'NAR' THEN 1 ELSE 0 END))`,
       national: sql<number>`SUM((CASE WHEN ${result.regionalSingleRecord} = 'NR' THEN 1 ELSE 0 END) + (CASE WHEN ${result.regionalAverageRecord} = 'NR' THEN 1 ELSE 0 END))`,
       state: sql<number>`SUM(CASE WHEN ${inScopeEvents(result.eventId, scope)} THEN (CASE WHEN ${result.stateSingleRecord} = 'SR' THEN 1 ELSE 0 END) + (CASE WHEN ${result.stateAverageRecord} = 'SR' THEN 1 ELSE 0 END) ELSE 0 END)`,
+      femaleNational: sql<number>`SUM(CASE WHEN ${inScopeEvents(result.eventId, scope)} THEN (CASE WHEN ${result.femaleSingleRecord} = 'FNR' THEN 1 ELSE 0 END) + (CASE WHEN ${result.femaleAverageRecord} = 'FNR' THEN 1 ELSE 0 END) ELSE 0 END)`,
+      femaleState: sql<number>`SUM(CASE WHEN ${inScopeEvents(result.eventId, scope)} THEN (CASE WHEN ${result.femaleSingleRecord} = 'FSR' THEN 1 ELSE 0 END) + (CASE WHEN ${result.femaleAverageRecord} = 'FSR' THEN 1 ELSE 0 END) ELSE 0 END)`,
     })
     .from(result)
     .where(eq(result.personId, wcaId));
@@ -186,6 +188,8 @@ export async function getPersonData(
     continental: Number(recordsRow[0]?.continental ?? 0),
     national: Number(recordsRow[0]?.national ?? 0),
     state: Number(recordsRow[0]?.state ?? 0),
+    femaleNational: Number(recordsRow[0]?.femaleNational ?? 0),
+    femaleState: Number(recordsRow[0]?.femaleState ?? 0),
     total:
       Number(recordsRow[0]?.world ?? 0) +
       Number(recordsRow[0]?.continental ?? 0) +

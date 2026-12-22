@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { cn } from "@workspace/ui/lib/utils";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workspace/ui/components/tabs";
 import {
   groupFullScheduleByDay,
   pickInitialFullScheduleDayKey,
@@ -48,56 +53,47 @@ export function LiveScheduleView({
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-semibold">Programa</h2>
-        {dayGroups.length > 1 ? (
-          <div
-            role="tablist"
-            aria-label="Días del programa"
-            className="flex flex-wrap gap-1 rounded-lg border p-1"
-          >
-            {dayGroups.map((group) => {
-              const selected = group.dayKey === activeDayKey;
-              return (
-                <button
-                  key={group.dayKey}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setSelectedDayKey(group.dayKey)}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                    selected
-                      ? "bg-brand text-white"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                  )}
-                >
+    <Tabs
+      asChild
+      value={activeDayKey ?? ""}
+      onValueChange={setSelectedDayKey}
+      className="gap-4"
+    >
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-lg font-semibold">Programa</h2>
+          {dayGroups.length > 1 ? (
+            <TabsList
+              aria-label="Días del programa"
+              className="h-auto flex-wrap"
+            >
+              {dayGroups.map((group) => (
+                <TabsTrigger key={group.dayKey} value={group.dayKey}>
                   {formatDayTabLabel(group.dayKey)}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
-
-      {activeDayGroup ? (
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium capitalize text-muted-foreground">
-            {formatScheduleDayHeading(activeDayGroup.dayKey)}
-          </h3>
-          <ul className="divide-y rounded-xl border">
-            {activeDayGroup.activities.map((activity) => (
-              <ScheduleRow
-                key={activity.key}
-                competitionId={competitionId}
-                activity={activity}
-              />
-            ))}
-          </ul>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          ) : null}
         </div>
-      ) : null}
-    </section>
+
+        {activeDayGroup ? (
+          <TabsContent value={activeDayGroup.dayKey} className="space-y-3">
+            <h3 className="text-sm font-medium capitalize text-muted-foreground">
+              {formatScheduleDayHeading(activeDayGroup.dayKey)}
+            </h3>
+            <ul className="divide-y rounded-xl border">
+              {activeDayGroup.activities.map((activity) => (
+                <ScheduleRow
+                  key={activity.key}
+                  competitionId={competitionId}
+                  activity={activity}
+                />
+              ))}
+            </ul>
+          </TabsContent>
+        ) : null}
+      </section>
+    </Tabs>
   );
 }
 

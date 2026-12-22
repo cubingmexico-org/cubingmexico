@@ -3,6 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildObservedHistogram } from "@workspace/shared/odds";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
+import {
   RankHistoryChart,
   type RankHistoryDatum,
 } from "@/components/charts/RankHistoryChart";
@@ -69,30 +76,33 @@ export function PersonAnalyticsSection({
           Historial de ranking y consistencia
         </h3>
         <div className="flex items-center gap-2">
-          <select
-            aria-label="Evento"
-            value={eventId}
-            onChange={(e) => setEventId(e.target.value)}
-            className="h-8 rounded-md border bg-background px-2 text-xs"
-          >
-            {EVENTS.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.label}
-              </option>
-            ))}
-          </select>
+          <Select value={eventId} onValueChange={setEventId}>
+            <SelectTrigger size="sm" aria-label="Evento">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {EVENTS.map((ev) => (
+                <SelectItem key={ev.id} value={ev.id}>
+                  {ev.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {eventId !== "kinch" && (
-            <select
-              aria-label="Tipo de ranking"
+            <Select
               value={rankType}
-              onChange={(e) =>
-                setRankType(e.target.value === "single" ? "single" : "average")
+              onValueChange={(value) =>
+                setRankType(value === "single" ? "single" : "average")
               }
-              className="h-8 rounded-md border bg-background px-2 text-xs"
             >
-              <option value="average">Promedio</option>
-              <option value="single">Single</option>
-            </select>
+              <SelectTrigger size="sm" aria-label="Tipo de ranking">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="average">Promedio</SelectItem>
+                <SelectItem value="single">Single</SelectItem>
+              </SelectContent>
+            </Select>
           )}
         </div>
       </div>

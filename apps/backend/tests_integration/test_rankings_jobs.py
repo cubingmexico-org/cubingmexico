@@ -70,6 +70,80 @@ def test_update_sum_of_ranks(client, db):
     assert next(r["rank"] for r in averages if r["person_id"] == A) == 1
 
 
+def test_update_sum_of_ranks_female_category(client, db):
+    insert_event(db, "333", 10)
+    insert_event(db, "222", 20)
+    insert_event(db, "444", 30)
+    insert_person(db, A, gender="f")
+    insert_person(db, B, gender="m")
+    insert_person(db, C, gender="f")
+
+    # B is the national #1 but must not appear (or count) in the female ranking.
+    insert_rank(db, "single", B, "333", 700, country_rank=1)
+    insert_rank(db, "single", A, "333", 800, country_rank=2, female_country_rank=1)
+    insert_rank(db, "single", C, "333", 900, country_rank=3, female_country_rank=2)
+    insert_rank(db, "single", C, "222", 300, country_rank=1, female_country_rank=1)
+    insert_rank(db, "single", A, "444", 4000, country_rank=1, female_country_rank=1)
+
+    response = client.post("/update-sum-of-ranks", headers=AUTH_HEADERS)
+    assert response.status_code == 200, response.get_json()
+
+    female = fetch_all(
+        db,
+        "SELECT * FROM sum_of_ranks WHERE result_type = 'single' AND scope = 'official' AND category = 'female'",
+    )
+    # Missing events count as the worst female rank + 1 (2 for 222 and 444).
+    assert {r["person_id"]: (r["rank"], r["overall"]) for r in female} == {
+        A: (1, 1 + 2 + 1),
+        C: (2, 2 + 1 + 2),
+    }
+    c_events = next(r["events"] for r in female if r["person_id"] == C)
+    assert sorted(c_events, key=lambda e: e["eventId"]) == [
+        {"eventId": "222", "countryRank": 1, "completed": True},
+        {"eventId": "333", "countryRank": 2, "completed": True},
+        {"eventId": "444", "countryRank": 2, "completed": False},
+    ]
+
+    general = fetch_all(
+        db,
+        "SELECT person_id FROM sum_of_ranks WHERE result_type = 'single' AND scope = 'official' AND category = 'general'",
+    )
+    assert {r["person_id"] for r in general} == {A, B, C}
+
+
+def test_update_kinch_ranks_female_category(client, db):
+    insert_event(db, "333", 10)
+    insert_person(db, A, gender="f")
+    insert_person(db, B, gender="m")
+    insert_person(db, C, gender="f")
+
+    insert_rank(db, "average", B, "333", 900, country_rank=1)
+    insert_rank(db, "average", A, "333", 1000, country_rank=2, female_country_rank=1)
+    insert_rank(db, "average", C, "333", 2000, country_rank=3, female_country_rank=2)
+    for wca_id in (A, B, C):
+        insert_rank(db, "single", wca_id, "333", 500)
+
+    response = client.post("/update-kinch-ranks", headers=AUTH_HEADERS)
+    assert response.status_code == 200, response.get_json()
+
+    rows = fetch_all(db, "SELECT * FROM kinch_ranks WHERE scope = 'official'")
+    by_category = {}
+    for row in rows:
+        by_category.setdefault(row["category"], {})[row["person_id"]] = (row["rank"], row["overall"])
+
+    # General: relative to the NR (B's 900).
+    assert by_category["general"] == {
+        B: (1, pytest.approx(100)),
+        A: (2, pytest.approx(90)),
+        C: (3, pytest.approx(45)),
+    }
+    # Female: women only, relative to the FNR (A's 1000).
+    assert by_category["female"] == {
+        A: (1, pytest.approx(100)),
+        C: (2, pytest.approx(50)),
+    }
+
+
 def test_update_kinch_ranks(client, db):
     insert_event(db, "333", 10)
     insert_event(db, "333bf", 50)

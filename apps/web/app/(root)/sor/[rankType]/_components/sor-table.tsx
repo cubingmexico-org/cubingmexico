@@ -22,21 +22,22 @@ interface SORTableProps {
   >;
   rankType: "single" | "average";
   scope: EventScope;
+  /** Women-only ranking: the gender filter would be redundant. */
+  female?: boolean;
 }
 
-export function SORTable({ promises, rankType, scope }: SORTableProps) {
+export function SORTable({ promises, rankType, scope, female }: SORTableProps) {
   const [{ data, pageCount }, stateCounts, genderCounts] = React.use(promises);
 
-  const columns = React.useMemo(
-    () =>
-      getColumns({
-        rankType,
-        stateCounts,
-        genderCounts,
-        scope,
-      }),
-    [rankType, stateCounts, genderCounts, scope],
-  );
+  const columns = React.useMemo(() => {
+    const all = getColumns({
+      rankType,
+      stateCounts,
+      genderCounts,
+      scope,
+    });
+    return female ? all.filter((column) => column.id !== "gender") : all;
+  }, [rankType, stateCounts, genderCounts, scope, female]);
 
   const { table } = useDataTable({
     data,

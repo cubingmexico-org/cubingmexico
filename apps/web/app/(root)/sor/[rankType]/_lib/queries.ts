@@ -9,6 +9,10 @@ import { type GetSORSinglesSchema } from "./validations";
 import { cacheLife, cacheTag } from "next/cache";
 import type { EventScope } from "@/lib/constants";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
+import {
+  rankingCategoryFromParam,
+  type RankingCategory,
+} from "@/lib/search-params";
 
 export async function getSOR(
   input: GetSORSinglesSchema,
@@ -23,6 +27,7 @@ export async function getSOR(
   const where = and(
     eq(sumOfRanks.resultType, rankType),
     eq(sumOfRanks.scope, scope),
+    eq(sumOfRanks.category, rankingCategoryFromParam(input.ranking)),
     input.name ? accentInsensitiveContains(person.name, input.name) : undefined,
     input.state.length > 0 ? inArray(state.name, input.state) : undefined,
     input.gender.length > 0 ? inArray(person.gender, input.gender) : undefined,
@@ -89,6 +94,7 @@ export async function getSOR(
 export async function getSORStateCounts(
   rankType: "single" | "average",
   scope: EventScope,
+  category: RankingCategory = "general",
 ) {
   cacheLife("days");
   cacheTag(`sor-state-counts-${rankType}`);
@@ -102,7 +108,11 @@ export async function getSORStateCounts(
     .innerJoin(person, eq(sumOfRanks.personId, person.wcaId))
     .leftJoin(state, eq(person.stateId, state.id))
     .where(
-      and(eq(sumOfRanks.resultType, rankType), eq(sumOfRanks.scope, scope)),
+      and(
+        eq(sumOfRanks.resultType, rankType),
+        eq(sumOfRanks.scope, scope),
+        eq(sumOfRanks.category, category),
+      ),
     )
     .groupBy(state.name)
     .having(gt(count(), 0))
@@ -122,6 +132,7 @@ export async function getSORStateCounts(
 export async function getSORGenderCounts(
   rankType: "single" | "average",
   scope: EventScope,
+  category: RankingCategory = "general",
 ) {
   cacheLife("days");
   cacheTag(`sor-gender-counts-${rankType}`);
@@ -134,7 +145,11 @@ export async function getSORGenderCounts(
     .from(sumOfRanks)
     .innerJoin(person, eq(sumOfRanks.personId, person.wcaId))
     .where(
-      and(eq(sumOfRanks.resultType, rankType), eq(sumOfRanks.scope, scope)),
+      and(
+        eq(sumOfRanks.resultType, rankType),
+        eq(sumOfRanks.scope, scope),
+        eq(sumOfRanks.category, category),
+      ),
     )
     .groupBy(person.gender)
     .having(gt(count(), 0))

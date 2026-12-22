@@ -21,20 +21,21 @@ interface KinchTableProps {
     ]
   >;
   scope: EventScope;
+  /** Women-only ranking: the gender filter would be redundant. */
+  female?: boolean;
 }
 
-export function KinchTable({ promises, scope }: KinchTableProps) {
+export function KinchTable({ promises, scope, female }: KinchTableProps) {
   const [{ data, pageCount }, stateCounts, genderCounts] = React.use(promises);
 
-  const columns = React.useMemo(
-    () =>
-      getColumns({
-        stateCounts,
-        genderCounts,
-        scope,
-      }),
-    [stateCounts, genderCounts, scope],
-  );
+  const columns = React.useMemo(() => {
+    const all = getColumns({
+      stateCounts,
+      genderCounts,
+      scope,
+    });
+    return female ? all.filter((column) => column.id !== "gender") : all;
+  }, [stateCounts, genderCounts, scope, female]);
 
   const { table } = useDataTable({
     data,

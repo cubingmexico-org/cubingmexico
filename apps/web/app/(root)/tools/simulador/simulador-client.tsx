@@ -16,9 +16,18 @@ import {
 } from "@/components/odds/odds-date-range-filter";
 import type { OddsDateRange } from "@/lib/odds-date-range";
 import type { HistoricalCompetitorSolves } from "@workspace/shared/odds";
+import { X } from "lucide-react";
+import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 
 const COMMON_EVENTS = [
   { id: "333", label: "3x3x3" },
@@ -162,18 +171,21 @@ export function SimuladorClient({
       >
         <div className="space-y-1">
           <Label htmlFor="sim-event">Evento</Label>
-          <select
-            id="sim-event"
+          <Select
             value={eventId}
-            onChange={(e) => setQuery({ event: e.target.value })}
-            className="h-9 rounded-md border bg-background px-3 text-sm"
+            onValueChange={(value) => setQuery({ event: value })}
           >
-            {COMMON_EVENTS.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="sim-event">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COMMON_EVENTS.map((ev) => (
+                <SelectItem key={ev.id} value={ev.id}>
+                  {ev.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="min-w-[220px] space-y-1">
@@ -203,22 +215,25 @@ export function SimuladorClient({
       {wcaIds.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {wcaIds.map((id) => (
-            <span
+            <Badge
               key={id}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+              variant="outline"
+              className="gap-1.5 rounded-full px-3 py-1"
             >
               {id}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() =>
                   setQuery({ ids: wcaIds.filter((item) => item !== id) })
                 }
-                className="text-muted-foreground hover:text-foreground"
+                className="size-4 rounded-full text-muted-foreground hover:text-foreground"
                 aria-label={`Quitar ${id}`}
               >
-                ×
-              </button>
-            </span>
+                <X className="size-3" />
+              </Button>
+            </Badge>
           ))}
         </div>
       )}

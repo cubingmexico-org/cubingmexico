@@ -48,30 +48,45 @@ type LivePodiumsPayload = {
   officialLiveUrl: string;
 };
 
-const MODES = ["general", "state", "female", "age"] as const;
+const MODES = ["general", "state", "female", "newcomer", "age"] as const;
 type Mode = (typeof MODES)[number];
 
 const MODE_LABELS: Record<Mode, string> = {
   general: "General",
   state: "Por estado",
   female: "Femenil",
+  newcomer: "Novatos",
   age: "Por edad",
+};
+
+const ROUND_SOURCES = ["final", "first"] as const;
+type RoundSource = (typeof ROUND_SOURCES)[number];
+
+const ROUND_SOURCE_LABELS: Record<RoundSource, string> = {
+  final: "Finales",
+  first: "Primeras rondas",
 };
 
 /** Query string sent to the API for each mode. State is filtered on the client. */
 function podiumQuery(
   mode: Mode,
   age: { min: number; max: number } | null,
+  round: RoundSource,
 ): string | null {
-  if (mode === "female")
-    return new URLSearchParams({ podium: "female" }).toString();
+  if (mode === "female" || mode === "newcomer") {
+    const params = new URLSearchParams({ podium: mode });
+    if (round === "first") params.set("round", "first");
+    return params.toString();
+  }
   if (mode === "age") {
     if (!age) return null;
-    return new URLSearchParams({
+    const params = new URLSearchParams({
       podium: "age",
       minAge: String(age.min),
       maxAge: String(age.max),
-    }).toString();
+    });
+    if (round === "first") params.set("round", "first");
+    return params.toString();
   }
   return "";
 }
@@ -95,9 +110,17 @@ export function LivePodiumsView({
   const [stateId, setStateId] = useQueryState("estado", parseAsString);
   const [minAge, setMinAge] = useQueryState("minAge", parseAsInteger);
   const [maxAge, setMaxAge] = useQueryState("maxAge", parseAsInteger);
+  const [roundSource, setRoundSource] = useQueryState(
+    "ronda",
+    parseAsStringLiteral(ROUND_SOURCES)
+      .withDefault("final")
+      .withOptions({ clearOnDefault: true }),
+  );
 
   const mode: Mode =
     modeParam === "age" && !canFilterByAge ? "general" : modeParam;
+  const supportsRoundChoice =
+    mode === "female" || mode === "newcomer" || mode === "age";
   const ageRange =
     minAge != null && maxAge != null && minAge >= 0 && minAge <= maxAge
       ? { min: minAge, max: maxAge }
@@ -107,7 +130,7 @@ export function LivePodiumsView({
   const [maxDraft, setMaxDraft] = useState(maxAge?.toString() ?? "");
   const [error, setError] = useState<string | null>(null);
 
-  const requestQuery = podiumQuery(mode, ageRange);
+  const requestQuery = podiumQuery(mode, ageRange, roundSource);
 
   // Payload for the query it was loaded with. The server-rendered payload is
   // the general podium, which is also the state mode's source data.
@@ -195,9 +218,11 @@ export function LivePodiumsView({
       ? `Podios · ${selectedState.name}`
       : mode === "female"
         ? "Podios femeniles"
-        : mode === "age" && ageRange
-          ? `Podios · ${ageRange.min}–${ageRange.max} años`
-          : "Podios";
+        : mode === "newcomer"
+          ? "Podios novatos"
+          : mode === "age" && ageRange
+            ? `Podios · ${ageRange.min}–${ageRange.max} años`
+            : "Podios";
 
   function applyAgeRange() {
     const min = Number(minDraft);
@@ -235,11 +260,35 @@ export function LivePodiumsView({
               <SelectItem value="general">{MODE_LABELS.general}</SelectItem>
               <SelectItem value="state">{MODE_LABELS.state}</SelectItem>
               <SelectItem value="female">{MODE_LABELS.female}</SelectItem>
+              <SelectItem value="newcomer">{MODE_LABELS.newcomer}</SelectItem>
               {canFilterByAge ? (
                 <SelectItem value="age">{MODE_LABELS.age}</SelectItem>
               ) : null}
             </SelectContent>
           </Select>
+          {supportsRoundChoice ? (
+            <Select
+              value={roundSource}
+              onValueChange={(value) =>
+                void setRoundSource(value as RoundSource)
+              }
+            >
+              <SelectTrigger
+                className="w-full sm:w-44"
+                aria-label="Ronda del podio"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="final">
+                  {ROUND_SOURCE_LABELS.final}
+                </SelectItem>
+                <SelectItem value="first">
+                  {ROUND_SOURCE_LABELS.first}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ) : null}
           {!isFiltered && payload && payload.groups.length > 0 ? (
             <LiveShareButton
               competitionId={competitionId}
@@ -346,7 +395,9 @@ export function LivePodiumsView({
         <p className="text-muted-foreground">
           {mode === "state" && selectedState
             ? `Nadie de ${selectedState.name} ha subido al podio todavía.`
-            : "Aún no hay podios. Aparecerán cuando las finales tengan lugares definidos."}
+            : supportsRoundChoice && roundSource === "first"
+              ? "Aún no hay podios. Aparecerán cuando las primeras rondas tengan lugares definidos."
+              : "Aún no hay podios. Aparecerán cuando las finales tengan lugares definidos."}
         </p>
       ) : (
         <div className="space-y-8">

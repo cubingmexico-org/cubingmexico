@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
-import { eventNames } from "@/lib/constants";
+import { eventIconClass, eventNames } from "@/lib/constants";
 import type { CcEventOption } from "@/lib/cubing-contests";
 import { CcEventIcon } from "@/components/cubing-contests/cc-event-icon";
 import type { Competition } from "@/types/wca";
@@ -43,7 +43,7 @@ export function EventsTab({
               )}
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                <span className={`cubing-icon event-${eventId} text-xl`} />
+                <span className={`${eventIconClass(eventId)} text-xl`} />
               </div>
               <div>
                 <p className="font-medium">{eventNames[eventId] || eventId}</p>

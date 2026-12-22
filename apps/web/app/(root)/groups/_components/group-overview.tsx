@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
@@ -172,13 +173,9 @@ export async function GroupOverview({
               </p>
               <div className="flex flex-wrap gap-2">
                 {EXPLORE_LINKS.map((link) => (
-                  <Link
-                    key={link.suffix}
-                    href={`${base}${link.suffix}`}
-                    className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-                  >
-                    {link.label}
-                  </Link>
+                  <Button key={link.suffix} asChild variant="outline" size="sm">
+                    <Link href={`${base}${link.suffix}`}>{link.label}</Link>
+                  </Button>
                 ))}
               </div>
             </CardContent>

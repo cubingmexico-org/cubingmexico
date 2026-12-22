@@ -47,12 +47,22 @@ export default async function Page(props: PageProps) {
     <>
       <div className="flex flex-col gap-4">
         <PageHeading>
-          {search.state
-            ? `Récords estatales de ${search.state}`
-            : `Récords nacionales`}{" "}
-          {search.gender
-            ? `(${search.gender === "m" ? "Masculinos" : "Femeniles"})`
-            : undefined}
+          {isHistoryMode && search.gender === "f" ? (
+            search.state ? (
+              `Historial de récords femeniles (FSR) de ${search.state}`
+            ) : (
+              "Historial de récords femeniles (FNR)"
+            )
+          ) : (
+            <>
+              {search.state
+                ? `Récords estatales de ${search.state}`
+                : `Récords nacionales`}{" "}
+              {search.gender
+                ? `(${search.gender === "m" ? "Masculinos" : "Femeniles"})`
+                : undefined}
+            </>
+          )}
         </PageHeading>
 
         <EventSelector events={events} />

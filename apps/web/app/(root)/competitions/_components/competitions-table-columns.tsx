@@ -12,6 +12,7 @@ import { Radio, Trophy } from "lucide-react";
 import { StateLabel } from "@workspace/shared/components/state-flag";
 import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import { competitionsTableLiveHref } from "@workspace/shared/live-urls";
+import { eventIconClass } from "@/lib/constants";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;
@@ -107,7 +108,7 @@ export function getColumns({
         return (
           <div className="flex space-x-2">
             {eventIds.map((eventId) => (
-              <span key={eventId} className={`cubing-icon event-${eventId}`} />
+              <span key={eventId} className={eventIconClass(eventId)} />
             ))}
           </div>
         );

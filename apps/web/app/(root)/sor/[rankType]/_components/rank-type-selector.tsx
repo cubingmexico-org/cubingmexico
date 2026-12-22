@@ -8,9 +8,11 @@ import {
   parseAsBoolean,
   parseAsString,
   parseAsStringEnum,
+  parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
 import { person } from "@workspace/db/schema";
+import { RANKING_CATEGORIES } from "@/lib/search-params";
 
 const searchParams = {
   name: parseAsString.withDefault(""),
@@ -19,6 +21,7 @@ const searchParams = {
     parseAsStringEnum(person.gender.enumValues),
   ).withDefault([]),
   deprecated: parseAsBoolean.withDefault(false),
+  ranking: parseAsStringLiteral(RANKING_CATEGORIES).withDefault("general"),
 };
 const serialize = createSerializer(searchParams);
 
@@ -32,18 +35,21 @@ export function RankTypeSelector({
   className,
   ...props
 }: RankTypeSelectorProps) {
-  const [{ name, state, gender, deprecated }] = useQueryStates(searchParams);
+  const [{ name, state, gender, deprecated, ranking }] =
+    useQueryStates(searchParams);
   const hrefSingle = serialize(`/sor/single`, {
     name,
     state,
     gender,
     deprecated,
+    ranking: ranking === "general" ? null : ranking,
   });
   const hrefAverage = serialize(`/sor/average`, {
     name,
     state,
     gender,
     deprecated,
+    ranking: ranking === "general" ? null : ranking,
   });
 
   return (

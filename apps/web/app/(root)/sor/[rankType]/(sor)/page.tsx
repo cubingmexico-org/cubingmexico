@@ -9,8 +9,10 @@ import { RankTypeSelector } from "../_components/rank-type-selector";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
+import { RankingCategoryToggle } from "@/components/ranking-category-toggle";
 import { PageHeading } from "@workspace/shared/components/page-heading";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
+import { rankingCategoryFromParam } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "Sum of Ranks | Cubing México",
@@ -31,17 +33,21 @@ export default async function Page(props: PageProps) {
 
   const validFilters = getValidFilters(search.filters);
   const scope = eventScopeFromDeprecated(search.deprecated);
+  const category = rankingCategoryFromParam(search.ranking);
+  const female = category === "female";
 
   const promises = Promise.all([
     getSOR(
       {
         ...search,
+        // The gender filter doesn't apply to the women-only ranking.
+        gender: female ? [] : search.gender,
         filters: validFilters,
       },
       rankType,
     ),
-    getSORStateCounts(rankType, scope),
-    getSORGenderCounts(rankType, scope),
+    getSORStateCounts(rankType, scope, category),
+    getSORGenderCounts(rankType, scope, category),
   ]);
 
   return (
@@ -63,7 +69,14 @@ export default async function Page(props: PageProps) {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <RankTypeSelector selectedRankType={rankType} />
+          <RankingCategoryToggle />
         </div>
+        {female ? (
+          <p className="text-sm text-muted-foreground">
+            Clasificación femenil: solo competidoras, y se suma su ranking
+            nacional femenil en cada evento.
+          </p>
+        ) : null}
         <DeprecatedEventsSwitch />
       </div>
       <div className="grid gap-6">
@@ -85,7 +98,12 @@ export default async function Page(props: PageProps) {
             />
           }
         >
-          <SORTable promises={promises} rankType={rankType} scope={scope} />
+          <SORTable
+            promises={promises}
+            rankType={rankType}
+            scope={scope}
+            female={female}
+          />
         </React.Suspense>
       </div>
     </>

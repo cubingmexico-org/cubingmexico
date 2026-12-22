@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
+import { Separator } from "@workspace/ui/components/separator";
 import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { useCanvasStore } from "@/lib/canvas-store";
 
@@ -39,7 +40,10 @@ export function ZoomControls() {
       >
         <ZoomIn className="h-4 w-4" />
       </Button>
-      <div className="w-px h-6 bg-border mx-1" />
+      <Separator
+        orientation="vertical"
+        className="mx-1 data-[orientation=vertical]:h-6"
+      />
       <Button
         variant="ghost"
         size="icon"

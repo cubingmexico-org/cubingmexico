@@ -1,16 +1,23 @@
 import { calculateAge } from "@workspace/shared/age";
-import type { LivePodiumInclude } from "./aggregate";
+import type { LivePodiumInclude, LivePodiumRoundSource } from "./aggregate";
 import type { EnrichedLiveCompetitor } from "./types";
 
 /** What the client asked for in `?podium=`. "By state" is client-side only. */
 export type PodiumVariant =
   | { kind: "general" }
-  | { kind: "female" }
-  | { kind: "age"; minAge: number; maxAge: number };
+  | { kind: "female"; round: LivePodiumRoundSource }
+  | { kind: "newcomer"; round: LivePodiumRoundSource }
+  | {
+      kind: "age";
+      minAge: number;
+      maxAge: number;
+      round: LivePodiumRoundSource;
+    };
 
 /** A variant with the data the server needs to compute it. */
 export type PodiumFilter =
   | { kind: "female" }
+  | { kind: "newcomer" }
   | {
       kind: "age";
       minAge: number;
@@ -34,20 +41,35 @@ function parseAge(raw: string | null): number | null {
   return value <= MAX_AGE ? value : null;
 }
 
-/** Reads `?podium=` and its age bounds. A missing value means general. */
+function parseRoundSource(raw: string | null): LivePodiumRoundSource | null {
+  if (raw == null || raw === "final") return "final";
+  if (raw === "first") return "first";
+  return null;
+}
+
+/** Reads `?podium=`, `?round=`, and its age bounds. A missing value means general. */
 export function parsePodiumQuery(params: URLSearchParams): PodiumQuery {
   const podium = params.get("podium");
   if (podium == null || podium === "general") {
     return { ok: true, variant: { kind: "general" } };
   }
-  if (podium === "female") return { ok: true, variant: { kind: "female" } };
+  const round = parseRoundSource(params.get("round"));
+  if (!round) {
+    return { ok: false, message: "Ronda de podio inválida." };
+  }
+  if (podium === "female") {
+    return { ok: true, variant: { kind: "female", round } };
+  }
+  if (podium === "newcomer") {
+    return { ok: true, variant: { kind: "newcomer", round } };
+  }
   if (podium === "age") {
     const minAge = parseAge(params.get("minAge"));
     const maxAge = parseAge(params.get("maxAge"));
     if (minAge == null || maxAge == null || minAge > maxAge) {
       return { ok: false, message: "Rango de edad inválido." };
     }
-    return { ok: true, variant: { kind: "age", minAge, maxAge } };
+    return { ok: true, variant: { kind: "age", minAge, maxAge, round } };
   }
   return { ok: false, message: "Filtro de podio inválido." };
 }
@@ -94,6 +116,11 @@ export function podiumInclude(
     const genders = genderByRegistrantId(publicWcif);
     return (competitor: EnrichedLiveCompetitor | null) =>
       competitor != null && genders.get(competitor.registrant_id) === "f";
+  }
+
+  if (filter.kind === "newcomer") {
+    return (competitor: EnrichedLiveCompetitor | null) =>
+      competitor != null && !competitor.wca_id;
   }
 
   return (competitor: EnrichedLiveCompetitor | null) => {

@@ -4,14 +4,11 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { LoaderCircle, Target } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@workspace/ui/lib/utils";
+import { Button } from "@workspace/ui/components/button";
 import { reportError } from "@workspace/shared/report-error";
 import { authClient } from "@/lib/auth-client";
 
-const buttonClassName = cn(
-  "inline-flex items-center gap-1 rounded-md bg-brand px-3 py-2 text-sm font-medium text-white",
-  "transition-colors hover:bg-brand/90",
-);
+const buttonClassName = "bg-brand text-white hover:bg-brand/90";
 
 export function SummaryGoalsBannerGoalsCta({
   signedIn,
@@ -22,18 +19,20 @@ export function SummaryGoalsBannerGoalsCta({
 
   if (signedIn) {
     return (
-      <Link href="/goals" prefetch={false} className={buttonClassName}>
-        <Target className="size-4" aria-hidden />
-        Mis metas
-      </Link>
+      <Button asChild className={buttonClassName}>
+        <Link href="/goals" prefetch={false}>
+          <Target aria-hidden />
+          Mis metas
+        </Link>
+      </Button>
     );
   }
 
   return (
-    <button
+    <Button
       type="button"
       disabled={pending}
-      className={cn(buttonClassName, "disabled:opacity-70")}
+      className={buttonClassName}
       onClick={() => {
         startTransition(async () => {
           try {
@@ -51,11 +50,11 @@ export function SummaryGoalsBannerGoalsCta({
       }}
     >
       {pending ? (
-        <LoaderCircle className="size-4 animate-spin" aria-hidden />
+        <LoaderCircle className="animate-spin" aria-hidden />
       ) : (
-        <Target className="size-4" aria-hidden />
+        <Target aria-hidden />
       )}
       Mis metas
-    </button>
+    </Button>
   );
 }

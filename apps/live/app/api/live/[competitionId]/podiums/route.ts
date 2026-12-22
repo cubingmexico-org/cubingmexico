@@ -8,6 +8,7 @@ import {
   isValidCompetitionId,
   liveUpstreamErrorResponse,
 } from "@/lib/api-guard";
+import type { LivePodiumRoundSource } from "@/lib/aggregate";
 import { getAuthorizedBirthdates } from "@/lib/authorized-birthdates";
 import { canManageCheckIn } from "@/lib/check-in-access";
 import { buildLivePodiumsPayload } from "@/lib/build-podiums-payload";
@@ -41,7 +42,7 @@ function privateJson(
 async function agePodiumResponse(
   competitionId: string,
   meta: LiveCompetitionMeta,
-  variant: { minAge: number; maxAge: number },
+  variant: { minAge: number; maxAge: number; round: LivePodiumRoundSource },
 ): Promise<NextResponse> {
   const publicWcif = await getPublicWcif(competitionId).catch(() => null);
   const access = await canManageCheckIn(publicWcif);
@@ -96,7 +97,12 @@ async function agePodiumResponse(
     birthdates,
     referenceDate,
   };
-  const data = await buildLivePodiumsPayload(competitionId, meta, filter);
+  const data = await buildLivePodiumsPayload(
+    competitionId,
+    meta,
+    filter,
+    variant.round,
+  );
   return NextResponse.json(
     { success: true, data },
     { headers: PRIVATE_NO_STORE_HEADERS },
@@ -138,8 +144,19 @@ export async function GET(
     }
 
     const filter: PodiumFilter | undefined =
-      variant.kind === "female" ? { kind: "female" } : undefined;
-    const data = await buildLivePodiumsPayload(competitionId, meta, filter);
+      variant.kind === "female"
+        ? { kind: "female" }
+        : variant.kind === "newcomer"
+          ? { kind: "newcomer" }
+          : undefined;
+    const roundSource: LivePodiumRoundSource =
+      variant.kind === "general" ? "final" : variant.round;
+    const data = await buildLivePodiumsPayload(
+      competitionId,
+      meta,
+      filter,
+      roundSource,
+    );
 
     return NextResponse.json(
       { success: true, data },

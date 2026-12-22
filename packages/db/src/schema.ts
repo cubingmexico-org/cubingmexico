@@ -559,10 +559,16 @@ export const sumOfRanks = pgTable(
       .references(() => person.wcaId, { onDelete: "cascade" }),
     resultType: varchar("result_type", { length: 7 }).notNull(),
     scope: varchar("scope", { length: 8 }).notNull().default("official"),
+    /** "general" (everyone, national ranks) or "female" (women, female ranks). */
+    category: varchar("category", { length: 8 }).notNull().default("general"),
     overall: integer("overall").notNull(),
     events: jsonb("events").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.personId, t.resultType, t.scope] })],
+  (t) => [
+    primaryKey({
+      columns: [t.personId, t.resultType, t.scope, t.category],
+    }),
+  ],
 );
 
 export type SumOfRanks = InferSelectModel<typeof sumOfRanks>;
@@ -575,10 +581,12 @@ export const kinchRanks = pgTable(
       .notNull()
       .references(() => person.wcaId, { onDelete: "cascade" }),
     scope: varchar("scope", { length: 8 }).notNull().default("official"),
+    /** "general" (everyone vs NR) or "female" (women vs FNR). */
+    category: varchar("category", { length: 8 }).notNull().default("general"),
     overall: doublePrecision("overall").notNull(),
     events: jsonb("events").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.personId, t.scope] })],
+  (t) => [primaryKey({ columns: [t.personId, t.scope, t.category] })],
 );
 
 export type KinchRanks = InferSelectModel<typeof kinchRanks>;

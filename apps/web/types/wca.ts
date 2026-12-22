@@ -79,6 +79,10 @@ export interface Records {
   world: number;
   /** Cubing México historical state records; absent on WCA API responses. */
   state?: number;
+  /** Cubing México unofficial female national records (FNR). */
+  femaleNational?: number;
+  /** Cubing México unofficial female state records (FSR). */
+  femaleState?: number;
   total: number;
 }
 
