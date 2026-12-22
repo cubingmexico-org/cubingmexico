@@ -319,6 +319,8 @@ export const rankAverage = pgTable(
     countryRank: integer("country_rank").notNull().default(0),
     // Cubing México
     stateRank: integer("state_rank"),
+    femaleCountryRank: integer("female_country_rank"),
+    femaleStateRank: integer("female_state_rank"),
   },
   (t) => [
     primaryKey({ columns: [t.personId, t.eventId] }),
@@ -343,6 +345,8 @@ export const rankSingle = pgTable(
     countryRank: integer("country_rank").notNull().default(0),
     // Cubing México
     stateRank: integer("state_rank"),
+    femaleCountryRank: integer("female_country_rank"),
+    femaleStateRank: integer("female_state_rank"),
   },
   (t) => [
     primaryKey({ columns: [t.personId, t.eventId] }),

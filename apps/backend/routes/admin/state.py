@@ -62,24 +62,90 @@ def _write_state_ranks(cur, table, state_ids):
     return cur.rowcount
 
 
+def _write_female_country_ranks(cur, table):
+    """Number female competitors 1, 2, 3... per event by best (ties share rank); returns rows written."""
+    cur.execute(
+        f"""
+        UPDATE {table} r
+        SET female_country_rank = ranked.female_country_rank
+        FROM (
+            SELECT t.person_id,
+                   t.event_id,
+                   RANK() OVER (
+                       PARTITION BY t.event_id
+                       ORDER BY t.best
+                   ) AS female_country_rank
+            FROM {table} t
+            INNER JOIN persons p ON t.person_id = p.wca_id
+            WHERE t.country_rank <> 0
+              AND p.gender = 'f'
+              AND t.event_id IN {WITH_DEPRECATED_EVENTS_SUBQUERY}
+        ) ranked
+        WHERE r.person_id = ranked.person_id
+          AND r.event_id = ranked.event_id
+        """,
+    )
+    return cur.rowcount
+
+
+def _write_female_state_ranks(cur, table, state_ids):
+    """Number each state's female competitors 1, 2, 3... per event by best (ties share rank); returns rows written."""
+    state_condition, params = _state_filter(state_ids)
+    cur.execute(
+        f"""
+        UPDATE {table} r
+        SET female_state_rank = ranked.female_state_rank
+        FROM (
+            SELECT t.person_id,
+                   t.event_id,
+                   RANK() OVER (
+                       PARTITION BY p.state_id, t.event_id
+                       ORDER BY t.best
+                   ) AS female_state_rank
+            FROM {table} t
+            INNER JOIN persons p ON t.person_id = p.wca_id
+            WHERE t.country_rank <> 0
+              AND p.gender = 'f'
+              AND {state_condition}
+              AND t.event_id IN {WITH_DEPRECATED_EVENTS_SUBQUERY}
+        ) ranked
+        WHERE r.person_id = ranked.person_id
+          AND r.event_id = ranked.event_id
+        """,
+        params,
+    )
+    return cur.rowcount
+
+
 def run_update_state_ranks(state_ids=None):
-    """Recompute state ranks for every state, or only for the current members of `state_ids`."""
+    """Recompute state ranks (and female national/state ranks) for every state, or only for `state_ids`."""
     # One transaction: resetting and writing in separate ones would leave every state rank NULL on failure.
     with get_connection() as conn:
         with conn.cursor() as cur:
             if state_ids is None:
-                cur.execute("UPDATE ranks_single SET state_rank = NULL")
-                cur.execute("UPDATE ranks_average SET state_rank = NULL")
+                cur.execute(
+                    "UPDATE ranks_single SET state_rank = NULL, female_country_rank = NULL, female_state_rank = NULL"
+                )
+                cur.execute(
+                    "UPDATE ranks_average SET state_rank = NULL, female_country_rank = NULL, female_state_rank = NULL"
+                )
             else:
                 for table in ("ranks_single", "ranks_average"):
                     cur.execute(
-                        f"UPDATE {table} SET state_rank = NULL WHERE person_id IN {STATE_MEMBERS_SUBQUERY}",
+                        f"UPDATE {table} SET state_rank = NULL, female_state_rank = NULL WHERE person_id IN {STATE_MEMBERS_SUBQUERY}",
                         (list(state_ids),),
                     )
             log.info("State ranks reset for ranksSingle and ranksAverage")
 
             single_count = _write_state_ranks(cur, "ranks_single", state_ids)
             average_count = _write_state_ranks(cur, "ranks_average", state_ids)
+
+            if state_ids is None:
+                _write_female_country_ranks(cur, "ranks_single")
+                _write_female_country_ranks(cur, "ranks_average")
+
+            _write_female_state_ranks(cur, "ranks_single", state_ids)
+            _write_female_state_ranks(cur, "ranks_average", state_ids)
 
     log.info("State rankings updated successfully (singles=%s, averages=%s)", single_count, average_count)
     return {

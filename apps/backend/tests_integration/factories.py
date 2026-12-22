@@ -39,11 +39,18 @@ def insert_event(conn, event_id: str, rank: int, *, format: str = "time") -> Non
     _insert(conn, "events", {"id": event_id, "format": format, "name": event_id, "rank": rank})
 
 
-def insert_person(conn, wca_id: str, *, state_id: str | None = None, name: str | None = None) -> None:
+def insert_person(
+    conn,
+    wca_id: str,
+    *,
+    state_id: str | None = None,
+    name: str | None = None,
+    gender: str = "m",
+) -> None:
     _insert(
         conn,
         "persons",
-        {"wca_id": wca_id, "name": name or f"Person {wca_id}", "gender": "m", "state_id": state_id},
+        {"wca_id": wca_id, "name": name or f"Person {wca_id}", "gender": gender, "state_id": state_id},
     )
 
 

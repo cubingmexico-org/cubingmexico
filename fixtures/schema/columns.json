@@ -252,6 +252,8 @@
     "continent_rank",
     "country_rank",
     "event_id",
+    "female_country_rank",
+    "female_state_rank",
     "person_id",
     "state_rank",
     "world_rank"
@@ -261,6 +263,8 @@
     "continent_rank",
     "country_rank",
     "event_id",
+    "female_country_rank",
+    "female_state_rank",
     "person_id",
     "state_rank",
     "world_rank"

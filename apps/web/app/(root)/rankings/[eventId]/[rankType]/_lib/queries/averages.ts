@@ -55,6 +55,8 @@ export async function getRankAverages(
         personId: rankAverage.personId,
         stateRank: rankAverage.stateRank,
         countryRank: rankAverage.countryRank,
+        femaleCountryRank: rankAverage.femaleCountryRank,
+        femaleStateRank: rankAverage.femaleStateRank,
         name: person.name,
         best: rankAverage.best,
         state: state.name,

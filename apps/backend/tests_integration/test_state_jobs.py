@@ -61,6 +61,40 @@ def test_update_state_ranks(client, db):
     }
 
 
+def test_update_female_ranks(client, db):
+    insert_state(db, "PUE", "Puebla")
+    insert_state(db, "TLA", "Tlaxcala")
+    insert_event(db, "333", 10)
+    insert_person(db, "2020MALE01", state_id="PUE", gender="m")
+    insert_person(db, "2020FEM001", state_id="PUE", gender="f")
+    insert_person(db, "2020FEM002", state_id="PUE", gender="f")
+    insert_person(db, "2020FEM003", state_id="TLA", gender="f")
+    insert_person(db, "2020FEM004", gender="f")
+
+    insert_rank(db, "single", "2020MALE01", "333", 600, country_rank=1)
+    insert_rank(db, "single", "2020FEM001", "333", 800, country_rank=2)
+    # Tie on best with 2020FEM001: both share FNR=1 and FSR=1.
+    insert_rank(db, "single", "2020FEM002", "333", 800, country_rank=2)
+    insert_rank(db, "single", "2020FEM003", "333", 900, country_rank=4)
+    insert_rank(db, "single", "2020FEM004", "333", 950, country_rank=5)
+
+    response = client.post("/update-state-ranks", headers=AUTH_HEADERS)
+    assert response.status_code == 200, response.get_json()
+
+    rows = fetch_all(
+        db,
+        "SELECT person_id, female_country_rank, female_state_rank FROM ranks_single WHERE event_id = '333'",
+    )
+    by_person = {row["person_id"]: (row["female_country_rank"], row["female_state_rank"]) for row in rows}
+    assert by_person == {
+        "2020MALE01": (None, None),
+        "2020FEM001": (1, 1),
+        "2020FEM002": (1, 1),
+        "2020FEM003": (3, 1),
+        "2020FEM004": (4, None),
+    }
+
+
 def test_update_state_records(client, db):
     insert_state(db, "PUE", "Puebla")
     insert_state(db, "TLA", "Tlaxcala")

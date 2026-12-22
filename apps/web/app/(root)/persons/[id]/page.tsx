@@ -261,6 +261,7 @@ async function PersonPageContent({
         events={events}
         personalRecords={personalRecords}
         showStateRank={Boolean(person.state)}
+        isFemale={person.gender === "f"}
       />
       {unofficialPrs.length > 0 && (
         <UnofficialPrsTable
