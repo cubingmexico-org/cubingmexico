@@ -1,4 +1,12 @@
 import type { LocatedActivity } from "@/lib/groups/wcif-schedule";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
 
 function formatTime(iso: string): string {
   try {
@@ -13,28 +21,28 @@ function formatTime(iso: string): string {
 
 export function ExistingGroupsTable({ groups }: { groups: LocatedActivity[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left">
-          <tr>
-            <th className="px-3 py-2 font-medium">Grupo</th>
-            <th className="px-3 py-2 font-medium">Sala</th>
-            <th className="px-3 py-2 font-medium">Horario</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="rounded-md border">
+      <Table>
+        <TableHeader className="bg-muted/50">
+          <TableRow>
+            <TableHead className="px-3">Grupo</TableHead>
+            <TableHead className="px-3">Sala</TableHead>
+            <TableHead className="px-3">Horario</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {groups.map((group) => (
-            <tr key={group.activity.id} className="border-t">
-              <td className="px-3 py-2">{group.activity.name}</td>
-              <td className="px-3 py-2">{group.roomName}</td>
-              <td className="px-3 py-2 tabular-nums">
+            <TableRow key={group.activity.id}>
+              <TableCell className="px-3">{group.activity.name}</TableCell>
+              <TableCell className="px-3">{group.roomName}</TableCell>
+              <TableCell className="px-3 tabular-nums">
                 {formatTime(group.activity.startTime)} –{" "}
                 {formatTime(group.activity.endTime)}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

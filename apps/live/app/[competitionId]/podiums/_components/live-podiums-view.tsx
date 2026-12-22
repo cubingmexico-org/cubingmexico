@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -282,9 +283,12 @@ export function LivePodiumsView({
       {mode === "age" && canFilterByAge ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid gap-1 text-sm">
-            <label htmlFor="podium-min-age" className="text-muted-foreground">
+            <Label
+              htmlFor="podium-min-age"
+              className="font-normal text-muted-foreground"
+            >
               Edad mínima
-            </label>
+            </Label>
             <Input
               id="podium-min-age"
               type="number"
@@ -297,9 +301,12 @@ export function LivePodiumsView({
             />
           </div>
           <div className="grid gap-1 text-sm">
-            <label htmlFor="podium-max-age" className="text-muted-foreground">
+            <Label
+              htmlFor="podium-max-age"
+              className="font-normal text-muted-foreground"
+            >
               Edad máxima
-            </label>
+            </Label>
             <Input
               id="podium-max-age"
               type="number"

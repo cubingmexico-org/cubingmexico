@@ -36,10 +36,11 @@ describe("visibleRecordTags", () => {
     expect(visibleRecordTags("WR", "SR")).toEqual(["WR", "SR"]);
   });
 
-  it("hides FNR/FSR when an official record is present, but keeps PR alongside FNR/FSR", () => {
+  it("hides FNR/FSR when an official record is present, and hides PR when FNR/FSR is present", () => {
     expect(visibleRecordTags("NR", null, "FNR")).toEqual(["NR"]);
     expect(visibleRecordTags(null, "SR", "FSR")).toEqual(["SR"]);
-    expect(visibleRecordTags("PR", null, "FNR")).toEqual(["PR", "FNR"]);
+    expect(visibleRecordTags("PR", null, "FNR")).toEqual(["FNR"]);
+    expect(visibleRecordTags("PR", null, "FSR")).toEqual(["FSR"]);
     expect(visibleRecordTags(null, null, "FSR")).toEqual(["FSR"]);
   });
 });

@@ -24,6 +24,14 @@ import { Input } from "@workspace/ui/components/input";
 import { Switch } from "@workspace/ui/components/switch";
 import { Label } from "@workspace/ui/components/label";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
+import {
   downloadTextFile,
   toOddsCsv,
   toOddsExportRows,
@@ -298,52 +306,53 @@ export function OddsSimulatorPanel({
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left">
-            <tr>
-              <th className="px-3 py-2 font-medium">#</th>
-              <th className="px-3 py-2 font-medium">Competidor</th>
-              <th className="px-3 py-2 font-medium text-right">Ganar</th>
-              <th className="px-3 py-2 font-medium text-right">Podio</th>
-              <th className="px-3 py-2 font-medium text-right">Pos. esp.</th>
-              <th className="px-3 py-2 font-medium text-right">Media pond.</th>
-              <th className="px-3 py-2 font-medium text-right">Muestra</th>
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <TableHead className="px-3">#</TableHead>
+              <TableHead className="px-3">Competidor</TableHead>
+              <TableHead className="px-3 text-right">Ganar</TableHead>
+              <TableHead className="px-3 text-right">Podio</TableHead>
+              <TableHead className="px-3 text-right">Pos. esp.</TableHead>
+              <TableHead className="px-3 text-right">Media pond.</TableHead>
+              <TableHead className="px-3 text-right">Muestra</TableHead>
               {allowPartialSolves && (
-                <th className="px-3 py-2 font-medium">
+                <TableHead className="px-3">
                   Intentos conocidos (ej. 8.45, DNF)
-                </th>
+                </TableHead>
               )}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {results.map((r, idx) => (
-              <tr
+              <TableRow
                 key={r.id}
                 onClick={() => setSelectedId(r.id)}
-                className={`cursor-pointer border-t transition-colors hover:bg-muted/40 ${
-                  selected?.id === r.id ? "bg-muted/60" : ""
-                }`}
+                data-state={selected?.id === r.id ? "selected" : undefined}
+                className="cursor-pointer"
               >
-                <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
-                <td className="px-3 py-2 font-medium">{r.name}</td>
-                <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                <TableCell className="px-3 text-muted-foreground">
+                  {idx + 1}
+                </TableCell>
+                <TableCell className="px-3 font-medium">{r.name}</TableCell>
+                <TableCell className="px-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
                   {formatPct(r.winProbability)}
-                </td>
-                <td className="px-3 py-2 text-right">
+                </TableCell>
+                <TableCell className="px-3 text-right">
                   {formatPct(r.podiumProbability)}
-                </td>
-                <td className="px-3 py-2 text-right">
+                </TableCell>
+                <TableCell className="px-3 text-right">
                   {r.expectedRank.toFixed(2)}
-                </td>
-                <td className="px-3 py-2 text-right">
+                </TableCell>
+                <TableCell className="px-3 text-right">
                   {formatMean(r.weightedMean, isFmc)}
-                </td>
-                <td className="px-3 py-2 text-right text-muted-foreground">
+                </TableCell>
+                <TableCell className="px-3 text-right text-muted-foreground">
                   {r.sampleSize}
-                </td>
+                </TableCell>
                 {allowPartialSolves && (
-                  <td
+                  <TableCell
                     className="px-3 py-1.5"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -366,12 +375,12 @@ export function OddsSimulatorPanel({
                         )
                       }
                     />
-                  </td>
+                  </TableCell>
                 )}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {selected && (

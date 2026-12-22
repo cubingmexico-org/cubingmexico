@@ -202,14 +202,9 @@ export function LiveRecordsView({
 
       {unofficialFemaleRecords.length > 0 ? (
         <div className="space-y-3 pt-2">
-          <div className="space-y-0.5">
-            <h3 className="text-sm font-medium text-muted-foreground">
-              Récords femeniles (no oficiales)
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              FNR y FSR no reconocidos oficialmente por la WCA.
-            </p>
-          </div>
+          <h3 className="text-sm font-medium text-muted-foreground">
+            Récords femeniles
+          </h3>
           <RecordsTable
             competitionId={competitionId}
             records={unofficialFemaleRecords}
