@@ -54,6 +54,26 @@ export function extractWcifAvatarsByUserId(wcif: unknown): Map<number, string> {
   return map;
 }
 
+/** WCA user id → gender ("m" | "f" | "o"), from a public WCIF. */
+export function extractWcifGendersByUserId(wcif: unknown): Map<number, string> {
+  const persons = (
+    wcif as {
+      persons?: {
+        wcaUserId?: number | null;
+        gender?: string | null;
+      }[];
+    } | null
+  )?.persons;
+  const map = new Map<number, string>();
+  if (!Array.isArray(persons)) return map;
+  for (const person of persons) {
+    if (person.wcaUserId != null && person.gender) {
+      map.set(person.wcaUserId, person.gender);
+    }
+  }
+  return map;
+}
+
 /**
  * Registered competitors from a public WCIF (non-null registrantId).
  */

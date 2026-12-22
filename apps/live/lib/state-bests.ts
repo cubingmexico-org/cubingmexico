@@ -125,3 +125,153 @@ export function getStateAverageBests(
 ): Promise<StateBestMap> {
   return cachedBests("average", eventId, stateIds, queryStateAverageBests);
 }
+
+async function queryFemaleStateSingleBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  const unique = [...new Set(stateIds.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+
+  const rows = await db
+    .select({
+      stateId: person.stateId,
+      best: sql<number>`min(${rankSingle.best})`,
+    })
+    .from(rankSingle)
+    .innerJoin(person, eq(rankSingle.personId, person.wcaId))
+    .where(
+      and(
+        eq(rankSingle.eventId, eventId),
+        gt(rankSingle.best, 0),
+        eq(person.gender, "f"),
+        inArray(person.stateId, unique),
+      ),
+    )
+    .groupBy(person.stateId);
+
+  return toBestMap(rows);
+}
+
+async function queryFemaleStateAverageBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  if ((SINGLE_EVENTS as readonly string[]).includes(eventId)) {
+    return new Map();
+  }
+
+  const unique = [...new Set(stateIds.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+
+  const rows = await db
+    .select({
+      stateId: person.stateId,
+      best: sql<number>`min(${rankAverage.best})`,
+    })
+    .from(rankAverage)
+    .innerJoin(person, eq(rankAverage.personId, person.wcaId))
+    .where(
+      and(
+        eq(rankAverage.eventId, eventId),
+        gt(rankAverage.best, 0),
+        eq(person.gender, "f"),
+        inArray(person.stateId, unique),
+      ),
+    )
+    .groupBy(person.stateId);
+
+  return toBestMap(rows);
+}
+
+const femaleNationalBestsCache = new Map<
+  string,
+  { promise: Promise<number | null>; at: number }
+>();
+
+function cachedNationalBest(
+  kind: "single" | "average",
+  eventId: string,
+  query: (eventId: string) => Promise<number | null>,
+): Promise<number | null> {
+  const key = `f-nat/${kind}/${eventId}`;
+  const now = Date.now();
+  const cached = femaleNationalBestsCache.get(key);
+  if (cached && now - cached.at < STATE_BESTS_TTL_MS) return cached.promise;
+
+  const promise = query(eventId);
+  femaleNationalBestsCache.set(key, { promise, at: now });
+  promise.catch(() => {
+    if (femaleNationalBestsCache.get(key)?.promise === promise) {
+      femaleNationalBestsCache.delete(key);
+    }
+  });
+  return promise;
+}
+
+async function queryFemaleNationalSingleBest(
+  eventId: string,
+): Promise<number | null> {
+  const [row] = await db
+    .select({ best: sql<number | null>`min(${rankSingle.best})` })
+    .from(rankSingle)
+    .innerJoin(person, eq(rankSingle.personId, person.wcaId))
+    .where(
+      and(
+        eq(rankSingle.eventId, eventId),
+        gt(rankSingle.best, 0),
+        eq(person.gender, "f"),
+      ),
+    );
+  return row?.best != null && row.best > 0 ? row.best : null;
+}
+
+async function queryFemaleNationalAverageBest(
+  eventId: string,
+): Promise<number | null> {
+  if ((SINGLE_EVENTS as readonly string[]).includes(eventId)) {
+    return null;
+  }
+  const [row] = await db
+    .select({ best: sql<number | null>`min(${rankAverage.best})` })
+    .from(rankAverage)
+    .innerJoin(person, eq(rankAverage.personId, person.wcaId))
+    .where(
+      and(
+        eq(rankAverage.eventId, eventId),
+        gt(rankAverage.best, 0),
+        eq(person.gender, "f"),
+      ),
+    );
+  return row?.best != null && row.best > 0 ? row.best : null;
+}
+
+export function getFemaleStateSingleBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  return cachedBests("single", `f:${eventId}`, stateIds, (_key, ids) =>
+    queryFemaleStateSingleBests(eventId, ids),
+  );
+}
+
+export function getFemaleStateAverageBests(
+  eventId: string,
+  stateIds: string[],
+): Promise<StateBestMap> {
+  return cachedBests("average", `f:${eventId}`, stateIds, (_key, ids) =>
+    queryFemaleStateAverageBests(eventId, ids),
+  );
+}
+
+export function getFemaleNationalSingleBest(
+  eventId: string,
+): Promise<number | null> {
+  return cachedNationalBest("single", eventId, queryFemaleNationalSingleBest);
+}
+
+export function getFemaleNationalAverageBest(
+  eventId: string,
+): Promise<number | null> {
+  return cachedNationalBest("average", eventId, queryFemaleNationalAverageBest);
+}

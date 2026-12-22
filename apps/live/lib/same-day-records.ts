@@ -23,6 +23,10 @@ export type SameDayReferenceEntry = {
   regionalTag: string | null;
   /** Whether that result is a state record candidate (SR tag). */
   stateRecord: boolean;
+  /** Competitor gender ("m" | "f" | "o") when known. */
+  gender?: string | null;
+  /** Unofficial female record candidate ("FNR" | "FSR") on that result, if any. */
+  femaleRecord?: string | null;
 };
 
 export type SameDayRecordContext = {
@@ -113,6 +117,41 @@ export function demoteSameDayStateRecord(
       entry.type === type &&
       entry.stateId === stateId &&
       (entry.stateRecord || tagRank(entry.regionalTag) > 0) &&
+      entry.value > 0 &&
+      entry.value < value,
+  );
+  return superseded ? null : tag;
+}
+
+/**
+ * Drops FNR/FSR tags when a strictly better same-day result by another female
+ * competitor (same country for FNR, same state for FSR) supersedes it.
+ */
+export function demoteSameDayFemaleRecord(
+  tag: "FNR" | "FSR" | string | null | undefined,
+  type: RecordResultType,
+  value: number,
+  stateId: string | null,
+  reference: SameDayReferenceEntry[],
+): string | null {
+  if ((tag !== "FNR" && tag !== "FSR") || value <= 0) return tag ?? null;
+  if (tag === "FNR") {
+    const superseded = reference.some(
+      (entry) =>
+        entry.type === type &&
+        entry.gender === "f" &&
+        entry.countryIso2.toUpperCase() === "MX" &&
+        entry.value > 0 &&
+        entry.value < value,
+    );
+    return superseded ? null : tag;
+  }
+  if (!stateId) return tag;
+  const superseded = reference.some(
+    (entry) =>
+      entry.type === type &&
+      entry.gender === "f" &&
+      entry.stateId === stateId &&
       entry.value > 0 &&
       entry.value < value,
   );

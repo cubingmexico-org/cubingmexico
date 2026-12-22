@@ -96,6 +96,14 @@
     "cron_auth": false
   },
   {
+    "rule": "/record-ranking-snapshots",
+    "methods": [
+      "POST"
+    ],
+    "endpoint": "admin.record_ranking_snapshots",
+    "cron_auth": true
+  },
+  {
     "rule": "/records/<state_id>",
     "methods": [
       "GET"

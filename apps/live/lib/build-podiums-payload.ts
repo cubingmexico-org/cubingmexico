@@ -8,6 +8,7 @@ import {
 import { fetchEnrichedLiveRoundDetailsBatch } from "./fetch-round-details-batch";
 import { extractLinkedRoundIdsByRound } from "./dual-rounds";
 import { getPublicWcif } from "./public-wcif";
+import { podiumInclude, type PodiumFilter } from "./podium-filters";
 import type { LiveCompetitionMeta } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
 import {
@@ -21,9 +22,14 @@ export type LivePodiumsPayload = {
   officialLiveUrl: string;
 };
 
+/**
+ * `filter` narrows the podium to one group of competitors and re-ranks it.
+ * Omit it for the standard overall podium.
+ */
 export async function buildLivePodiumsPayload(
   competitionId: string,
   meta: LiveCompetitionMeta,
+  filter?: PodiumFilter,
 ): Promise<LivePodiumsPayload> {
   const roundsResponse = await fetchLiveRoundsResilient(
     competitionId,
@@ -51,7 +57,12 @@ export async function buildLivePodiumsPayload(
 
   return {
     competition: meta,
-    groups: buildLivePodiumGroups(enriched, allIds, linkedByRound),
+    groups: buildLivePodiumGroups(
+      enriched,
+      allIds,
+      linkedByRound,
+      filter ? podiumInclude(filter, wcif) : undefined,
+    ),
     officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),
   };
 }

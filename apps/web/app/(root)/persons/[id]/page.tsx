@@ -31,6 +31,7 @@ import {
 import { notFound, permanentRedirect } from "next/navigation";
 import { cacheLife, cacheTag } from "next/cache";
 import { PersonTabs } from "./_components/person-tabs";
+import { PersonAnalyticsSection } from "./_components/person-analytics-section";
 import { PersonBadges } from "./_components/person-badges";
 import { PersonalRecordsTable } from "./_components/personal-records-table";
 import { PersonSummaryTables } from "./_components/person-summary-tables";
@@ -285,6 +286,9 @@ async function PersonPageContent({
         showUnofficialTab={showUnofficialTab}
         showGoalsTab={showGoalsTab}
       />
+      <div className="mt-8">
+        <PersonAnalyticsSection personId={id} />
+      </div>
     </>
   );
 }

@@ -544,6 +544,7 @@ function AttemptCells({
         <RecordValue
           regional={result.average_record_tag}
           state={result.stateAverageRecord}
+          female={result.femaleAverageRecord}
         >
           <LiveResultValue
             eventId={eventId}
@@ -556,6 +557,7 @@ function AttemptCells({
         <RecordValue
           regional={result.single_record_tag}
           state={result.stateSingleRecord}
+          female={result.femaleSingleRecord}
         >
           <LiveResultValue
             eventId={eventId}

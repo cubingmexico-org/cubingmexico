@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPodiums, calculateAge } from "./podium-data";
+import { calculateAge } from "@workspace/shared/age";
+import { buildPodiums } from "./podium-data";
 import { makePrintablesWcif } from "@/test/wcif-fixture";
 import type { Result, WCIF } from "@/types/wcif";
 

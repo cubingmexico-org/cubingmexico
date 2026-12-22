@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 
-/** Solid WCA Live–style chips (PR blue superscript, not muted outline pills). */
+/** Solid WCA Live–style chips for official tags; muted outline pills for unofficial FNR/FSR. */
 export function recordBadgeClass(type: string | null | undefined): string {
   if (type === "WR") {
     return "bg-red-600 text-white";
@@ -18,21 +18,37 @@ export function recordBadgeClass(type: string | null | undefined): string {
   if (type === "PR") {
     return "bg-sky-600 text-white";
   }
+  if (type === "FNR") {
+    return "border border-green-600/35 bg-green-500/10 text-green-700 dark:border-green-400/35 dark:text-green-400 font-medium";
+  }
+  if (type === "FSR") {
+    return "border border-violet-600/35 bg-violet-500/10 text-violet-700 dark:border-violet-400/35 dark:text-violet-400 font-medium";
+  }
   return "";
 }
 
 const STRONGER_THAN_PR = new Set(["WR", "NAR", "NR", "SR"]);
+const UNOFFICIAL_FEMALE_TAGS = new Set(["FNR", "FSR"]);
 
 /**
- * Drop PR when a stronger tag is already shown (SR/NR/NAR/WR imply a PR).
+ * Drop PR and unofficial female tags (FNR/FSR) when an official tag
+ * (SR/NR/NAR/WR) is already shown. Unofficial FNR/FSR do not suppress PR.
  */
 export function visibleRecordTags(
   regional?: string | null,
   state?: string | null,
+  female?: string | null,
 ): string[] {
-  const tags = [regional, state].filter((tag): tag is string => Boolean(tag));
-  const hasStronger = tags.some((tag) => STRONGER_THAN_PR.has(tag));
-  return hasStronger ? tags.filter((tag) => tag !== "PR") : tags;
+  const tags = [regional, state, female].filter((tag): tag is string =>
+    Boolean(tag),
+  );
+  const hasOfficial = tags.some((tag) => STRONGER_THAN_PR.has(tag));
+  if (hasOfficial) {
+    return tags.filter(
+      (tag) => tag !== "PR" && !UNOFFICIAL_FEMALE_TAGS.has(tag),
+    );
+  }
+  return tags;
 }
 
 function BadgeChip({ tag }: { tag: string }) {
@@ -48,20 +64,22 @@ function BadgeChip({ tag }: { tag: string }) {
   );
 }
 
-/** WCA regional / PR tag plus Cubing México state record tag. */
+/** WCA regional / PR tag, Cubing México state record tag, and unofficial FNR/FSR tag. */
 export function RecordBadges({
   regional,
   state,
+  female,
   className,
   placement = "inline",
 }: {
   regional?: string | null;
   state?: string | null;
+  female?: string | null;
   className?: string;
   /** `corner` = WCA Live superscript on the result value. */
   placement?: "inline" | "corner";
 }) {
-  const tags = visibleRecordTags(regional, state);
+  const tags = visibleRecordTags(regional, state, female);
   if (tags.length === 0) return null;
 
   return (
@@ -87,11 +105,13 @@ export function RecordValue({
   children,
   regional,
   state,
+  female,
   className,
 }: {
   children: ReactNode;
   regional?: string | null;
   state?: string | null;
+  female?: string | null;
   className?: string;
 }) {
   return (
@@ -102,7 +122,12 @@ export function RecordValue({
       )}
     >
       {children}
-      <RecordBadges regional={regional} state={state} placement="corner" />
+      <RecordBadges
+        regional={regional}
+        state={state}
+        female={female}
+        placement="corner"
+      />
     </span>
   );
 }

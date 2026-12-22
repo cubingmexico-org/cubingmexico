@@ -9,12 +9,15 @@ import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { StateLabel } from "@workspace/shared/components/state-flag";
 import type { EventId } from "@/types/wca";
+import type { RankDeltaMap } from "@/lib/odds-queries";
+import { RankChangeBadge } from "@/components/charts/RankChangeBadge";
 
 interface GetColumnsProps {
   stateCounts: Record<string, number>;
   genderCounts: Record<string, number>;
   eventId: EventId;
   rankType: "single" | "average";
+  rankDeltas?: RankDeltaMap;
 }
 
 export function getColumns({
@@ -22,6 +25,7 @@ export function getColumns({
   genderCounts,
   eventId,
   rankType,
+  rankDeltas,
 }: GetColumnsProps): ColumnDef<RankSingle>[] {
   return [
     {
@@ -31,14 +35,25 @@ export function getColumns({
       ),
       cell: ({ row }) => {
         const rank = Number(row.getValue("countryRank"));
+        const personId = row.original.personId;
+        const hasDelta =
+          rankDeltas?.hasHistory === true && personId in rankDeltas.national;
         return (
-          <div
-            className={cn(
-              "font-display text-lg font-bold tabular-nums tracking-wide",
-              rank <= 3 ? "text-brand" : "text-foreground",
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "font-display text-lg font-bold tabular-nums tracking-wide",
+                rank <= 3 ? "text-brand" : "text-foreground",
+              )}
+            >
+              {row.getValue("countryRank")}
+            </span>
+            {hasDelta && (
+              <RankChangeBadge
+                change={rankDeltas.national[personId]}
+                isNew={rankDeltas.national[personId] === null}
+              />
             )}
-          >
-            {row.getValue("countryRank")}
           </div>
         );
       },

@@ -104,9 +104,13 @@ export function PersonRecordsTab({ records }: Props) {
                     : undefined;
 
                   const hasSingleRecord =
-                    !!row.regionalSingleRecord || !!row.stateSingleRecord;
+                    !!row.regionalSingleRecord ||
+                    !!row.stateSingleRecord ||
+                    !!row.femaleSingleRecord;
                   const hasAverageRecord =
-                    !!row.regionalAverageRecord || !!row.stateAverageRecord;
+                    !!row.regionalAverageRecord ||
+                    !!row.stateAverageRecord ||
+                    !!row.femaleAverageRecord;
 
                   return (
                     <TableRow key={row.resultId}>
@@ -118,6 +122,7 @@ export function PersonRecordsTab({ records }: Props) {
                             <RecordBadges
                               regional={row.regionalSingleRecord}
                               state={row.stateSingleRecord}
+                              female={row.femaleSingleRecord}
                             />
                           </div>
                         )}
@@ -135,6 +140,7 @@ export function PersonRecordsTab({ records }: Props) {
                             <RecordBadges
                               regional={row.regionalAverageRecord}
                               state={row.stateAverageRecord}
+                              female={row.femaleAverageRecord}
                             />
                           </div>
                         )}

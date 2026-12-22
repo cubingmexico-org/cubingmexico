@@ -73,7 +73,7 @@ export async function getCurrentUserTeam({
     })
     .from(person)
     .innerJoin(team, eq(person.stateId, team.stateId))
-    .where(eq(person.wcaId, userId))
+    .where(and(eq(person.wcaId, userId), eq(person.hideFromRoster, false)))
     .limit(1);
 
   if (row) {

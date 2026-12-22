@@ -43,7 +43,8 @@ export type LiveRecordEntry = {
   value: number;
   regionalTag: string | null;
   stateTag: string | null;
-  /** Strongest tag for sorting (WR > NAR > NR > SR). */
+  femaleTag?: string | null;
+  /** Strongest tag for sorting (WR > NAR > NR > SR > FNR > FSR). */
   sortTag: string;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | null;
@@ -70,9 +71,12 @@ const RECORD_STRENGTH: Record<string, number> = {
   NAR: 1,
   NR: 2,
   SR: 3,
+  FNR: 4,
+  FSR: 5,
 };
 
 const REGIONAL_TAGS = new Set(["WR", "NAR", "NR"]);
+const FEMALE_RECORD_TAGS = new Set(["FNR", "FSR"]);
 
 function competitorForResult(
   round: EnrichedLiveRoundDetails,
@@ -85,12 +89,67 @@ function eventLabel(eventId: string): string {
   return eventNames[eventId] ?? eventId;
 }
 
+/**
+ * Limits a podium to the competitors it accepts (for example one gender or an
+ * age range). The accepted results are then ranked again from 1, so the top
+ * three are the best among those competitors.
+ */
+export type LivePodiumInclude = (
+  competitor: EnrichedLiveCompetitor | null,
+) => boolean;
+
+function podiumEntriesForRound(
+  round: EnrichedLiveRoundDetails,
+  eventId: string,
+  include?: LivePodiumInclude,
+): LivePodiumEntry[] {
+  const candidates: {
+    result: EnrichedLiveResult;
+    competitor: EnrichedLiveCompetitor | null;
+    place: number;
+  }[] = [];
+
+  for (const result of round.results) {
+    // Skip DNS/DNF-only rows with no meaningful place value edge cases.
+    if (result.best <= 0 && result.average <= 0) continue;
+    const competitor = competitorForResult(round, result);
+    if (include && !include(competitor)) continue;
+    const place = result.local_pos ?? result.global_pos;
+    if (place == null) continue;
+    candidates.push({ result, competitor, place });
+  }
+
+  const entries: LivePodiumEntry[] = [];
+  for (const candidate of candidates) {
+    // Unfiltered podiums keep the official place. Filtered ones rank only the
+    // accepted competitors, and tied results share a place.
+    const rank = include
+      ? 1 + candidates.filter((other) => other.place < candidate.place).length
+      : candidate.place;
+    const medal = liveMedalPlace(rank);
+    if (!medal) continue;
+
+    entries.push({
+      place: medal,
+      eventId,
+      eventName: eventLabel(eventId),
+      roundId: round.id,
+      roundLabel: liveRoundLabel(round.id),
+      result: candidate.result,
+      competitor: candidate.competitor,
+    });
+  }
+  return entries;
+}
+
 /** Build podium groups from enriched finals (top 3 settled places). */
 export function buildLivePodiumGroups(
   rounds: readonly EnrichedLiveRoundDetails[],
   allRoundIds: readonly string[],
   /** Dual (linked) rounds: the podium combines both rounds of the pair. */
   linkedByRound: ReadonlyMap<string, string[]> = new Map(),
+  /** Optional competitor filter; the podium is re-ranked among matches. */
+  include?: LivePodiumInclude,
 ): LivePodiumEventGroup[] {
   const roundsById = new Map(rounds.map((round) => [round.id, round]));
   const finals = rounds
@@ -125,25 +184,7 @@ export function buildLivePodiumGroups(
     if (hasPendingPlaces) continue;
 
     const eventId = round.results[0]?.event_id ?? liveRoundEventId(round.id);
-    const entries: LivePodiumEntry[] = [];
-
-    for (const result of round.results) {
-      const place = result.local_pos ?? result.global_pos;
-      const medal = liveMedalPlace(place, { hasPendingPlaces: false });
-      if (!medal) continue;
-      // Skip DNS/DNF-only rows with no meaningful place value edge cases.
-      if (result.best <= 0 && result.average <= 0) continue;
-
-      entries.push({
-        place: medal,
-        eventId,
-        eventName: eventLabel(eventId),
-        roundId: round.id,
-        roundLabel: liveRoundLabel(round.id),
-        result,
-        competitor: competitorForResult(round, result),
-      });
-    }
+    const entries = podiumEntriesForRound(round, eventId, include);
 
     if (entries.length === 0) continue;
 
@@ -163,8 +204,9 @@ export function buildLivePodiumGroups(
 function strongestTag(
   regional: string | null | undefined,
   state: string | null | undefined,
+  female?: string | null,
 ): string | null {
-  const tags = [regional, state].filter((t): t is string => Boolean(t));
+  const tags = [regional, state, female].filter((t): t is string => Boolean(t));
   if (tags.length === 0) return null;
   return tags.sort(
     (a, b) => (RECORD_STRENGTH[a] ?? 99) - (RECORD_STRENGTH[b] ?? 99),
@@ -173,10 +215,10 @@ function strongestTag(
 
 function isRecordTag(tag: string | null | undefined): boolean {
   if (!tag) return false;
-  return REGIONAL_TAGS.has(tag) || tag === "SR";
+  return REGIONAL_TAGS.has(tag) || tag === "SR" || FEMALE_RECORD_TAGS.has(tag);
 }
 
-/** Collect WR/NAR/NR/SR breaks from enriched rounds. */
+/** Collect WR/NAR/NR/SR and unofficial FNR/FSR breaks from enriched rounds. */
 export function buildLiveRecordEntries(
   rounds: readonly EnrichedLiveRoundDetails[],
 ): LiveRecordEntry[] {
@@ -190,11 +232,13 @@ export function buildLiveRecordEntries(
 
       if (
         isRecordTag(result.single_record_tag) ||
-        isRecordTag(result.stateSingleRecord)
+        isRecordTag(result.stateSingleRecord) ||
+        isRecordTag(result.femaleSingleRecord)
       ) {
         const sortTag = strongestTag(
           result.single_record_tag,
           result.stateSingleRecord,
+          result.femaleSingleRecord,
         );
         if (sortTag && result.best > 0) {
           entries.push({
@@ -206,6 +250,7 @@ export function buildLiveRecordEntries(
             value: result.best,
             regionalTag: result.single_record_tag,
             stateTag: result.stateSingleRecord,
+            femaleTag: result.femaleSingleRecord ?? null,
             sortTag,
             result,
             competitor,
@@ -215,11 +260,13 @@ export function buildLiveRecordEntries(
 
       if (
         isRecordTag(result.average_record_tag) ||
-        isRecordTag(result.stateAverageRecord)
+        isRecordTag(result.stateAverageRecord) ||
+        isRecordTag(result.femaleAverageRecord)
       ) {
         const sortTag = strongestTag(
           result.average_record_tag,
           result.stateAverageRecord,
+          result.femaleAverageRecord,
         );
         if (sortTag && result.average > 0) {
           entries.push({
@@ -231,6 +278,7 @@ export function buildLiveRecordEntries(
             value: result.average,
             regionalTag: result.average_record_tag,
             stateTag: result.stateAverageRecord,
+            femaleTag: result.femaleAverageRecord ?? null,
             sortTag,
             result,
             competitor,

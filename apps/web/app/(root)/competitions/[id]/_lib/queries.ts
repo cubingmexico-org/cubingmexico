@@ -117,6 +117,77 @@ export async function getCompetitionLogo(
   return logo || null;
 }
 
+export interface OddsEventCompetitor {
+  wcaId: string;
+  name: string | null;
+  globalPos: number | null;
+}
+
+export interface OddsEventCompetitors {
+  eventId: string;
+  eventName: string;
+  /** Distinct competitors in this event, best global position first */
+  competitors: OddsEventCompetitor[];
+}
+
+/** Events the odds simulator cannot model (multi-blind has no solve-level distribution here). */
+const ODDS_EXCLUDED_EVENTS = new Set(["333mbf"]);
+
+/**
+ * Every event with at least two competitors at this competition, used by the
+ * Competition Odds tab to build per-event simulations.
+ */
+export async function getCompetitionOddsEvents(
+  competitionId: string,
+): Promise<OddsEventCompetitors[]> {
+  cacheLife("weeks");
+  cacheTag(`competition-odds-events-${competitionId}`);
+
+  const rows = await db
+    .select({
+      eventId: result.eventId,
+      eventName: event.name,
+      eventRank: event.rank,
+      personId: result.personId,
+      personName: person.name,
+      globalPos: result.globalPos,
+    })
+    .from(result)
+    .innerJoin(event, eq(result.eventId, event.id))
+    .innerJoin(person, eq(result.personId, person.wcaId))
+    .where(eq(result.competitionId, competitionId))
+    .orderBy(event.rank, result.globalPos);
+
+  const byEvent = new Map<string, OddsEventCompetitors>();
+
+  for (const row of rows) {
+    if (ODDS_EXCLUDED_EVENTS.has(row.eventId)) continue;
+
+    let entry = byEvent.get(row.eventId);
+    if (!entry) {
+      entry = {
+        eventId: row.eventId,
+        eventName: row.eventName,
+        competitors: [],
+      };
+      byEvent.set(row.eventId, entry);
+    }
+
+    // Rows are ordered by global position, so the first occurrence is the best one.
+    if (!entry.competitors.some((c) => c.wcaId === row.personId)) {
+      entry.competitors.push({
+        wcaId: row.personId,
+        name: row.personName,
+        globalPos: row.globalPos,
+      });
+    }
+  }
+
+  return Array.from(byEvent.values()).filter(
+    (entry) => entry.competitors.length >= 2,
+  );
+}
+
 export async function getCompetitionMainEventResults(
   competitionId: string,
   mainEventId?: string | null,

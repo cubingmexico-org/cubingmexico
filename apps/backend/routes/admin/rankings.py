@@ -424,3 +424,110 @@ def run_update_nemesis_stats():
 @require_cron_auth
 def update_nemesis_stats():
     return job_response(run_update_nemesis_stats, "Error updating nemesis stats")
+
+
+def _record_event_ranking_snapshots(cur, snapshot_date, rank_type, scope="official"):
+    ranks_table = "ranks_single" if rank_type == "single" else "ranks_average"
+    scope_events = events_subquery(scope)
+    cur.execute(
+        f"""
+        INSERT INTO ranking_snapshots (
+            snapshot_date,
+            event_id,
+            rank_type,
+            scope,
+            person_id,
+            national_rank,
+            state_id,
+            state_rank,
+            value
+        )
+        SELECT
+            %s::date,
+            r.event_id,
+            %s,
+            %s,
+            r.person_id,
+            r.country_rank,
+            p.state_id,
+            r.state_rank,
+            r.best::double precision
+        FROM {ranks_table} r
+        JOIN persons p ON p.wca_id = r.person_id
+        WHERE r.event_id IN {scope_events}
+          AND r.country_rank > 0
+          AND r.best > 0
+        ON CONFLICT (snapshot_date, event_id, rank_type, scope, person_id)
+        DO UPDATE SET
+            national_rank = EXCLUDED.national_rank,
+            state_id = EXCLUDED.state_id,
+            state_rank = EXCLUDED.state_rank,
+            value = EXCLUDED.value
+        """,
+        (snapshot_date, rank_type, scope),
+    )
+    return cur.rowcount
+
+
+def _record_kinch_ranking_snapshots(cur, snapshot_date, scope="official"):
+    cur.execute(
+        """
+        INSERT INTO ranking_snapshots (
+            snapshot_date,
+            event_id,
+            rank_type,
+            scope,
+            person_id,
+            national_rank,
+            state_id,
+            state_rank,
+            value
+        )
+        SELECT
+            %s::date,
+            'kinch',
+            'kinch',
+            k.scope,
+            k.person_id,
+            k.rank,
+            p.state_id,
+            CASE
+                WHEN p.state_id IS NOT NULL
+                THEN RANK() OVER (PARTITION BY p.state_id ORDER BY k.rank ASC)
+                ELSE NULL
+            END,
+            k.overall::double precision
+        FROM kinch_ranks k
+        JOIN persons p ON p.wca_id = k.person_id
+        WHERE k.scope = %s
+        ON CONFLICT (snapshot_date, event_id, rank_type, scope, person_id)
+        DO UPDATE SET
+            national_rank = EXCLUDED.national_rank,
+            state_id = EXCLUDED.state_id,
+            state_rank = EXCLUDED.state_rank,
+            value = EXCLUDED.value
+        """,
+        (snapshot_date, scope),
+    )
+    return cur.rowcount
+
+
+def run_record_ranking_snapshots(snapshot_date=None):
+    from datetime import date as _date
+
+    target_date = snapshot_date or _date.today().isoformat()
+    log.info("Recording ranking snapshots for %s", target_date)
+    counts = {}
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            counts["single"] = _record_event_ranking_snapshots(cur, target_date, "single", "official")
+            counts["average"] = _record_event_ranking_snapshots(cur, target_date, "average", "official")
+            counts["kinch"] = _record_kinch_ranking_snapshots(cur, target_date, "official")
+    log.info("Ranking snapshots recorded for %s: %s", target_date, counts)
+    return {"message": "Ranking snapshots recorded", "date": target_date, "counts": counts}
+
+
+@admin_bp.route("/record-ranking-snapshots", methods=["POST"])
+@require_cron_auth
+def record_ranking_snapshots():
+    return job_response(run_record_ranking_snapshots, "Error recording ranking snapshots")

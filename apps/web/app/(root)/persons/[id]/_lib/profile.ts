@@ -105,7 +105,10 @@ export async function getPersonData(
     })
     .from(person)
     .leftJoin(state, eq(person.stateId, state.id))
-    .leftJoin(team, eq(person.stateId, team.stateId))
+    .leftJoin(
+      team,
+      and(eq(person.stateId, team.stateId), eq(person.hideFromRoster, false)),
+    )
     .where(eq(person.wcaId, wcaId))
     .then((res) => res[0]);
 

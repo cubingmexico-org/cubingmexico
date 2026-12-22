@@ -202,26 +202,171 @@ def _collect_state_records(conn, value_column, regional_column, state_ids, out_i
             _mark_state_records(rows, out_ids)
 
 
+def _has_blocking_female_record(row):
+    if _is_regional_record(row.regional_record):
+        return True
+    if getattr(row, "state_record", None) == "SR":
+        return True
+    return getattr(row, "female_record", None) == "FNR"
+
+
+def _mark_female_records(rows, out_ids):
+    """Tag FNR or FSR for chronological female improvements (9i2 same-day collapse).
+
+    Results that already hold WR/NAR/NR/SR (or FNR when marking FSR) are not tagged,
+    but still advance best_so_far.
+    """
+    best_so_far = None
+    day_key = None
+    day_candidates = []
+
+    def flush_day():
+        nonlocal best_so_far, day_candidates
+
+        if not day_candidates:
+            return
+
+        improvements = [row for row in day_candidates if best_so_far is None or row.value <= best_so_far]
+
+        if not improvements:
+            day_candidates = []
+            return
+
+        day_best = min(row.value for row in improvements)
+
+        for row in improvements:
+            if row.value == day_best and not _has_blocking_female_record(row):
+                out_ids.append(row.id)
+
+        best_so_far = day_best
+        day_candidates = []
+
+    for row in rows:
+        if row.value <= 0:
+            continue
+
+        key = _to_date_key(row.record_date)
+
+        if day_key is not None and key != day_key:
+            flush_day()
+
+        day_key = key
+        day_candidates.append(row)
+
+    flush_day()
+
+
+def _collect_female_national_records(conn, value_column, regional_column, state_column, out_ids):
+    """Stream all female competitors' results in record order and tag FNR per event."""
+    with conn.cursor(name=f"female_national_records_{value_column}", row_factory=named_row) as cur:
+        cur.itersize = 5000
+        cur.execute(
+            f"""
+            SELECT r.id,
+                   r.event_id,
+                   r.{value_column} AS value,
+                   COALESCE(crd.end_date, c.start_date) AS record_date,
+                   r.{regional_column} AS regional_record,
+                   r.{state_column} AS state_record
+            FROM results r
+            INNER JOIN persons p ON r.person_id = p.wca_id
+            INNER JOIN competitions c ON r.competition_id = c.id
+            LEFT JOIN round_types rt ON r.round_type_id = rt.id
+            LEFT JOIN competition_round_dates crd
+              ON crd.competition_id = r.competition_id
+             AND crd.event_id = r.event_id
+             AND crd.round_type_id = r.round_type_id
+            WHERE p.gender = 'f'
+              AND r.event_id IN {WITH_DEPRECATED_EVENTS_SUBQUERY}
+              AND r.{value_column} > 0
+            ORDER BY r.event_id ASC,
+                     COALESCE(crd.end_date, c.start_date) ASC,
+                     c.id ASC,
+                     COALESCE(rt.rank, 0) ASC,
+                     r.{value_column} ASC,
+                     r.id ASC
+            """
+        )
+        for _, rows in groupby(cur, key=lambda row: row.event_id):
+            _mark_female_records(rows, out_ids)
+
+
+def _collect_female_state_records(conn, value_column, regional_column, state_column, female_column, state_ids, out_ids):
+    """Stream female state members' results in record order and tag FSR per (state, event)."""
+    state_condition, params = _state_filter(state_ids)
+    with conn.cursor(name=f"female_state_records_{value_column}", row_factory=named_row) as cur:
+        cur.itersize = 5000
+        cur.execute(
+            f"""
+            SELECT r.id,
+                   p.state_id,
+                   r.event_id,
+                   r.{value_column} AS value,
+                   COALESCE(crd.end_date, c.start_date) AS record_date,
+                   r.{regional_column} AS regional_record,
+                   r.{state_column} AS state_record,
+                   r.{female_column} AS female_record
+            FROM results r
+            INNER JOIN persons p ON r.person_id = p.wca_id
+            INNER JOIN competitions c ON r.competition_id = c.id
+            LEFT JOIN round_types rt ON r.round_type_id = rt.id
+            LEFT JOIN competition_round_dates crd
+              ON crd.competition_id = r.competition_id
+             AND crd.event_id = r.event_id
+             AND crd.round_type_id = r.round_type_id
+            WHERE p.gender = 'f'
+              AND {state_condition}
+              AND r.event_id IN {WITH_DEPRECATED_EVENTS_SUBQUERY}
+              AND r.{value_column} > 0
+            ORDER BY p.state_id ASC,
+                     r.event_id ASC,
+                     COALESCE(crd.end_date, c.start_date) ASC,
+                     c.id ASC,
+                     COALESCE(rt.rank, 0) ASC,
+                     r.{value_column} ASC,
+                     r.id ASC
+            """,
+            params,
+        )
+        for _, rows in groupby(cur, key=lambda row: (row.state_id, row.event_id)):
+            _mark_female_records(rows, out_ids)
+
+
 def run_update_state_records(state_ids=None):
-    """Recompute historical state record markers (SR) on results using current state membership.
+    """Recompute historical state record markers (SR) and unofficial female markers (FNR/FSR) on results.
 
     With `state_ids`, only the current members of those states are cleared and retagged, and their
     ids are returned as `personIds` so the caller can invalidate their pages.
     """
     single_sr_ids = []
     average_sr_ids = []
+    single_fnr_ids = []
+    average_fnr_ids = []
+    single_fsr_ids = []
+    average_fsr_ids = []
     member_ids = []
     with get_connection() as conn:
         with conn.cursor(row_factory=named_row) as cur:
             if state_ids is None:
-                log.info("Clearing all historical state record markers")
-                cur.execute("UPDATE results SET state_single_record = NULL, state_average_record = NULL")
+                log.info("Clearing all historical state and female record markers")
+                cur.execute(
+                    """
+                    UPDATE results
+                    SET state_single_record = NULL,
+                        state_average_record = NULL,
+                        female_single_record = NULL,
+                        female_average_record = NULL
+                    """
+                )
             else:
-                log.info("Clearing historical state record markers for %s", state_ids)
+                log.info("Clearing historical state and FSR record markers for %s", state_ids)
                 cur.execute(
                     f"""
                     UPDATE results
-                    SET state_single_record = NULL, state_average_record = NULL
+                    SET state_single_record = NULL,
+                        state_average_record = NULL,
+                        female_single_record = CASE WHEN female_single_record = 'FSR' THEN NULL ELSE female_single_record END,
+                        female_average_record = CASE WHEN female_average_record = 'FSR' THEN NULL ELSE female_average_record END
                     WHERE person_id IN {STATE_MEMBERS_SUBQUERY}
                     """,
                     (list(state_ids),),
@@ -241,7 +386,8 @@ def run_update_state_records(state_ids=None):
                 cur.execute(
                     """
                     UPDATE results
-                    SET state_single_record = 'SR'
+                    SET state_single_record = 'SR',
+                        female_single_record = NULL
                     WHERE id = ANY(%s)
                       AND (
                         regional_single_record IS NULL
@@ -256,7 +402,8 @@ def run_update_state_records(state_ids=None):
                 cur.execute(
                     """
                     UPDATE results
-                    SET state_average_record = 'SR'
+                    SET state_average_record = 'SR',
+                        female_average_record = NULL
                     WHERE id = ANY(%s)
                       AND (
                         regional_average_record IS NULL
@@ -266,10 +413,109 @@ def run_update_state_records(state_ids=None):
                     (chunk, regional_markers),
                 )
 
+            if state_ids is None:
+                log.info("Computing historical female national records (FNR)")
+                _collect_female_national_records(
+                    conn, "best", "regional_single_record", "state_single_record", single_fnr_ids
+                )
+                _collect_female_national_records(
+                    conn, "average", "regional_average_record", "state_average_record", average_fnr_ids
+                )
+
+                for i in range(0, len(single_fnr_ids), chunk_size):
+                    chunk = single_fnr_ids[i : i + chunk_size]
+                    cur.execute(
+                        """
+                        UPDATE results
+                        SET female_single_record = 'FNR'
+                        WHERE id = ANY(%s)
+                          AND state_single_record IS NULL
+                          AND (
+                            regional_single_record IS NULL
+                            OR regional_single_record <> ALL(%s)
+                          )
+                        """,
+                        (chunk, regional_markers),
+                    )
+
+                for i in range(0, len(average_fnr_ids), chunk_size):
+                    chunk = average_fnr_ids[i : i + chunk_size]
+                    cur.execute(
+                        """
+                        UPDATE results
+                        SET female_average_record = 'FNR'
+                        WHERE id = ANY(%s)
+                          AND state_average_record IS NULL
+                          AND (
+                            regional_average_record IS NULL
+                            OR regional_average_record <> ALL(%s)
+                          )
+                        """,
+                        (chunk, regional_markers),
+                    )
+
+            log.info("Computing historical female state records (FSR)")
+            _collect_female_state_records(
+                conn,
+                "best",
+                "regional_single_record",
+                "state_single_record",
+                "female_single_record",
+                state_ids,
+                single_fsr_ids,
+            )
+            _collect_female_state_records(
+                conn,
+                "average",
+                "regional_average_record",
+                "state_average_record",
+                "female_average_record",
+                state_ids,
+                average_fsr_ids,
+            )
+
+            for i in range(0, len(single_fsr_ids), chunk_size):
+                chunk = single_fsr_ids[i : i + chunk_size]
+                cur.execute(
+                    """
+                    UPDATE results
+                    SET female_single_record = 'FSR'
+                    WHERE id = ANY(%s)
+                      AND state_single_record IS NULL
+                      AND female_single_record IS NULL
+                      AND (
+                        regional_single_record IS NULL
+                        OR regional_single_record <> ALL(%s)
+                      )
+                    """,
+                    (chunk, regional_markers),
+                )
+
+            for i in range(0, len(average_fsr_ids), chunk_size):
+                chunk = average_fsr_ids[i : i + chunk_size]
+                cur.execute(
+                    """
+                    UPDATE results
+                    SET female_average_record = 'FSR'
+                    WHERE id = ANY(%s)
+                      AND state_average_record IS NULL
+                      AND female_average_record IS NULL
+                      AND (
+                        regional_average_record IS NULL
+                        OR regional_average_record <> ALL(%s)
+                      )
+                    """,
+                    (chunk, regional_markers),
+                )
+
     log.info(
-        "State records updated successfully (singles=%s, averages=%s)",
+        "State records updated successfully (singles=%s, averages=%s, fnr_singles=%s, fnr_averages=%s, fsr_singles=%s, fsr_averages=%s)",
         len(single_sr_ids),
         len(average_sr_ids),
+        len(single_fnr_ids),
+        len(average_fnr_ids),
+        len(single_fsr_ids),
+        len(average_fsr_ids),
     )
     result = {
         "message": "State records updated successfully",

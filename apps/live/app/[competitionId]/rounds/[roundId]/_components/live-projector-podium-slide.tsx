@@ -78,6 +78,7 @@ function PodiumMainValue({
       <RecordValue
         regional={result.average_record_tag}
         state={result.stateAverageRecord}
+        female={result.femaleAverageRecord}
       >
         {
           <LiveResultValue
@@ -94,6 +95,7 @@ function PodiumMainValue({
       <RecordValue
         regional={result.single_record_tag}
         state={result.stateSingleRecord}
+        female={result.femaleSingleRecord}
       >
         {
           <LiveResultValue
@@ -212,6 +214,7 @@ function PodiumColumn({
               <RecordValue
                 regional={entry.result.single_record_tag}
                 state={entry.result.stateSingleRecord}
+                female={entry.result.femaleSingleRecord}
                 className="font-medium"
               >
                 {

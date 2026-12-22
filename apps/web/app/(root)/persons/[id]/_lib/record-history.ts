@@ -28,6 +28,8 @@ export type PersonRecordHistoryEntry = {
   regionalAverageRecord: string | null;
   stateSingleRecord: string | null;
   stateAverageRecord: string | null;
+  femaleSingleRecord: string | null;
+  femaleAverageRecord: string | null;
   solves: number[];
 };
 
@@ -55,6 +57,8 @@ export async function getPersonRecordHistory(
       regionalAverageRecord: result.regionalAverageRecord,
       stateSingleRecord: result.stateSingleRecord,
       stateAverageRecord: result.stateAverageRecord,
+      femaleSingleRecord: result.femaleSingleRecord,
+      femaleAverageRecord: result.femaleAverageRecord,
     })
     .from(result)
     .innerJoin(event, eq(result.eventId, event.id))
@@ -75,6 +79,8 @@ export async function getPersonRecordHistory(
           inArray(result.regionalAverageRecord, ["NR", "NAR", "WR"]),
           eq(result.stateSingleRecord, "SR"),
           eq(result.stateAverageRecord, "SR"),
+          inArray(result.femaleSingleRecord, ["FNR", "FSR"]),
+          inArray(result.femaleAverageRecord, ["FNR", "FSR"]),
         ),
       ),
     )

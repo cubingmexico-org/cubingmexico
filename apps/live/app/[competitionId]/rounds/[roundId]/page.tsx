@@ -11,6 +11,7 @@ import { fetchLiveCompetitionMeta, fetchLiveRoundDetails } from "@/lib/wca";
 import { isRateLimitError } from "@/lib/wca-errors";
 import { LiveRateLimited } from "../../_components/live-rate-limited";
 import { LiveResultsView } from "./_components/live-results-view";
+import { LiveFinalsOdds } from "./_components/live-finals-odds";
 
 type Props = {
   params: Promise<{ competitionId: string; roundId: string }>;
@@ -75,14 +76,36 @@ export default async function LiveRoundPage({ params }: Props) {
     competitionId,
   });
 
+  const eventId = roundId.split("-")[0] ?? "333";
+  const attemptsByRegId = new Map(
+    enriched.results.map((r) => [
+      r.registration_id,
+      r.attempts.map((a) => a.value),
+    ]),
+  );
+  const oddsCompetitors = enriched.competitors
+    .filter((c): c is typeof c & { wca_id: string } => Boolean(c.wca_id))
+    .map((c) => ({
+      wcaId: c.wca_id,
+      name: c.name,
+      attempts: attemptsByRegId.get(c.id) ?? [],
+    }));
+
   return (
-    <LiveResultsView
-      competitionId={competitionId}
-      roundId={roundId}
-      initial={{
-        ...enriched,
-        officialLiveUrl: officialUrl,
-      }}
-    />
+    <>
+      <LiveResultsView
+        competitionId={competitionId}
+        roundId={roundId}
+        initial={{
+          ...enriched,
+          officialLiveUrl: officialUrl,
+        }}
+      />
+      <LiveFinalsOdds
+        competitionId={competitionId}
+        eventId={eventId}
+        competitors={oddsCompetitors}
+      />
+    </>
   );
 }

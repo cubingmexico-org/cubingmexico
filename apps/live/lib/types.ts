@@ -66,10 +66,12 @@ export type LiveResult = {
   round_wcif_id: string;
 };
 
-/** Live result plus Cubing México state-record tags computed at enrich time. */
+/** Live result plus Cubing México state-record and unofficial female-record tags computed at enrich time. */
 export type EnrichedLiveResult = LiveResult & {
   stateSingleRecord: string | null;
   stateAverageRecord: string | null;
+  femaleSingleRecord?: string | null;
+  femaleAverageRecord?: string | null;
 };
 
 export type LiveRoundDetails = LiveRoundSummary & {
@@ -82,6 +84,7 @@ export type LiveRoundDetails = LiveRoundSummary & {
 export type PersonStateEnrichment = {
   stateId: string | null;
   stateName: string | null;
+  gender?: string | null;
 };
 
 export type EnrichedLiveCompetitor = LiveCompetitor &
