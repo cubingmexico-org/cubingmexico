@@ -30,3 +30,14 @@ export {
   type OddsHistoryOptions,
   type OddsHistoryPoint,
 } from "./history";
+
+export {
+  PARTIAL_DNF,
+  isValidPartialToken,
+  normalizePartialToken,
+  parsePartialSolves,
+  parsePartialToken,
+  splitPartialSlots,
+  updatePartialSlot,
+  type ParsedPartialSolves,
+} from "./partial-solves";

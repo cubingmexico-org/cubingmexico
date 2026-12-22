@@ -18,7 +18,7 @@ interface SolveHistogramProps {
   height?: number;
 }
 
-function formatTimeLabel(value: number, isFmc: boolean): string {
+export function formatTimeLabel(value: number, isFmc: boolean): string {
   if (isFmc) return `${(value / 100).toFixed(0)}`;
   const seconds = value / 100;
   if (seconds >= 60) {

@@ -8,6 +8,7 @@ import {
 import {
   getCompetitionMainEventResults,
   getCompetitionLogo,
+  getCompetitionOddsEvents,
   getWcaCompetitionData,
 } from "./_lib/queries";
 import { notFound } from "next/navigation";
@@ -32,10 +33,11 @@ export default async function Page({
 }) {
   const id = (await params).id;
 
-  const [competitionData, logo, ccEvents] = await Promise.all([
+  const [competitionData, logo, ccEvents, oddsEvents] = await Promise.all([
     getWcaCompetitionData(id),
     getCompetitionLogo(id),
     getCompetitionCcEvents(id),
+    getCompetitionOddsEvents(id),
   ]);
 
   if (!competitionData) {
@@ -44,6 +46,8 @@ export default async function Page({
 
   const { hasResults, competitorCount, mainEventResults } =
     await getCompetitionMainEventResults(id, competitionData.main_event_id);
+
+  const hasOdds = oddsEvents.length > 0;
 
   return (
     <main className="grow container mx-auto px-4 py-8">
@@ -70,18 +74,13 @@ export default async function Page({
 
       <Tabs defaultValue="info" className="mb-8">
         <TabsList
-          className={cn(
-            "grid w-full",
-            mainEventResults.length > 0 ? "grid-cols-5" : "grid-cols-4",
-          )}
+          className={cn("grid w-full", hasOdds ? "grid-cols-5" : "grid-cols-4")}
         >
           <TabsTrigger value="info">Información</TabsTrigger>
           <TabsTrigger value="events">Eventos</TabsTrigger>
           <TabsTrigger value="venue">Sede</TabsTrigger>
           <TabsTrigger value="team">Organización</TabsTrigger>
-          {mainEventResults.length > 0 && (
-            <TabsTrigger value="odds">Predicciones</TabsTrigger>
-          )}
+          {hasOdds && <TabsTrigger value="odds">Predicciones</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="info" className="mt-6">
@@ -104,11 +103,11 @@ export default async function Page({
           <TeamTab competition={competitionData} />
         </TabsContent>
 
-        {mainEventResults.length > 0 && (
+        {hasOdds && (
           <TabsContent value="odds" className="mt-6">
             <OddsTab
-              eventId={competitionData.main_event_id ?? "333"}
-              competitorIds={mainEventResults.map((r) => r.personId)}
+              mainEventId={competitionData.main_event_id ?? "333"}
+              events={oddsEvents}
             />
           </TabsContent>
         )}

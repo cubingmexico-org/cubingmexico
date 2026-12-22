@@ -6,22 +6,38 @@ import {
   result,
   resultAttempts,
 } from "@workspace/db/schema";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { HistoricalCompetitorSolves } from "@workspace/shared/odds";
+import { dateRangeBounds, type OddsDateRange } from "@/lib/odds-date-range";
 
 /**
- * Fetch dated solve batches for a set of WCA IDs in a single event over the last `months` months.
+ * Fetch dated solve batches for a set of WCA IDs in a single event.
+ *
+ * By default uses the last `months` months. When `range` is given, competitions
+ * are filtered by their end date within the inclusive range instead.
  */
 export async function getCompetitorSolveBatches(
   wcaIds: ReadonlyArray<string>,
   eventId: string,
   months = 24,
+  range?: OddsDateRange,
 ): Promise<HistoricalCompetitorSolves[]> {
   const uniqueIds = Array.from(new Set(wcaIds.filter(Boolean))).slice(0, 64);
   if (uniqueIds.length === 0) return [];
 
-  const cutoff = new Date();
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+  const hasRange = Boolean(range?.startDate || range?.endDate);
+  const bounds = hasRange
+    ? dateRangeBounds(range!)
+    : (() => {
+        const cutoff = new Date();
+        cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+        return { start: cutoff, end: undefined };
+      })();
+
+  const dateConditions = [
+    bounds.start ? gte(competition.endDate, bounds.start) : undefined,
+    bounds.end ? lte(competition.endDate, bounds.end) : undefined,
+  ].filter((c): c is NonNullable<typeof c> => c !== undefined);
 
   const [people, rows] = await Promise.all([
     db
@@ -47,7 +63,7 @@ export async function getCompetitorSolveBatches(
         and(
           inArray(result.personId, uniqueIds),
           eq(result.eventId, eventId),
-          gte(competition.endDate, cutoff),
+          ...dateConditions,
         ),
       )
       .orderBy(asc(competition.endDate), asc(resultAttempts.attemptNumber)),

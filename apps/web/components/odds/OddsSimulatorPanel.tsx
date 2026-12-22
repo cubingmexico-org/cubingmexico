@@ -3,19 +3,33 @@
 import { useMemo, useState } from "react";
 import {
   fitCompetitorStats,
+  getNumSolvesForFormat,
   getOddsEventFormat,
+  parsePartialSolves,
   runOddsHistory,
   runSimulations,
+  splitPartialSlots,
+  updatePartialSlot,
   type CompetitorSimulationResult,
   type HistoricalCompetitorSolves,
 } from "@workspace/shared/odds";
+import { AttemptInputs } from "@/components/odds/attempt-inputs";
 import { SolveHistogram } from "@/components/charts/SolveHistogram";
 import { RankProbabilityChart } from "@/components/charts/RankProbabilityChart";
 import { OddsTrendAreaChart } from "@/components/charts/OddsTrendAreaChart";
+import { OverlayHistogram } from "@/components/charts/OverlayHistogram";
+import { WinShareDonut } from "@/components/charts/WinShareDonut";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Switch } from "@workspace/ui/components/switch";
 import { Label } from "@workspace/ui/components/label";
+import {
+  downloadTextFile,
+  toOddsCsv,
+  toOddsExportRows,
+  toOddsJson,
+} from "@/lib/odds-export";
+import type { OddsDateRange } from "@/lib/odds-date-range";
 
 interface OddsSimulatorPanelProps {
   eventId: string;
@@ -26,6 +40,19 @@ interface OddsSimulatorPanelProps {
   allowPartialSolves?: boolean;
   /** Show 12-month odds trend tab */
   showHistoryTrend?: boolean;
+  /** Controlled half-life (days). Uncontrolled when omitted. */
+  halfLifeDays?: number;
+  onHalfLifeDaysChange?: (days: number) => void;
+  /** Controlled DNF toggle. Uncontrolled when omitted. */
+  includeDnf?: boolean;
+  onIncludeDnfChange?: (value: boolean) => void;
+  /** Controlled partial solves keyed by WCA ID. Uncontrolled when omitted. */
+  enteredByPerson?: Record<string, string>;
+  onEnteredByPersonChange?: (value: Record<string, string>) => void;
+  /** Label used in exported file names, e.g. the event id */
+  exportFileStem?: string;
+  /** History range the competitors' solves came from (recorded in JSON exports) */
+  historyRange?: OddsDateRange;
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -47,15 +74,30 @@ export function OddsSimulatorPanel({
   initialEnteredResults,
   allowPartialSolves = false,
   showHistoryTrend = true,
+  halfLifeDays: halfLifeDaysProp,
+  onHalfLifeDaysChange,
+  includeDnf: includeDnfProp,
+  onIncludeDnfChange,
+  enteredByPerson: enteredByPersonProp,
+  onEnteredByPersonChange,
+  exportFileStem,
+  historyRange,
 }: OddsSimulatorPanelProps) {
-  const [halfLifeDays, setHalfLifeDays] = useState(180);
+  const [internalHalfLife, setInternalHalfLife] = useState(180);
+  const halfLifeDays = halfLifeDaysProp ?? internalHalfLife;
+  const setHalfLifeDays = onHalfLifeDaysChange ?? setInternalHalfLife;
+
   const [referenceMs] = useState(() => Date.now());
-  const [includeDnf, setIncludeDnf] = useState(true);
+
+  const [internalIncludeDnf, setInternalIncludeDnf] = useState(true);
+  const includeDnf = includeDnfProp ?? internalIncludeDnf;
+  const setIncludeDnf = onIncludeDnfChange ?? setInternalIncludeDnf;
+
   const [selectedId, setSelectedId] = useState<string | null>(
     competitors[0]?.id ?? null,
   );
   const [showTrend, setShowTrend] = useState(false);
-  const [enteredByPerson, setEnteredByPerson] = useState<
+  const [internalEntered, setInternalEntered] = useState<
     Record<string, string>
   >(() => {
     const init: Record<string, string> = {};
@@ -70,8 +112,21 @@ export function OddsSimulatorPanel({
     return init;
   });
 
+  const enteredByPerson = enteredByPersonProp ?? internalEntered;
+  const setEnteredByPerson = (
+    updater: (prev: Record<string, string>) => Record<string, string>,
+  ) => {
+    const next = updater(enteredByPerson);
+    if (onEnteredByPersonChange) {
+      onEnteredByPersonChange(next);
+    } else {
+      setInternalEntered(next);
+    }
+  };
+
   const format = getOddsEventFormat(eventId);
   const isFmc = format === "fmc";
+  const attemptCount = getNumSolvesForFormat(format);
 
   const results: CompetitorSimulationResult[] = useMemo(() => {
     const simInputs = competitors.map((comp) => {
@@ -83,15 +138,10 @@ export function OddsSimulatorPanel({
       let enteredResults: number[] | undefined =
         initialEnteredResults?.[comp.id];
       if (allowPartialSolves && enteredByPerson[comp.id]) {
-        enteredResults = enteredByPerson[comp.id]!.split(",")
-          .map((token) => token.trim().toUpperCase())
-          .filter(Boolean)
-          .map((token) => {
-            if (token === "DNF" || token === "DNS") return -1;
-            const num = Number(token);
-            if (!Number.isFinite(num) || num <= 0) return 0;
-            return isFmc ? Math.round(num) : Math.round(num * 100);
-          });
+        enteredResults = parsePartialSolves(
+          splitPartialSlots(enteredByPerson[comp.id], attemptCount),
+          isFmc,
+        ).values;
       }
 
       return {
@@ -119,6 +169,7 @@ export function OddsSimulatorPanel({
     allowPartialSolves,
     enteredByPerson,
     isFmc,
+    attemptCount,
     referenceMs,
   ]);
 
@@ -208,6 +259,45 @@ export function OddsSimulatorPanel({
         </div>
       )}
 
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={results.length === 0}
+          onClick={() => {
+            const rows = toOddsExportRows(results, isFmc);
+            const stem = `odds-${exportFileStem ?? eventId}`;
+            downloadTextFile(`${stem}.csv`, toOddsCsv(rows), "text/csv");
+          }}
+        >
+          Descargar CSV
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={results.length === 0}
+          onClick={() => {
+            const rows = toOddsExportRows(results, isFmc);
+            const stem = `odds-${exportFileStem ?? eventId}`;
+            downloadTextFile(
+              `${stem}.json`,
+              toOddsJson(rows, {
+                eventId,
+                startDate: historyRange?.startDate,
+                endDate: historyRange?.endDate,
+                halfLifeDays,
+                includeDnf,
+              }),
+              "application/json",
+            );
+          }}
+        >
+          Descargar JSON
+        </Button>
+      </div>
+
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
@@ -221,7 +311,7 @@ export function OddsSimulatorPanel({
               <th className="px-3 py-2 font-medium text-right">Muestra</th>
               {allowPartialSolves && (
                 <th className="px-3 py-2 font-medium">
-                  Intentos parciales (ej. 8.45, DNF)
+                  Intentos conocidos (ej. 8.45, DNF)
                 </th>
               )}
             </tr>
@@ -257,16 +347,24 @@ export function OddsSimulatorPanel({
                     className="px-3 py-1.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Input
-                      value={enteredByPerson[r.id] ?? ""}
-                      onChange={(e) =>
-                        setEnteredByPerson((prev) => ({
-                          ...prev,
-                          [r.id]: e.target.value,
-                        }))
+                    <AttemptInputs
+                      competitorName={r.name}
+                      attempts={splitPartialSlots(
+                        enteredByPerson[r.id],
+                        attemptCount,
+                      )}
+                      isFmc={isFmc}
+                      onChange={(index, value) =>
+                        setEnteredByPerson((prev) =>
+                          updatePartialSlot(
+                            prev,
+                            r.id,
+                            index,
+                            value,
+                            attemptCount,
+                          ),
+                        )
                       }
-                      placeholder={isFmc ? "26, 28" : "8.50, 9.10, DNF"}
-                      className="h-8 text-xs"
                     />
                   </td>
                 )}
@@ -286,6 +384,24 @@ export function OddsSimulatorPanel({
             bins={selected.averageHistogram}
             isFmc={isFmc}
             title={`Distribución simulada de promedio — ${selected.name}`}
+          />
+        </div>
+      )}
+
+      {results.length > 1 && (
+        <div className="grid gap-6 md:grid-cols-2 rounded-lg border p-4">
+          <WinShareDonut
+            results={results}
+            title="Reparto de probabilidad de victoria"
+          />
+          <OverlayHistogram
+            series={results.slice(0, 4).map((r) => ({
+              id: r.id,
+              name: r.name,
+              bins: r.averageHistogram,
+            }))}
+            isFmc={isFmc}
+            title="Distribución de promedio — top 4 esperado"
           />
         </div>
       )}

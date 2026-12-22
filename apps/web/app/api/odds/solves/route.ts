@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCompetitorSolveBatches } from "@/lib/odds-queries";
+import { parseDateParam } from "@/lib/odds-date-range";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -9,6 +10,10 @@ export async function GET(request: Request) {
   const months = Number.isFinite(monthsParam)
     ? Math.max(3, Math.min(60, Math.round(monthsParam)))
     : 24;
+  const range = {
+    startDate: parseDateParam(searchParams.get("startDate")),
+    endDate: parseDateParam(searchParams.get("endDate")),
+  };
 
   const ids = idsParam
     .split(",")
@@ -20,6 +25,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ competitors: [] });
   }
 
-  const competitors = await getCompetitorSolveBatches(ids, eventId, months);
+  const competitors = await getCompetitorSolveBatches(
+    ids,
+    eventId,
+    months,
+    range,
+  );
   return NextResponse.json({ competitors });
 }

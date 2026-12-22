@@ -1,7 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  parseAsArrayOf,
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from "nuqs";
 import { OddsSimulatorPanel } from "@/components/odds/OddsSimulatorPanel";
+import { PersonSearchSelect } from "@/components/person-search-select";
+import {
+  OddsDateRangeFilter,
+  useOddsDateRange,
+} from "@/components/odds/odds-date-range-filter";
+import type { OddsDateRange } from "@/lib/odds-date-range";
 import type { HistoricalCompetitorSolves } from "@workspace/shared/odds";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -24,58 +37,120 @@ const COMMON_EVENTS = [
   { id: "sq1", label: "Square-1" },
 ];
 
+const WCA_ID_RE = /^[0-9]{4}[A-Z]{4}[0-9]{2}$/;
+const MAX_COMPETITORS = 32;
+
 interface SimuladorClientProps {
   initialEventId: string;
   initialIds: string[];
+}
+
+/** Parses the partial-solves URL value (a JSON object of WCA ID -> text). */
+function parsePartials(raw: string): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const entries = Object.entries(parsed).filter(
+      (entry): entry is [string, string] =>
+        WCA_ID_RE.test(entry[0]) && typeof entry[1] === "string",
+    );
+    return Object.fromEntries(entries);
+  } catch {
+    return {};
+  }
 }
 
 export function SimuladorClient({
   initialEventId,
   initialIds,
 }: SimuladorClientProps) {
-  const [eventId, setEventId] = useState(initialEventId);
+  // All simulator state lives in the URL so a shared link reproduces the same simulation.
+  const [query, setQuery] = useQueryStates(
+    {
+      event: parseAsString.withDefault(initialEventId),
+      ids: parseAsArrayOf(parseAsString).withDefault(initialIds),
+      hl: parseAsInteger.withDefault(180),
+      dnf: parseAsBoolean.withDefault(true),
+      partials: parseAsString.withDefault(""),
+    },
+    { history: "replace", shallow: true },
+  );
+
   const [wcaIdInput, setWcaIdInput] = useState("");
-  const [wcaIds, setWcaIds] = useState<string[]>(initialIds);
   const [competitors, setCompetitors] = useState<HistoricalCompetitorSolves[]>(
     [],
   );
   const [loading, setLoading] = useState(false);
 
-  const loadCompetitors = useCallback(async (ids: string[], ev: string) => {
-    if (ids.length === 0) {
-      setCompetitors([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `/api/odds/solves?eventId=${encodeURIComponent(ev)}&ids=${encodeURIComponent(ids.join(","))}&months=24`,
-      );
-      if (res.ok) {
-        const data = (await res.json()) as {
-          competitors: HistoricalCompetitorSolves[];
-        };
-        setCompetitors(data.competitors);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const eventId = query.event;
+  const idsKey = query.ids.filter(Boolean).join(",");
+  const wcaIds = useMemo(
+    () => (idsKey ? idsKey.split(",").filter((id) => WCA_ID_RE.test(id)) : []),
+    [idsKey],
+  );
+  const enteredByPerson = useMemo(
+    () => parsePartials(query.partials),
+    [query.partials],
+  );
+  const { startDate, endDate } = useOddsDateRange();
+  const historyRange: OddsDateRange = { startDate, endDate };
 
   useEffect(() => {
-    void loadCompetitors(wcaIds, eventId);
-  }, [wcaIds, eventId, loadCompetitors]);
+    let active = true;
+
+    async function loadCompetitors() {
+      if (wcaIds.length === 0) {
+        setCompetitors([]);
+        return;
+      }
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({
+          eventId,
+          ids: wcaIds.join(","),
+        });
+        if (startDate || endDate) {
+          if (startDate) params.set("startDate", startDate);
+          if (endDate) params.set("endDate", endDate);
+        } else {
+          params.set("months", "24");
+        }
+        const res = await fetch(`/api/odds/solves?${params.toString()}`);
+        if (res.ok && active) {
+          const data = (await res.json()) as {
+            competitors: HistoricalCompetitorSolves[];
+          };
+          setCompetitors(data.competitors);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadCompetitors();
+    return () => {
+      active = false;
+    };
+  }, [wcaIds, eventId, startDate, endDate]);
+
+  const addWcaIds = (ids: string[]) => {
+    if (ids.length === 0) return;
+    void setQuery({
+      ids: Array.from(new Set([...wcaIds, ...ids])).slice(0, MAX_COMPETITORS),
+    });
+  };
 
   const handleAddId = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = wcaIdInput
       .split(/[,\s]+/)
       .map((s) => s.trim().toUpperCase())
-      .filter((s) => /^[0-9]{4}[A-Z]{4}[0-9]{2}$/.test(s));
+      .filter((s) => WCA_ID_RE.test(s));
     if (cleaned.length === 0) return;
-    setWcaIds((prev) =>
-      Array.from(new Set([...prev, ...cleaned])).slice(0, 32),
-    );
+    addWcaIds(cleaned);
     setWcaIdInput("");
   };
 
@@ -90,7 +165,7 @@ export function SimuladorClient({
           <select
             id="sim-event"
             value={eventId}
-            onChange={(e) => setEventId(e.target.value)}
+            onChange={(e) => setQuery({ event: e.target.value })}
             className="h-9 rounded-md border bg-background px-3 text-sm"
           >
             {COMMON_EVENTS.map((ev) => (
@@ -99,6 +174,15 @@ export function SimuladorClient({
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="min-w-[220px] space-y-1">
+          <Label>Buscar competidor por nombre</Label>
+          <PersonSearchSelect
+            value={null}
+            placeholder="Buscar por nombre o WCA ID..."
+            onSelect={(wcaId) => addWcaIds([wcaId])}
+          />
         </div>
 
         <div className="flex-1 min-w-[220px] space-y-1">
@@ -127,7 +211,7 @@ export function SimuladorClient({
               <button
                 type="button"
                 onClick={() =>
-                  setWcaIds((prev) => prev.filter((item) => item !== id))
+                  setQuery({ ids: wcaIds.filter((item) => item !== id) })
                 }
                 className="text-muted-foreground hover:text-foreground"
                 aria-label={`Quitar ${id}`}
@@ -139,6 +223,8 @@ export function SimuladorClient({
         </div>
       )}
 
+      <OddsDateRangeFilter />
+
       {loading ? (
         <p className="text-sm text-muted-foreground">
           Cargando historial de resoluciones...
@@ -149,6 +235,19 @@ export function SimuladorClient({
           competitors={competitors}
           allowPartialSolves
           showHistoryTrend
+          halfLifeDays={query.hl}
+          onHalfLifeDaysChange={(days) => setQuery({ hl: days })}
+          includeDnf={query.dnf}
+          onIncludeDnfChange={(value) => setQuery({ dnf: value })}
+          enteredByPerson={enteredByPerson}
+          onEnteredByPersonChange={(next) =>
+            setQuery({
+              partials:
+                Object.keys(next).length > 0 ? JSON.stringify(next) : "",
+            })
+          }
+          exportFileStem={eventId}
+          historyRange={historyRange}
         />
       )}
     </div>
