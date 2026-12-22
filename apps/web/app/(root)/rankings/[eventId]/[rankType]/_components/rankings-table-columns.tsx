@@ -36,6 +36,7 @@ export function getColumns({
       cell: ({ row }) => {
         const rank = Number(row.getValue("countryRank"));
         const personId = row.original.personId;
+        const femaleCountryRank = row.original.femaleCountryRank;
         const hasDelta =
           rankDeltas?.hasHistory === true && personId in rankDeltas.national;
         return (
@@ -48,6 +49,19 @@ export function getColumns({
             >
               {row.getValue("countryRank")}
             </span>
+            {femaleCountryRank != null && (
+              <span
+                title="Ranking nacional femenil (no oficial)"
+                className={cn(
+                  "rounded-sm px-1 py-0.5 text-[0.6875rem] leading-none tabular-nums",
+                  femaleCountryRank === 1
+                    ? "border border-green-600/35 bg-green-500/10 font-medium text-green-700 dark:border-green-400/35 dark:text-green-400"
+                    : "text-muted-foreground",
+                )}
+              >
+                FNR #{femaleCountryRank}
+              </span>
+            )}
             {hasDelta && (
               <RankChangeBadge
                 change={rankDeltas.national[personId]}
@@ -67,9 +81,25 @@ export function getColumns({
         <DataTableColumnHeader column={column} title="SR" />
       ),
       cell: ({ row }) => {
+        const femaleStateRank = row.original.femaleStateRank;
         return (
-          <div className="font-display text-lg font-semibold tabular-nums tracking-wide text-muted-foreground">
-            {row.getValue("stateRank")}
+          <div className="flex items-center gap-2">
+            <span className="font-display text-lg font-semibold tabular-nums tracking-wide text-muted-foreground">
+              {row.getValue("stateRank")}
+            </span>
+            {femaleStateRank != null && (
+              <span
+                title="Ranking estatal femenil (no oficial)"
+                className={cn(
+                  "rounded-sm px-1 py-0.5 text-[0.6875rem] leading-none tabular-nums",
+                  femaleStateRank === 1
+                    ? "border border-violet-600/35 bg-violet-500/10 font-medium text-violet-700 dark:border-violet-400/35 dark:text-violet-400"
+                    : "text-muted-foreground",
+                )}
+              >
+                FSR #{femaleStateRank}
+              </span>
+            )}
           </div>
         );
       },

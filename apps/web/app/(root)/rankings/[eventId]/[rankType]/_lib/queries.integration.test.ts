@@ -230,13 +230,23 @@ describe("getRankAverages", () => {
       best: 800,
       countryRank: 2,
       stateRank: 2,
+      femaleCountryRank: 1,
+      femaleStateRank: 1,
     });
 
     const { data } = await getRankAverages(rankInput(), "333");
 
-    expect(data.map((r) => [r.personId, r.best, r.stateRank])).toEqual([
-      ["2020BBBB01", 750, 1],
-      ["2020AAAA01", 800, 2],
+    expect(
+      data.map((r) => [
+        r.personId,
+        r.best,
+        r.stateRank,
+        r.femaleCountryRank,
+        r.femaleStateRank,
+      ]),
+    ).toEqual([
+      ["2020BBBB01", 750, 1, null, null],
+      ["2020AAAA01", 800, 2, 1, 1],
     ]);
   });
 
@@ -270,9 +280,16 @@ describe("getRankAverages", () => {
       rankInput({ asOf: "2023-12-31" }),
       "333",
     );
-    expect(data.map((r) => [r.personId, r.best])).toEqual([
-      ["2020DDDD01", 1000],
-      ["2020AAAA01", 1100],
+    expect(
+      data.map((r) => [
+        r.personId,
+        r.best,
+        r.femaleCountryRank,
+        r.femaleStateRank,
+      ]),
+    ).toEqual([
+      ["2020DDDD01", 1000, 1, 1],
+      ["2020AAAA01", 1100, 2, 1],
     ]);
 
     expect(await getRankAveragesStateCounts("333", "2023-12-31")).toEqual({

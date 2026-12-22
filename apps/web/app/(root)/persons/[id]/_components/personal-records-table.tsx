@@ -25,6 +25,33 @@ function RankCell({ rank }: { rank: number | null | undefined }) {
   );
 }
 
+/** Unofficial female rank cell: smaller and muted so it carries less visual weight than official ranks. */
+function FemaleRankCell({
+  rank,
+  variant,
+}: {
+  rank: number | null | undefined;
+  variant: "FNR" | "FSR";
+}) {
+  return (
+    <TableCell
+      className={cn(
+        "text-center text-xs tabular-nums text-muted-foreground",
+        rank === 1 &&
+          (variant === "FNR"
+            ? "font-medium text-green-700 dark:text-green-400"
+            : "font-medium text-violet-700 dark:text-violet-400"),
+      )}
+    >
+      {rank === 0 || rank === null ? (
+        <span className="text-muted-foreground font-thin">N/A</span>
+      ) : (
+        rank
+      )}
+    </TableCell>
+  );
+}
+
 function formatSingle(eventId: string, best: number) {
   if (eventId === "333mbf") return formatTime333mbf(best);
   if (eventId === "333fm") return best;
@@ -35,10 +62,12 @@ export function PersonalRecordsTable({
   events,
   personalRecords,
   showStateRank,
+  isFemale = false,
 }: {
   events: { id: string; name: string }[];
   personalRecords: Record<string, PersonalRecordWithStateRank>;
   showStateRank: boolean;
+  isFemale?: boolean;
 }) {
   const records = events.flatMap((event) => {
     const record = personalRecords[event.id];
@@ -50,6 +79,22 @@ export function PersonalRecordsTable({
       <TableHeader>
         <TableRow>
           <TableHead>Evento</TableHead>
+          {isFemale && showStateRank && (
+            <TableHead
+              className="text-center text-xs font-normal text-muted-foreground"
+              title="Ranking estatal femenil (no oficial)"
+            >
+              FSR
+            </TableHead>
+          )}
+          {isFemale && (
+            <TableHead
+              className="text-center text-xs font-normal text-muted-foreground"
+              title="Ranking nacional femenil (no oficial)"
+            >
+              FNR
+            </TableHead>
+          )}
           {showStateRank && <TableHead className="text-center">SR</TableHead>}
           <TableHead className="text-center">NR</TableHead>
           <TableHead className="text-center">CR</TableHead>
@@ -60,6 +105,22 @@ export function PersonalRecordsTable({
           <TableHead className="text-center">CR</TableHead>
           <TableHead className="text-center">NR</TableHead>
           {showStateRank && <TableHead className="text-center">SR</TableHead>}
+          {isFemale && (
+            <TableHead
+              className="text-center text-xs font-normal text-muted-foreground"
+              title="Ranking nacional femenil (no oficial)"
+            >
+              FNR
+            </TableHead>
+          )}
+          {isFemale && showStateRank && (
+            <TableHead
+              className="text-center text-xs font-normal text-muted-foreground"
+              title="Ranking estatal femenil (no oficial)"
+            >
+              FSR
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -69,6 +130,18 @@ export function PersonalRecordsTable({
               <span className={`cubing-icon event-${event.id}`} />
               <span className="ml-2">{event.name}</span>
             </TableCell>
+            {isFemale && showStateRank && (
+              <FemaleRankCell
+                rank={record.single.femaleStateRank}
+                variant="FSR"
+              />
+            )}
+            {isFemale && (
+              <FemaleRankCell
+                rank={record.single.femaleCountryRank}
+                variant="FNR"
+              />
+            )}
             {showStateRank && <RankCell rank={record.single.stateRank} />}
             <RankCell rank={record.single.countryRank} />
             <RankCell rank={record.single.continentRank} />
@@ -85,6 +158,18 @@ export function PersonalRecordsTable({
             <RankCell rank={record.average?.continentRank} />
             <RankCell rank={record.average?.countryRank} />
             {showStateRank && <RankCell rank={record.average?.stateRank} />}
+            {isFemale && (
+              <FemaleRankCell
+                rank={record.average?.femaleCountryRank}
+                variant="FNR"
+              />
+            )}
+            {isFemale && showStateRank && (
+              <FemaleRankCell
+                rank={record.average?.femaleStateRank}
+                variant="FSR"
+              />
+            )}
           </TableRow>
         ))}
       </TableBody>

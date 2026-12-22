@@ -55,6 +55,8 @@ export async function getRankSingles(
         personId: rankSingle.personId,
         stateRank: rankSingle.stateRank,
         countryRank: rankSingle.countryRank,
+        femaleCountryRank: rankSingle.femaleCountryRank,
+        femaleStateRank: rankSingle.femaleStateRank,
         name: person.name,
         best: rankSingle.best,
         state: state.name,

@@ -51,6 +51,8 @@ type RecordWithStateRank = {
   continentRank: number;
   countryRank: number;
   stateRank: number | null;
+  femaleCountryRank: number | null;
+  femaleStateRank: number | null;
 };
 
 export type PersonalRecordWithStateRank = {
@@ -198,6 +200,8 @@ export async function getPersonData(
       continentRank: rankSingle.continentRank,
       countryRank: rankSingle.countryRank,
       stateRank: rankSingle.stateRank,
+      femaleCountryRank: rankSingle.femaleCountryRank,
+      femaleStateRank: rankSingle.femaleStateRank,
     })
     .from(rankSingle)
     .where(eq(rankSingle.personId, wcaId));
@@ -210,6 +214,8 @@ export async function getPersonData(
       continentRank: rankAverage.continentRank,
       countryRank: rankAverage.countryRank,
       stateRank: rankAverage.stateRank,
+      femaleCountryRank: rankAverage.femaleCountryRank,
+      femaleStateRank: rankAverage.femaleStateRank,
     })
     .from(rankAverage)
     .where(eq(rankAverage.personId, wcaId));
@@ -228,6 +234,8 @@ export async function getPersonData(
       continentRank: s.continentRank ?? 0,
       countryRank: s.countryRank ?? 0,
       stateRank: s.stateRank,
+      femaleCountryRank: s.femaleCountryRank,
+      femaleStateRank: s.femaleStateRank,
     };
     personalRecords[s.eventId] = existingRecord;
   }
@@ -244,6 +252,8 @@ export async function getPersonData(
       continentRank: a.continentRank ?? 0,
       countryRank: a.countryRank ?? 0,
       stateRank: a.stateRank,
+      femaleCountryRank: a.femaleCountryRank,
+      femaleStateRank: a.femaleStateRank,
     };
     personalRecords[a.eventId] = existingRecord;
   }

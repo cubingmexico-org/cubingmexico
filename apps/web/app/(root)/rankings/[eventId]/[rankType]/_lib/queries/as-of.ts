@@ -64,10 +64,22 @@ export async function getAsOfRanks(
           sql<number>`rank() over (order by ${personalBests.best} asc)`.as(
             "country_rank",
           ),
-        stateRank:
-          sql<number>`rank() over (partition by ${person.stateId} order by ${personalBests.best} asc)`.as(
-            "state_rank",
-          ),
+        stateRank: sql<
+          number | null
+        >`case when ${person.stateId} is not null then (rank() over (partition by ${person.stateId} order by ${personalBests.best} asc))::int end`.as(
+          "state_rank",
+        ),
+        // Partitioning by gender keeps male competitors out of the female ranking.
+        femaleCountryRank: sql<
+          number | null
+        >`case when ${person.gender} = 'f' then (rank() over (partition by ${person.gender} order by ${personalBests.best} asc))::int end`.as(
+          "female_country_rank",
+        ),
+        femaleStateRank: sql<
+          number | null
+        >`case when ${person.gender} = 'f' and ${person.stateId} is not null then (rank() over (partition by ${person.stateId}, ${person.gender} order by ${personalBests.best} asc))::int end`.as(
+          "female_state_rank",
+        ),
       })
       .from(personalBests)
       .innerJoin(person, eq(personalBests.personId, person.wcaId))
@@ -108,6 +120,8 @@ export async function getAsOfRanks(
         personId: ranked.personId,
         stateRank: ranked.stateRank,
         countryRank: ranked.countryRank,
+        femaleCountryRank: ranked.femaleCountryRank,
+        femaleStateRank: ranked.femaleStateRank,
         name: ranked.name,
         best: ranked.best,
         state: ranked.state,
