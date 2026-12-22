@@ -27,12 +27,13 @@ export function recordBadgeClass(type: string | null | undefined): string {
   return "";
 }
 
-const STRONGER_THAN_PR = new Set(["WR", "NAR", "NR", "SR"]);
+const OFFICIAL_TAGS = new Set(["WR", "NAR", "NR", "SR"]);
 const UNOFFICIAL_FEMALE_TAGS = new Set(["FNR", "FSR"]);
 
 /**
  * Drop PR and unofficial female tags (FNR/FSR) when an official tag
- * (SR/NR/NAR/WR) is already shown. Unofficial FNR/FSR do not suppress PR.
+ * (SR/NR/NAR/WR) is already shown, and drop PR when FNR/FSR is shown
+ * since a personal record is implied.
  */
 export function visibleRecordTags(
   regional?: string | null,
@@ -42,11 +43,15 @@ export function visibleRecordTags(
   const tags = [regional, state, female].filter((tag): tag is string =>
     Boolean(tag),
   );
-  const hasOfficial = tags.some((tag) => STRONGER_THAN_PR.has(tag));
+  const hasOfficial = tags.some((tag) => OFFICIAL_TAGS.has(tag));
   if (hasOfficial) {
     return tags.filter(
       (tag) => tag !== "PR" && !UNOFFICIAL_FEMALE_TAGS.has(tag),
     );
+  }
+  const hasFemaleRecord = tags.some((tag) => UNOFFICIAL_FEMALE_TAGS.has(tag));
+  if (hasFemaleRecord) {
+    return tags.filter((tag) => tag !== "PR");
   }
   return tags;
 }

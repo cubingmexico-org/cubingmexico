@@ -126,69 +126,74 @@ export async function getRankingDeltas(
   rankType: "single" | "average" | "kinch",
   scope: "official" | "all" = "official",
 ): Promise<RankDeltaMap> {
-  const recentDates = await db
-    .selectDistinct({ snapshotDate: rankingSnapshot.snapshotDate })
-    .from(rankingSnapshot)
-    .where(
-      and(
-        eq(rankingSnapshot.eventId, eventId),
-        eq(rankingSnapshot.rankType, rankType),
-        eq(rankingSnapshot.scope, scope),
-      ),
-    )
-    .orderBy(desc(rankingSnapshot.snapshotDate))
-    .limit(2);
+  try {
+    const recentDates = await db
+      .selectDistinct({ snapshotDate: rankingSnapshot.snapshotDate })
+      .from(rankingSnapshot)
+      .where(
+        and(
+          eq(rankingSnapshot.eventId, eventId),
+          eq(rankingSnapshot.rankType, rankType),
+          eq(rankingSnapshot.scope, scope),
+        ),
+      )
+      .orderBy(desc(rankingSnapshot.snapshotDate))
+      .limit(2);
 
-  if (recentDates.length < 2) {
+    if (recentDates.length < 2) {
+      return { national: {}, state: {}, hasHistory: false };
+    }
+
+    const [latestDate, prevDate] = [
+      recentDates[0]!.snapshotDate,
+      recentDates[1]!.snapshotDate,
+    ];
+
+    const rows = await db
+      .select({
+        snapshotDate: rankingSnapshot.snapshotDate,
+        personId: rankingSnapshot.personId,
+        nationalRank: rankingSnapshot.nationalRank,
+        stateRank: rankingSnapshot.stateRank,
+      })
+      .from(rankingSnapshot)
+      .where(
+        and(
+          eq(rankingSnapshot.eventId, eventId),
+          eq(rankingSnapshot.rankType, rankType),
+          eq(rankingSnapshot.scope, scope),
+          inArray(rankingSnapshot.snapshotDate, [latestDate, prevDate]),
+        ),
+      );
+
+    const latest = new Map<string, { nr: number; sr: number | null }>();
+    const prev = new Map<string, { nr: number; sr: number | null }>();
+
+    for (const r of rows) {
+      const target = r.snapshotDate === latestDate ? latest : prev;
+      target.set(r.personId, { nr: r.nationalRank, sr: r.stateRank });
+    }
+
+    const national: Record<string, number | null> = {};
+    const state: Record<string, number | null> = {};
+
+    for (const [personId, cur] of latest.entries()) {
+      const old = prev.get(personId);
+      if (!old) {
+        national[personId] = null;
+        state[personId] = null;
+      } else {
+        national[personId] = old.nr - cur.nr;
+        state[personId] =
+          old.sr != null && cur.sr != null ? old.sr - cur.sr : null;
+      }
+    }
+
+    return { national, state, hasHistory: true };
+  } catch (err) {
+    console.error("[getRankingDeltas] Failed to query ranking_snapshots:", err);
     return { national: {}, state: {}, hasHistory: false };
   }
-
-  const [latestDate, prevDate] = [
-    recentDates[0]!.snapshotDate,
-    recentDates[1]!.snapshotDate,
-  ];
-
-  const rows = await db
-    .select({
-      snapshotDate: rankingSnapshot.snapshotDate,
-      personId: rankingSnapshot.personId,
-      nationalRank: rankingSnapshot.nationalRank,
-      stateRank: rankingSnapshot.stateRank,
-    })
-    .from(rankingSnapshot)
-    .where(
-      and(
-        eq(rankingSnapshot.eventId, eventId),
-        eq(rankingSnapshot.rankType, rankType),
-        eq(rankingSnapshot.scope, scope),
-        inArray(rankingSnapshot.snapshotDate, [latestDate, prevDate]),
-      ),
-    );
-
-  const latest = new Map<string, { nr: number; sr: number | null }>();
-  const prev = new Map<string, { nr: number; sr: number | null }>();
-
-  for (const r of rows) {
-    const target = r.snapshotDate === latestDate ? latest : prev;
-    target.set(r.personId, { nr: r.nationalRank, sr: r.stateRank });
-  }
-
-  const national: Record<string, number | null> = {};
-  const state: Record<string, number | null> = {};
-
-  for (const [personId, cur] of latest.entries()) {
-    const old = prev.get(personId);
-    if (!old) {
-      national[personId] = null;
-      state[personId] = null;
-    } else {
-      national[personId] = old.nr - cur.nr;
-      state[personId] =
-        old.sr != null && cur.sr != null ? old.sr - cur.sr : null;
-    }
-  }
-
-  return { national, state, hasHistory: true };
 }
 
 /**
@@ -200,21 +205,29 @@ export async function getPersonRankingHistory(
   rankType: "single" | "average" | "kinch",
   scope: "official" | "all" = "official",
 ) {
-  return db
-    .select({
-      date: sql<string>`to_char(${rankingSnapshot.snapshotDate}, 'YYYY-MM-DD')`,
-      nationalRank: rankingSnapshot.nationalRank,
-      stateRank: rankingSnapshot.stateRank,
-      value: rankingSnapshot.value,
-    })
-    .from(rankingSnapshot)
-    .where(
-      and(
-        eq(rankingSnapshot.personId, personId),
-        eq(rankingSnapshot.eventId, eventId),
-        eq(rankingSnapshot.rankType, rankType),
-        eq(rankingSnapshot.scope, scope),
-      ),
-    )
-    .orderBy(asc(rankingSnapshot.snapshotDate));
+  try {
+    return await db
+      .select({
+        date: sql<string>`to_char(${rankingSnapshot.snapshotDate}, 'YYYY-MM-DD')`,
+        nationalRank: rankingSnapshot.nationalRank,
+        stateRank: rankingSnapshot.stateRank,
+        value: rankingSnapshot.value,
+      })
+      .from(rankingSnapshot)
+      .where(
+        and(
+          eq(rankingSnapshot.personId, personId),
+          eq(rankingSnapshot.eventId, eventId),
+          eq(rankingSnapshot.rankType, rankType),
+          eq(rankingSnapshot.scope, scope),
+        ),
+      )
+      .orderBy(asc(rankingSnapshot.snapshotDate));
+  } catch (err) {
+    console.error(
+      "[getPersonRankingHistory] Failed to query ranking_snapshots:",
+      err,
+    );
+    return [];
+  }
 }

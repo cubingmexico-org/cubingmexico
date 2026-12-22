@@ -12,6 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
 import { RecordValue } from "@workspace/shared/components/record-badges";
 import {
   forecastFromLiveAttempts,
@@ -425,31 +433,50 @@ export function LiveProjector({
         {currentSlide?.kind === "podium" ? (
           <LiveProjectorPodiumSlide eventId={eventId} entries={podiumEntries} />
         ) : (
-          <table className="w-full border-collapse text-lg">
-            <thead>
-              <tr className="text-left text-zinc-400 border-b border-zinc-800">
-                <th className="w-16 px-3 py-3 text-center">#</th>
-                <th className="px-3 py-3">Competidor</th>
-                <th className="px-3 py-3">Región</th>
+          <Table className="border-collapse text-lg">
+            <TableHeader className="[&_tr]:border-zinc-800">
+              <TableRow className="border-b border-zinc-800 text-left text-zinc-400 hover:bg-transparent">
+                <TableHead className="h-auto w-16 px-3 py-3 text-center text-zinc-400">
+                  #
+                </TableHead>
+                <TableHead className="h-auto px-3 py-3 text-zinc-400">
+                  Competidor
+                </TableHead>
+                <TableHead className="h-auto px-3 py-3 text-zinc-400">
+                  Región
+                </TableHead>
                 {nonemptyCombinedRows ? (
-                  <th className="px-3 py-3">Ronda</th>
+                  <TableHead className="h-auto px-3 py-3 text-zinc-400">
+                    Ronda
+                  </TableHead>
                 ) : null}
                 {Array.from({ length: attemptCount }, (_, i) => (
-                  <th key={i} className="px-3 py-3 text-right tabular-nums">
+                  <TableHead
+                    key={i}
+                    className="h-auto px-3 py-3 text-right text-zinc-400 tabular-nums"
+                  >
                     {i + 1}
-                  </th>
+                  </TableHead>
                 ))}
-                <th className="px-3 py-3 text-right">Avg</th>
-                <th className="px-3 py-3 text-right">Single</th>
+                <TableHead className="h-auto px-3 py-3 text-right text-zinc-400">
+                  Avg
+                </TableHead>
+                <TableHead className="h-auto px-3 py-3 text-right text-zinc-400">
+                  Single
+                </TableHead>
                 {showForecast ? (
                   <>
-                    <th className="px-3 py-3 text-right">BPA</th>
-                    <th className="px-3 py-3 text-right">WPA</th>
+                    <TableHead className="h-auto px-3 py-3 text-right text-zinc-400">
+                      BPA
+                    </TableHead>
+                    <TableHead className="h-auto px-3 py-3 text-right text-zinc-400">
+                      WPA
+                    </TableHead>
                   </>
                 ) : null}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {nonemptyCombinedRows
                 ? pageCombined.map((row, index) => {
                     const competitor = competitorsById.get(row.registrationId);
@@ -476,12 +503,12 @@ export function LiveProjector({
                     );
 
                     return (
-                      <tr
+                      <TableRow
                         key={`${row.result.result_id}-${row.result.round_wcif_id}`}
-                        className="border-b border-zinc-900"
+                        className="border-b border-zinc-900 hover:bg-transparent"
                         style={{ height: ROW_HEIGHT_PX }}
                       >
-                        <td
+                        <TableCell
                           className={
                             showIdentity
                               ? livePlaceCellClassName({
@@ -493,11 +520,11 @@ export function LiveProjector({
                           }
                         >
                           {showIdentity ? placeLabel : null}
-                        </td>
-                        <td className="px-3 font-medium">
+                        </TableCell>
+                        <TableCell className="px-3 font-medium">
                           {showIdentity ? name : null}
-                        </td>
-                        <td className="px-3">
+                        </TableCell>
+                        <TableCell className="px-3">
                           {showIdentity ? (
                             <LiveRegion
                               countryIso2={competitor?.country_iso2}
@@ -507,14 +534,14 @@ export function LiveProjector({
                               nameClassName="text-base text-zinc-300"
                             />
                           ) : null}
-                        </td>
-                        <td className="px-3 text-zinc-400 whitespace-nowrap">
+                        </TableCell>
+                        <TableCell className="px-3 text-zinc-400 whitespace-nowrap">
                           {liveRoundNumberLabel(row.result.round_wcif_id)}
-                        </td>
+                        </TableCell>
                         {Array.from({ length: attemptCount }, (_, i) => {
                           const value = attemptsByNumber.get(i + 1);
                           return (
-                            <td
+                            <TableCell
                               key={i}
                               className="px-3 text-right tabular-nums"
                             >
@@ -527,10 +554,10 @@ export function LiveProjector({
                                   type="single"
                                 />
                               )}
-                            </td>
+                            </TableCell>
                           );
                         })}
-                        <td className="whitespace-nowrap px-3 text-right">
+                        <TableCell className="whitespace-nowrap px-3 text-right">
                           <RecordValue
                             regional={row.result.average_record_tag}
                             state={row.result.stateAverageRecord}
@@ -542,8 +569,8 @@ export function LiveProjector({
                               type="average"
                             />
                           </RecordValue>
-                        </td>
-                        <td className="whitespace-nowrap px-3 text-right">
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 text-right">
                           <RecordValue
                             regional={row.result.single_record_tag}
                             state={row.result.stateSingleRecord}
@@ -555,8 +582,8 @@ export function LiveProjector({
                               type="single"
                             />
                           </RecordValue>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 : pageResults.map((result) => {
@@ -588,12 +615,12 @@ export function LiveProjector({
                         : null;
 
                     return (
-                      <tr
+                      <TableRow
                         key={result.result_id}
-                        className="border-b border-zinc-900"
+                        className="border-b border-zinc-900 hover:bg-transparent"
                         style={{ height: ROW_HEIGHT_PX }}
                       >
-                        <td
+                        <TableCell
                           className={livePlaceCellClassName({
                             advancement,
                             medal,
@@ -601,9 +628,11 @@ export function LiveProjector({
                           })}
                         >
                           {placeLabel}
-                        </td>
-                        <td className="px-3 font-medium">{name}</td>
-                        <td className="px-3">
+                        </TableCell>
+                        <TableCell className="px-3 font-medium">
+                          {name}
+                        </TableCell>
+                        <TableCell className="px-3">
                           <LiveRegion
                             countryIso2={competitor?.country_iso2}
                             stateId={competitor?.stateId}
@@ -611,11 +640,11 @@ export function LiveProjector({
                             size={18}
                             nameClassName="text-base text-zinc-300"
                           />
-                        </td>
+                        </TableCell>
                         {Array.from({ length: attemptCount }, (_, i) => {
                           const value = attemptsByNumber.get(i + 1);
                           return (
-                            <td
+                            <TableCell
                               key={i}
                               className="px-3 text-right tabular-nums"
                             >
@@ -628,10 +657,10 @@ export function LiveProjector({
                                   type="single"
                                 />
                               )}
-                            </td>
+                            </TableCell>
                           );
                         })}
-                        <td className="whitespace-nowrap px-3 text-right">
+                        <TableCell className="whitespace-nowrap px-3 text-right">
                           <RecordValue
                             regional={result.average_record_tag}
                             state={result.stateAverageRecord}
@@ -643,8 +672,8 @@ export function LiveProjector({
                               type="average"
                             />
                           </RecordValue>
-                        </td>
-                        <td className="whitespace-nowrap px-3 text-right">
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap px-3 text-right">
                           <RecordValue
                             regional={result.single_record_tag}
                             state={result.stateSingleRecord}
@@ -656,32 +685,32 @@ export function LiveProjector({
                               type="single"
                             />
                           </RecordValue>
-                        </td>
+                        </TableCell>
                         {forecast ? (
                           <>
-                            <td className="whitespace-nowrap px-3 text-right">
+                            <TableCell className="whitespace-nowrap px-3 text-right">
                               <LiveResultValue
                                 eventId={eventId}
                                 value={forecast.bpa}
                                 type="average"
                                 muted
                               />
-                            </td>
-                            <td className="whitespace-nowrap px-3 text-right">
+                            </TableCell>
+                            <TableCell className="whitespace-nowrap px-3 text-right">
                               <LiveResultValue
                                 eventId={eventId}
                                 value={forecast.wpa}
                                 type="average"
                                 muted
                               />
-                            </td>
+                            </TableCell>
                           </>
                         ) : null}
-                      </tr>
+                      </TableRow>
                     );
                   })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
         {!loading && resultsSlideCount === 0 ? (
           <p className="p-8 text-center text-zinc-400">

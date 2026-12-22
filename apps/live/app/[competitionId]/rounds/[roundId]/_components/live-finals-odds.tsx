@@ -8,6 +8,14 @@ import {
   type HistoricalCompetitorSolves,
 } from "@workspace/shared/odds";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
 
 export interface LiveOddsCompetitorInput {
   wcaId: string;
@@ -128,44 +136,38 @@ export function LiveFinalsOdds({
                 Calculando probabilidades...
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">#</th>
-                      <th className="px-3 py-2 font-medium">Competidor</th>
-                      <th className="px-3 py-2 font-medium text-right">
-                        Ganar
-                      </th>
-                      <th className="px-3 py-2 font-medium text-right">
-                        Podio
-                      </th>
-                      <th className="px-3 py-2 font-medium text-right">
-                        Pos. esp.
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {results.map((r, idx) => (
-                      <tr key={r.id} className="border-t">
-                        <td className="px-3 py-1.5 text-muted-foreground">
-                          {idx + 1}
-                        </td>
-                        <td className="px-3 py-1.5 font-medium">{r.name}</td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                          {formatPct(r.winProbability)}
-                        </td>
-                        <td className="px-3 py-1.5 text-right">
-                          {formatPct(r.podiumProbability)}
-                        </td>
-                        <td className="px-3 py-1.5 text-right">
-                          {r.expectedRank.toFixed(2)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="px-3">#</TableHead>
+                    <TableHead className="px-3">Competidor</TableHead>
+                    <TableHead className="px-3 text-right">Ganar</TableHead>
+                    <TableHead className="px-3 text-right">Podio</TableHead>
+                    <TableHead className="px-3 text-right">Pos. esp.</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {results.map((r, idx) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="px-3 py-1.5 text-muted-foreground">
+                        {idx + 1}
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 font-medium">
+                        {r.name}
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                        {formatPct(r.winProbability)}
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right">
+                        {formatPct(r.podiumProbability)}
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right">
+                        {r.expectedRank.toFixed(2)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </>
         )}
