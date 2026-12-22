@@ -176,6 +176,27 @@ export function isLiveFinalRound(
   });
 }
 
+/**
+ * True when no earlier round exists for the same event in `roundIds`.
+ * Returns false if the list is empty.
+ */
+export function isLiveFirstRound(
+  roundId: string,
+  roundIds: readonly string[],
+): boolean {
+  if (roundIds.length === 0) return false;
+  const parsed = parseLiveRoundId(roundId);
+  if (!parsed) return false;
+  return !roundIds.some((id) => {
+    const other = parseLiveRoundId(id);
+    return (
+      other != null &&
+      other.eventId === parsed.eventId &&
+      other.roundNumber < parsed.roundNumber
+    );
+  });
+}
+
 export type LiveMedalPlace = 1 | 2 | 3;
 
 /** True when at least one competitor still has no place assigned. */

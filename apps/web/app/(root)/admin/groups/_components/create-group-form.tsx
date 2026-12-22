@@ -6,6 +6,14 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
+import type { GroupKind } from "@workspace/db/schema";
 import { createGroupAction } from "@/app/(root)/groups/_lib/actions";
 import { groupIdFromName } from "@/lib/groups";
 
@@ -15,9 +23,11 @@ export function CreateGroupForm() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
+  const [kind, setKind] = useState<GroupKind>("community");
 
   function resetForm(form: HTMLFormElement) {
     form.reset();
+    setKind("community");
     setName("");
     setSlug("");
     setSlugEdited(false);
@@ -34,9 +44,7 @@ export function CreateGroupForm() {
         startTransition(async () => {
           const result = await createGroupAction({
             id,
-            kind: String(form.get("kind") ?? "community") as
-              | "community"
-              | "sponsor",
+            kind,
             name: String(form.get("name") ?? ""),
             description: String(form.get("description") ?? "") || null,
             regionLabel: String(form.get("regionLabel") ?? "") || null,
@@ -54,15 +62,19 @@ export function CreateGroupForm() {
     >
       <div className="space-y-2">
         <Label htmlFor="kind">Tipo</Label>
-        <select
-          id="kind"
+        <Select
           name="kind"
-          defaultValue="community"
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+          value={kind}
+          onValueChange={(value) => setKind(value as GroupKind)}
         >
-          <option value="community">Comunidad</option>
-          <option value="sponsor">Patrocinador</option>
-        </select>
+          <SelectTrigger id="kind" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="community">Comunidad</SelectItem>
+            <SelectItem value="sponsor">Patrocinador</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       <div className="space-y-2">
         <Label htmlFor="name">Nombre</Label>

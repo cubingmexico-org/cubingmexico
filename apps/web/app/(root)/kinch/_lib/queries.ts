@@ -9,6 +9,10 @@ import { type GetKinchSinglesSchema } from "./validations";
 import { cacheLife, cacheTag } from "next/cache";
 import type { EventScope } from "@/lib/constants";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
+import {
+  rankingCategoryFromParam,
+  type RankingCategory,
+} from "@/lib/search-params";
 
 export async function getKinchRanks(input: GetKinchSinglesSchema) {
   cacheLife("days");
@@ -18,6 +22,7 @@ export async function getKinchRanks(input: GetKinchSinglesSchema) {
 
   const where = and(
     eq(kinchRanks.scope, eventScopeFromDeprecated(input.deprecated)),
+    eq(kinchRanks.category, rankingCategoryFromParam(input.ranking)),
     input.name ? accentInsensitiveContains(person.name, input.name) : undefined,
     input.state.length > 0 ? inArray(state.name, input.state) : undefined,
     input.gender.length > 0 ? inArray(person.gender, input.gender) : undefined,
@@ -81,7 +86,10 @@ export async function getKinchRanks(input: GetKinchSinglesSchema) {
   return { data, pageCount };
 }
 
-export async function getKinchRanksStateCounts(scope: EventScope) {
+export async function getKinchRanksStateCounts(
+  scope: EventScope,
+  category: RankingCategory = "general",
+) {
   cacheLife("days");
   cacheTag("kinch-ranks-state-counts");
 
@@ -93,7 +101,7 @@ export async function getKinchRanksStateCounts(scope: EventScope) {
     .from(kinchRanks)
     .innerJoin(person, eq(kinchRanks.personId, person.wcaId))
     .leftJoin(state, eq(person.stateId, state.id))
-    .where(eq(kinchRanks.scope, scope))
+    .where(and(eq(kinchRanks.scope, scope), eq(kinchRanks.category, category)))
     .groupBy(state.name)
     .having(gt(count(), 0))
     .orderBy(state.name)
@@ -109,7 +117,10 @@ export async function getKinchRanksStateCounts(scope: EventScope) {
     );
 }
 
-export async function getKinchRanksGenderCounts(scope: EventScope) {
+export async function getKinchRanksGenderCounts(
+  scope: EventScope,
+  category: RankingCategory = "general",
+) {
   cacheLife("days");
   cacheTag("kinch-ranks-gender-counts");
 
@@ -120,7 +131,7 @@ export async function getKinchRanksGenderCounts(scope: EventScope) {
     })
     .from(kinchRanks)
     .innerJoin(person, eq(kinchRanks.personId, person.wcaId))
-    .where(eq(kinchRanks.scope, scope))
+    .where(and(eq(kinchRanks.scope, scope), eq(kinchRanks.category, category)))
     .groupBy(person.gender)
     .having(gt(count(), 0))
     .orderBy(person.gender)

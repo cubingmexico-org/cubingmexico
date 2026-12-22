@@ -4,6 +4,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
+import { Badge } from "@workspace/ui/components/badge";
 import "@cubing/icons";
 import { getCompetitionLogosByIds } from "@/db/queries";
 import { CompetitionList } from "@/components/competition-list";
@@ -48,36 +49,27 @@ export default async function Page(): Promise<React.JSX.Element> {
 
       <div className="container mx-auto px-4 py-8">
         <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground">
-            <TabsTrigger
-              value="upcoming"
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex-1"
-            >
+          <TabsList className="h-11 w-full">
+            <TabsTrigger value="upcoming">
               <span className="hidden sm:inline">📅</span>
               Próximas
-              <span className="ml-1.5 rounded-full bg-green-500/10 px-2 py-0.5 text-xs font-semibold text-green-600 dark:text-green-400">
+              <Badge className="ml-1.5 rounded-full bg-green-500/10 font-semibold text-green-600 dark:text-green-400">
                 {upcomingCompetitions.length}
-              </span>
+              </Badge>
             </TabsTrigger>
-            <TabsTrigger
-              value="ongoing"
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex-1"
-            >
+            <TabsTrigger value="ongoing">
               <span className="hidden sm:inline">🎯</span>
               En Curso
-              <span className="ml-1.5 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
+              <Badge className="ml-1.5 rounded-full bg-blue-500/10 font-semibold text-blue-600 dark:text-blue-400">
                 {onGoingCompetitions.length}
-              </span>
+              </Badge>
             </TabsTrigger>
-            <TabsTrigger
-              value="past"
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm flex-1"
-            >
+            <TabsTrigger value="past">
               <span className="hidden sm:inline">📚</span>
               Pasadas
-              <span className="ml-1.5 rounded-full bg-slate-500/10 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <Badge className="ml-1.5 rounded-full bg-slate-500/10 font-semibold text-slate-600 dark:text-slate-400">
                 {pastCompetitions.length}
-              </span>
+              </Badge>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="upcoming" className="mt-8">

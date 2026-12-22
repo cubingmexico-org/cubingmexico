@@ -202,6 +202,7 @@
     "steps"
   ],
   "kinch_ranks": [
+    "category",
     "events",
     "overall",
     "person_id",
@@ -321,6 +322,7 @@
     "scope"
   ],
   "sum_of_ranks": [
+    "category",
     "events",
     "overall",
     "person_id",

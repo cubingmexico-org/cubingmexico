@@ -167,7 +167,10 @@ async function PersonPageContent({
     regionalRecords,
   } = personData;
   const showRecordsTab =
-    regionalRecords.total > 0 || (regionalRecords.state ?? 0) > 0;
+    regionalRecords.total > 0 ||
+    (regionalRecords.state ?? 0) > 0 ||
+    (regionalRecords.femaleNational ?? 0) > 0 ||
+    (regionalRecords.femaleState ?? 0) > 0;
 
   return (
     <>
@@ -270,7 +273,11 @@ async function PersonPageContent({
           showStateRank={Boolean(person.state)}
         />
       )}
-      <PersonSummaryTables medals={medals} regionalRecords={regionalRecords} />
+      <PersonSummaryTables
+        medals={medals}
+        regionalRecords={regionalRecords}
+        showFemaleRecords={person.gender === "f"}
+      />
       {showUnofficialTab && (
         <UnofficialHonorsTables honors={unofficialHonors} />
       )}

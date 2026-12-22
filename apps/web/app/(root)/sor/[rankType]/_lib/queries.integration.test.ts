@@ -3,7 +3,10 @@ import { insertPerson, insertSumOfRanks } from "@/test/factories";
 import { getSOR, getSORGenderCounts, getSORStateCounts } from "./queries";
 import type { GetSORSinglesSchema } from "./validations";
 
-function sorInput(deprecated: boolean): GetSORSinglesSchema {
+function sorInput(
+  deprecated: boolean,
+  ranking: GetSORSinglesSchema["ranking"] = "general",
+): GetSORSinglesSchema {
   return {
     page: 1,
     perPage: 10,
@@ -14,6 +17,7 @@ function sorInput(deprecated: boolean): GetSORSinglesSchema {
     filters: [],
     joinOperator: "and",
     deprecated,
+    ranking,
   } as GetSORSinglesSchema;
 }
 
@@ -45,6 +49,13 @@ beforeEach(async () => {
     scope: "official",
     overall: 40,
   });
+  await insertSumOfRanks({
+    personId: "2020AAAA01",
+    resultType: "single",
+    scope: "official",
+    category: "female",
+    overall: 5,
+  });
 });
 
 describe("getSOR", () => {
@@ -69,6 +80,13 @@ describe("getSOR", () => {
       ["2020BBBB01", 40],
     ]);
   });
+
+  it("reads only the female rows with ranking=femenil", async () => {
+    const { data } = await getSOR(sorInput(false, "femenil"), "single");
+    expect(data.map((row) => [row.personId, row.overall])).toEqual([
+      ["2020AAAA01", 5],
+    ]);
+  });
 });
 
 describe("SOR facet counts", () => {
@@ -85,5 +103,12 @@ describe("SOR facet counts", () => {
   it("counts genders per scope", async () => {
     expect(await getSORGenderCounts("single", "official")).toEqual({ f: 1 });
     expect(await getSORGenderCounts("single", "all")).toEqual({ f: 1, m: 1 });
+  });
+
+  it("counts only the requested category", async () => {
+    expect(await getSORStateCounts("single", "all", "female")).toEqual({});
+    expect(await getSORGenderCounts("single", "official", "female")).toEqual({
+      f: 1,
+    });
   });
 });

@@ -52,11 +52,24 @@ def test_events_subquery_per_scope():
 
 
 @pytest.mark.parametrize("scope", EVENT_SCOPES)
-def test_derived_queries_use_scope_events(scope):
-    assert events_subquery(scope) in _sum_of_ranks_query("ranks_single", scope)
-    kinch = _kinch_query(scope)
+@pytest.mark.parametrize("category", ["general", "female"])
+def test_derived_queries_use_scope_events(scope, category):
+    assert events_subquery(scope) in _sum_of_ranks_query("ranks_single", scope, category)
+    kinch = _kinch_query(scope, category)
     assert events_subquery(scope) in kinch
     assert "'333mbo'" in kinch
+
+
+def test_female_queries_use_female_ranks_and_women_only():
+    sor = _sum_of_ranks_query("ranks_single", "official", "female")
+    assert "female_country_rank" in sor
+    assert "gender = 'f'" in sor
+    kinch = _kinch_query("official", "female")
+    assert "female_country_rank = 1" in kinch
+    assert "gender = 'f'" in kinch
+
+    assert "female_country_rank" not in _sum_of_ranks_query("ranks_single", "official")
+    assert "female_country_rank" not in _kinch_query("official")
 
 
 @pytest.mark.parametrize("scope", EVENT_SCOPES)

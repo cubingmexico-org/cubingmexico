@@ -44,9 +44,12 @@ export function AssignmentItem({
             {row.activityName}
           </span>
           {row.groupNumber != null ? (
-            <span className="rounded-md bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground ring-1 ring-border">
+            <Badge
+              variant="outline"
+              className="bg-background px-1.5 text-muted-foreground"
+            >
               Grupo {row.groupNumber}
-            </span>
+            </Badge>
           ) : null}
           {row.orphan ? (
             <Badge variant="destructive">Sin actividad</Badge>

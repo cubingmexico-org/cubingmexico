@@ -16,6 +16,7 @@ import { disposeLeafletMap } from "@/lib/dispose-leaflet-map";
 import { getMapTileConfig } from "@/lib/map-tiles";
 import { normalizeSearchText } from "@/lib/search";
 import { StateLabel } from "@workspace/shared/components/state-flag";
+import { Button } from "@workspace/ui/components/button";
 
 interface TeamsStateMapProps {
   teams: Team[];
@@ -229,14 +230,16 @@ export function TeamsStateMap({
                       )}
                     </div>
 
-                    <button
-                      className="ml-4 px-3 py-1 rounded bg-teal-600 text-white text-sm hover:bg-teal-700 transition-colors hover:cursor-pointer"
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="ml-4 bg-teal-600 text-white hover:bg-teal-700"
                       onClick={() => {
                         router.push(`/teams/${team.id}`);
                       }}
                     >
                       Ver Team
-                    </button>
+                    </Button>
                   </div>
                 </div>,
               );

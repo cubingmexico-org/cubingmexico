@@ -18,7 +18,10 @@ import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import { LiveResultValue } from "../../../_components/live-result-value";
 import { liveCompetitorHref } from "@/lib/competitor-person-id";
 import { LiveShareButton } from "../../../_components/share/live-share-button";
-import { buildRecordsShareCard } from "../../../_components/share/live-share-data";
+import {
+  buildFemaleRecordsShareCard,
+  buildRecordsShareCard,
+} from "../../../_components/share/live-share-data";
 
 type LiveRecordsPayload = {
   competition: LiveCompetitionMeta;
@@ -202,9 +205,21 @@ export function LiveRecordsView({
 
       {unofficialFemaleRecords.length > 0 ? (
         <div className="space-y-3 pt-2">
-          <h3 className="text-sm font-medium text-muted-foreground">
-            Récords femeniles
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Récords femeniles
+            </h3>
+            <LiveShareButton
+              competitionId={competitionId}
+              path="records"
+              title="Récords femeniles"
+              filename={`${competitionId}-female-records`}
+              card={buildFemaleRecordsShareCard({
+                competitionName: data.competition.name,
+                records: unofficialFemaleRecords,
+              })}
+            />
+          </div>
           <RecordsTable
             competitionId={competitionId}
             records={unofficialFemaleRecords}

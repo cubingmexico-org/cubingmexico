@@ -10,6 +10,7 @@ import {
 } from "@/components/odds/odds-date-range-filter";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Label } from "@workspace/ui/components/label";
 import type { OddsEventCompetitors } from "../_lib/queries";
 
 /** Competitors pre-selected when an event is opened (best global positions first). */
@@ -175,8 +176,8 @@ export function CompetitionOddsPanel({
             const disabled = !checked && selectedIds.length >= MAX_SELECTION;
             return (
               <li key={c.wcaId}>
-                <label
-                  className={`flex items-center gap-2 text-sm ${
+                <Label
+                  className={`font-normal ${
                     disabled ? "opacity-50" : "cursor-pointer"
                   }`}
                 >
@@ -193,7 +194,7 @@ export function CompetitionOddsPanel({
                       #{c.globalPos}
                     </span>
                   )}
-                </label>
+                </Label>
               </li>
             );
           })}

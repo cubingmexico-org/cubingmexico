@@ -44,6 +44,7 @@ function CountsTable({
 export function PersonSummaryTables({
   medals,
   regionalRecords,
+  showFemaleRecords = false,
 }: {
   medals: { gold: number; silver: number; bronze: number };
   regionalRecords: {
@@ -51,7 +52,11 @@ export function PersonSummaryTables({
     continental: number;
     national: number;
     state?: number | null;
+    femaleNational?: number | null;
+    femaleState?: number | null;
   };
+  /** Adds the unofficial FNR / FSR counters (female competitors). */
+  showFemaleRecords?: boolean;
 }) {
   return (
     <div className="grid md:grid-cols-2 grid-cols-1 gap-4 mt-6">
@@ -70,6 +75,12 @@ export function PersonSummaryTables({
           { label: "CR", value: regionalRecords.continental },
           { label: "NR", value: regionalRecords.national },
           { label: "SR", value: regionalRecords.state ?? 0 },
+          ...(showFemaleRecords
+            ? [
+                { label: "FNR", value: regionalRecords.femaleNational ?? 0 },
+                { label: "FSR", value: regionalRecords.femaleState ?? 0 },
+              ]
+            : []),
         ]}
       />
     </div>

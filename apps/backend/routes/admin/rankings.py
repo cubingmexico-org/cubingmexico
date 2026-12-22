@@ -17,15 +17,21 @@ from common import (
 from nemesis_stats import compute_nemesis_stats
 from routes.admin.blueprint import admin_bp
 
+# "general": everyone, ranked against the national record / national ranks.
+# "female": women only, ranked against the FNR / female national ranks.
+RANKING_CATEGORIES = ("general", "female")
 
-def _sum_of_ranks_query(ranks_table, scope):
+
+def _sum_of_ranks_query(ranks_table, scope, category="general"):
+    rank_column = "female_country_rank" if category == "female" else "country_rank"
+    people_filter = "WHERE gender = 'f'" if category == "female" else ""
     return f"""
         WITH all_events AS (
           SELECT DISTINCT event_id FROM {ranks_table}
           WHERE event_id IN {events_subquery(scope)}
         ),
         all_people AS (
-          SELECT DISTINCT wca_id, name FROM persons
+          SELECT DISTINCT wca_id, name FROM persons {people_filter}
         ),
         people_events AS (
           SELECT all_people.wca_id, all_people.name, all_events.event_id
@@ -37,16 +43,16 @@ def _sum_of_ranks_query(ranks_table, scope):
           json_agg(
             json_build_object(
               'eventId', pe.event_id,
-              'countryRank', COALESCE(NULLIF(r.country_rank, 0), wr.worst_rank),
-              'completed', CASE WHEN r.country_rank IS NULL OR r.country_rank = 0 THEN false ELSE true END
+              'countryRank', COALESCE(NULLIF(r.{rank_column}, 0), wr.worst_rank),
+              'completed', CASE WHEN r.{rank_column} IS NULL OR r.{rank_column} = 0 THEN false ELSE true END
             )
           ) AS events,
-          SUM(COALESCE(NULLIF(r.country_rank, 0), wr.worst_rank)) AS overall
+          SUM(COALESCE(NULLIF(r.{rank_column}, 0), wr.worst_rank)) AS overall
         FROM people_events pe
         LEFT JOIN {ranks_table} r
             ON pe.wca_id = r.person_id AND pe.event_id = r.event_id
         LEFT JOIN (
-          SELECT event_id, MAX(country_rank) + 1 AS worst_rank
+          SELECT event_id, COALESCE(MAX({rank_column}), 0) + 1 AS worst_rank
           FROM {ranks_table}
           GROUP BY event_id
         ) AS wr
@@ -56,25 +62,31 @@ def _sum_of_ranks_query(ranks_table, scope):
         """
 
 
-def _compute_sum_of_ranks(cur, result_type, scope):
+def _compute_sum_of_ranks(cur, result_type, scope, category="general"):
     ranks_table = "ranks_single" if result_type == "single" else "ranks_average"
-    log.info("Deleting existing sum_of_ranks records (%s, %s)", result_type, scope)
+    log.info("Deleting existing sum_of_ranks records (%s, %s, %s)", result_type, scope, category)
     cur.execute(
-        "DELETE FROM sum_of_ranks WHERE result_type = %s AND scope = %s",
-        (result_type, scope),
+        "DELETE FROM sum_of_ranks WHERE result_type = %s AND scope = %s AND category = %s",
+        (result_type, scope, category),
     )
-    cur.execute(_sum_of_ranks_query(ranks_table, scope))
+    cur.execute(_sum_of_ranks_query(ranks_table, scope, category))
     persons = cur.fetchall()
-    log.info("Fetched %s record(s) for %s results (%s)", len(persons), result_type, scope)
+    log.info(
+        "Fetched %s record(s) for %s results (%s, %s)",
+        len(persons),
+        result_type,
+        scope,
+        category,
+    )
     rows_to_insert = [
-        (rank, row.wca_id, result_type, scope, row.overall, Jsonb(row.events))
+        (rank, row.wca_id, result_type, scope, category, row.overall, Jsonb(row.events))
         for rank, row in enumerate(persons, start=1)
     ]
     if rows_to_insert:
         execute_values(
             cur,
             """
-            INSERT INTO sum_of_ranks (rank, person_id, result_type, scope, overall, events)
+            INSERT INTO sum_of_ranks (rank, person_id, result_type, scope, category, overall, events)
             VALUES %s
             """,
             rows_to_insert,
@@ -85,9 +97,10 @@ def run_update_sum_of_ranks():
     log.info("Starting sum of ranks update")
     for scope in EVENT_SCOPES:
         for result_type in ("single", "average"):
-            with get_connection() as conn:
-                with conn.cursor(row_factory=named_row) as cur:
-                    _compute_sum_of_ranks(cur, result_type, scope)
+            for category in RANKING_CATEGORIES:
+                with get_connection() as conn:
+                    with conn.cursor(row_factory=named_row) as cur:
+                        _compute_sum_of_ranks(cur, result_type, scope, category)
     log.info("Sum of ranks updated successfully")
     return {"message": "Sum of ranks updated successfully"}
 
@@ -98,10 +111,21 @@ def update_sum_of_ranks():
     return job_response(run_update_sum_of_ranks, "Error updating sum of ranks")
 
 
-def _kinch_query(scope):
+def _kinch_query(scope, category="general"):
     single_events = ",".join(f"'{e}'" for e in SINGLE_EVENTS)
     skipped_events = ",".join(f"'{e}'" for e in KINCH_SKIPPED_EVENTS)
     scope_events = events_subquery(scope)
+    record_rank_column = "female_country_rank" if category == "female" else "country_rank"
+    persons_cte = (
+        """
+          SELECT DISTINCT rs.person_id
+          FROM ranks_single rs
+          JOIN persons p ON p.wca_id = rs.person_id
+          WHERE p.gender = 'f'
+        """
+        if category == "female"
+        else "SELECT DISTINCT person_id FROM ranks_single"
+    )
     return f"""
         WITH PersonalRecords AS (
           SELECT
@@ -128,7 +152,7 @@ def _kinch_query(scope):
             MIN(best) AS national_best,
             'average' AS type
           FROM ranks_average
-          WHERE country_rank = 1 AND event_id IN {scope_events}
+          WHERE {record_rank_column} = 1 AND event_id IN {scope_events}
           GROUP BY event_id
           UNION ALL
           SELECT
@@ -136,11 +160,11 @@ def _kinch_query(scope):
             MIN(best) AS national_best,
             'single' AS type
           FROM ranks_single
-          WHERE country_rank = 1 AND event_id IN ({single_events})
+          WHERE {record_rank_column} = 1 AND event_id IN ({single_events})
           GROUP BY event_id
         ),
         Persons AS (
-          SELECT DISTINCT person_id FROM ranks_single
+          {persons_cte}
         ),
         Events AS (
           SELECT id FROM events WHERE id IN {scope_events} AND id NOT IN ({skipped_events})
@@ -186,20 +210,23 @@ def _kinch_query(scope):
         """
 
 
-def _compute_kinch_ranks(cur, scope):
-    log.info("Deleting existing kinch_ranks records (%s)", scope)
-    cur.execute("DELETE FROM kinch_ranks WHERE scope = %s", (scope,))
-    cur.execute(_kinch_query(scope))
+def _compute_kinch_ranks(cur, scope, category="general"):
+    log.info("Deleting existing kinch_ranks records (%s, %s)", scope, category)
+    cur.execute(
+        "DELETE FROM kinch_ranks WHERE scope = %s AND category = %s",
+        (scope, category),
+    )
+    cur.execute(_kinch_query(scope, category))
     persons = cur.fetchall()
-    log.info("Fetched %s record(s) for kinch ranks (%s)", len(persons), scope)
+    log.info("Fetched %s record(s) for kinch ranks (%s, %s)", len(persons), scope, category)
     rows_to_insert = [
-        (rank, row.id, scope, row.overall, Jsonb(row.events)) for rank, row in enumerate(persons, start=1)
+        (rank, row.id, scope, category, row.overall, Jsonb(row.events)) for rank, row in enumerate(persons, start=1)
     ]
     if rows_to_insert:
         execute_values(
             cur,
             """
-            INSERT INTO kinch_ranks (rank, person_id, scope, overall, events)
+            INSERT INTO kinch_ranks (rank, person_id, scope, category, overall, events)
             VALUES %s
             """,
             rows_to_insert,
@@ -209,9 +236,10 @@ def _compute_kinch_ranks(cur, scope):
 def run_update_kinch_ranks():
     log.info("Starting kinch ranks update")
     for scope in EVENT_SCOPES:
-        with get_connection() as conn:
-            with conn.cursor(row_factory=named_row) as cur:
-                _compute_kinch_ranks(cur, scope)
+        for category in RANKING_CATEGORIES:
+            with get_connection() as conn:
+                with conn.cursor(row_factory=named_row) as cur:
+                    _compute_kinch_ranks(cur, scope, category)
     log.info("Kinch ranks updated successfully")
     return {"message": "Kinch ranks updated successfully"}
 
@@ -499,7 +527,7 @@ def _record_kinch_ranking_snapshots(cur, snapshot_date, scope="official"):
             k.overall::double precision
         FROM kinch_ranks k
         JOIN persons p ON p.wca_id = k.person_id
-        WHERE k.scope = %s
+        WHERE k.scope = %s AND k.category = 'general'
         ON CONFLICT (snapshot_date, event_id, rank_type, scope, person_id)
         DO UPDATE SET
             national_rank = EXCLUDED.national_rank,

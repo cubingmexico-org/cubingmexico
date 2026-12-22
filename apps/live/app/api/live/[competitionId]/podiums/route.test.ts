@@ -250,6 +250,68 @@ describe("GET /api/live/[competitionId]/podiums", () => {
     expect(getAuthorizedBirthdates).not.toHaveBeenCalled();
   });
 
+  it("takes female podiums from first rounds when round=first", async () => {
+    setUpFinal(TWO_COMPETITORS);
+    fetchLiveRoundDetails.mockResolvedValue({
+      ...finalRound(TWO_COMPETITORS),
+      id: "333-r1",
+      round_id: 1,
+    });
+    getPublicWcif.mockResolvedValue({
+      persons: [
+        { registrantId: 1, gender: "f" },
+        { registrantId: 2, gender: "m" },
+      ],
+    });
+
+    const response = await request("FemaleFirst", "?podium=female&round=first");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(fetchLiveRoundDetails).toHaveBeenCalledWith("FemaleFirst", "333-r1");
+    expect(body.data.groups[0].roundId).toBe("333-r1");
+    expect(body.data.groups[0].entries[0]).toMatchObject({
+      place: 1,
+      competitor: { name: "Ada" },
+    });
+  });
+
+  it("returns a newcomer podium filtered to competitors without a WCA ID", async () => {
+    setUpFinal(TWO_COMPETITORS);
+    fetchLiveRoundDetails.mockResolvedValue({
+      ...finalRound(TWO_COMPETITORS),
+      competitors: [
+        {
+          id: 1,
+          user_id: 1,
+          registrant_id: 1,
+          name: "Ada",
+          country_iso2: "MX",
+          wca_id: null,
+        },
+        {
+          id: 2,
+          user_id: 2,
+          registrant_id: 2,
+          name: "Bea",
+          country_iso2: "MX",
+          wca_id: "2020BEAA01",
+        },
+      ],
+    });
+
+    const response = await request("NewcomerCup", "?podium=newcomer");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(FINISHED_HEADERS);
+    expect(body.data.groups[0].entries).toHaveLength(1);
+    expect(body.data.groups[0].entries[0]).toMatchObject({
+      place: 1,
+      competitor: { name: "Ada" },
+    });
+  });
+
   it("returns 401 for an age podium when nobody is signed in", async () => {
     setUpFinal(TWO_COMPETITORS);
 

@@ -1,11 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import { createTeamAction } from "@/app/(root)/admin/_lib/actions";
 
 export function CreateTeamForm({
@@ -15,6 +22,10 @@ export function CreateTeamForm({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [stateId, setStateId] = useState(states[0]?.id ?? "");
+  const selectedStateId = states.some((item) => item.id === stateId)
+    ? stateId
+    : (states[0]?.id ?? "");
 
   if (states.length === 0) {
     return (
@@ -31,10 +42,9 @@ export function CreateTeamForm({
         event.preventDefault();
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
-        const stateId = String(form.get("stateId") ?? "");
         startTransition(async () => {
           const result = await createTeamAction({
-            stateId,
+            stateId: selectedStateId,
             name: String(form.get("name") ?? ""),
             description: String(form.get("description") ?? "") || null,
           });
@@ -50,19 +60,23 @@ export function CreateTeamForm({
     >
       <div className="space-y-2">
         <Label htmlFor="stateId">Estado</Label>
-        <select
-          id="stateId"
+        <Select
           name="stateId"
           required
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-          defaultValue={states[0]?.id}
+          value={selectedStateId}
+          onValueChange={setStateId}
         >
-          {states.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} ({item.id})
-            </option>
-          ))}
-        </select>
+          <SelectTrigger id="stateId" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {states.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name} ({item.id})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="space-y-2">
         <Label htmlFor="name">Nombre</Label>

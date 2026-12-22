@@ -253,24 +253,40 @@ export async function getRecordHistory(
   cacheTag("records");
 
   const isStateFilter = Boolean(input.state);
+  const isFemaleHistory = input.gender === "f";
   const regionalRecordMarkers = ["NR", "NAR", "WR"] as const;
   const isRegionalMarker = (marker: string | null | undefined) =>
     marker != null &&
     (regionalRecordMarkers as readonly string[]).includes(marker);
+  // FSR history also counts FNRs; FNR history counts only FNRs.
+  const femaleRecordMarkers = isStateFilter ? ["FSR", "FNR"] : ["FNR"];
+  const isFemaleMarker = (marker: string | null | undefined) =>
+    marker != null && femaleRecordMarkers.includes(marker);
 
   // State history mirrors WCA country history: higher markers (NR/NAR/WR) count
   // as state records even though state_* is not dual-tagged on write.
-  const recordCondition = isStateFilter
+  // Female history works the same way: female_* is skipped for results that
+  // already hold an official record, so those markers count too.
+  const recordCondition = isFemaleHistory
     ? or(
-        eq(result.stateSingleRecord, "SR"),
-        eq(result.stateAverageRecord, "SR"),
+        inArray(result.femaleSingleRecord, femaleRecordMarkers),
+        inArray(result.femaleAverageRecord, femaleRecordMarkers),
         inArray(result.regionalSingleRecord, [...regionalRecordMarkers]),
         inArray(result.regionalAverageRecord, [...regionalRecordMarkers]),
+        isStateFilter ? eq(result.stateSingleRecord, "SR") : undefined,
+        isStateFilter ? eq(result.stateAverageRecord, "SR") : undefined,
       )
-    : or(
-        eq(result.regionalSingleRecord, "NR"),
-        eq(result.regionalAverageRecord, "NR"),
-      );
+    : isStateFilter
+      ? or(
+          eq(result.stateSingleRecord, "SR"),
+          eq(result.stateAverageRecord, "SR"),
+          inArray(result.regionalSingleRecord, [...regionalRecordMarkers]),
+          inArray(result.regionalAverageRecord, [...regionalRecordMarkers]),
+        )
+      : or(
+          eq(result.regionalSingleRecord, "NR"),
+          eq(result.regionalAverageRecord, "NR"),
+        );
 
   const where = and(
     recordCondition,
@@ -300,6 +316,8 @@ export async function getRecordHistory(
       regionalAverageRecord: result.regionalAverageRecord,
       stateSingleRecord: result.stateSingleRecord,
       stateAverageRecord: result.stateAverageRecord,
+      femaleSingleRecord: result.femaleSingleRecord,
+      femaleAverageRecord: result.femaleAverageRecord,
     })
     .from(result)
     .innerJoin(person, eq(result.personId, person.wcaId))
@@ -342,14 +360,22 @@ export async function getRecordHistory(
   }, new Map<string, number[]>());
 
   return rows.map((row) => {
-    const isSingleRecord = isStateFilter
-      ? row.stateSingleRecord === "SR" ||
-        isRegionalMarker(row.regionalSingleRecord)
-      : row.regionalSingleRecord === "NR";
-    const isAverageRecord = isStateFilter
-      ? row.stateAverageRecord === "SR" ||
-        isRegionalMarker(row.regionalAverageRecord)
-      : row.regionalAverageRecord === "NR";
+    const isSingleRecord = isFemaleHistory
+      ? isFemaleMarker(row.femaleSingleRecord) ||
+        isRegionalMarker(row.regionalSingleRecord) ||
+        (isStateFilter && row.stateSingleRecord === "SR")
+      : isStateFilter
+        ? row.stateSingleRecord === "SR" ||
+          isRegionalMarker(row.regionalSingleRecord)
+        : row.regionalSingleRecord === "NR";
+    const isAverageRecord = isFemaleHistory
+      ? isFemaleMarker(row.femaleAverageRecord) ||
+        isRegionalMarker(row.regionalAverageRecord) ||
+        (isStateFilter && row.stateAverageRecord === "SR")
+      : isStateFilter
+        ? row.stateAverageRecord === "SR" ||
+          isRegionalMarker(row.regionalAverageRecord)
+        : row.regionalAverageRecord === "NR";
 
     return {
       resultId: row.resultId,

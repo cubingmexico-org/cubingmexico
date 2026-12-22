@@ -240,13 +240,16 @@ export function ParticipationCertificatesTab({
                 className="pl-9 pr-9"
               />
               {searchParticipant && (
-                <button
+                <Button
                   onClick={() => setSearchParticipant("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   type="button"
+                  aria-label="Limpiar búsqueda"
                 >
-                  <XCircle className="h-4 w-4" />
-                </button>
+                  <XCircle />
+                </Button>
               )}
             </div>
             <div className="space-y-4">

@@ -2,6 +2,7 @@ import { eventNames } from "@workspace/shared/events";
 import { mergeDualRoundResults } from "./dual-rounds";
 import {
   isLiveFinalRound,
+  isLiveFirstRound,
   isLiveRoundCompleteForUi,
   liveMedalPlace,
   liveRoundEventId,
@@ -142,7 +143,9 @@ function podiumEntriesForRound(
   return entries;
 }
 
-/** Build podium groups from enriched finals (top 3 settled places). */
+export type LivePodiumRoundSource = "final" | "first";
+
+/** Build podium groups from enriched final or first rounds (top 3 settled places). */
 export function buildLivePodiumGroups(
   rounds: readonly EnrichedLiveRoundDetails[],
   allRoundIds: readonly string[],
@@ -150,10 +153,14 @@ export function buildLivePodiumGroups(
   linkedByRound: ReadonlyMap<string, string[]> = new Map(),
   /** Optional competitor filter; the podium is re-ranked among matches. */
   include?: LivePodiumInclude,
+  /** Which round of each event to pull podiums from. */
+  roundSource: LivePodiumRoundSource = "final",
 ): LivePodiumEventGroup[] {
   const roundsById = new Map(rounds.map((round) => [round.id, round]));
-  const finals = rounds
-    .filter((round) => isLiveFinalRound(round.id, allRoundIds))
+  const isTargetRound =
+    roundSource === "first" ? isLiveFirstRound : isLiveFinalRound;
+  const targetRounds = rounds
+    .filter((round) => isTargetRound(round.id, allRoundIds))
     .map((round): EnrichedLiveRoundDetails => {
       const siblingId = linkedByRound.get(round.id)?.[0];
       const sibling = siblingId ? roundsById.get(siblingId) : undefined;
@@ -179,7 +186,7 @@ export function buildLivePodiumGroups(
 
   const groups: LivePodiumEventGroup[] = [];
 
-  for (const round of finals) {
+  for (const round of targetRounds) {
     const hasPendingPlaces = liveRoundHasPendingPlaces(round.results);
     if (hasPendingPlaces) continue;
 
@@ -389,4 +396,9 @@ export function roundsWorthFetching(
 export function finalRoundIds(rounds: readonly { id: string }[]): string[] {
   const ids = rounds.map((r) => r.id);
   return ids.filter((id) => isLiveFinalRound(id, ids));
+}
+
+export function firstRoundIds(rounds: readonly { id: string }[]): string[] {
+  const ids = rounds.map((r) => r.id);
+  return ids.filter((id) => isLiveFirstRound(id, ids));
 }

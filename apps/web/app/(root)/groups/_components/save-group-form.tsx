@@ -23,11 +23,20 @@ import {
 } from "@workspace/ui/components/card";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select";
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { MEXICAN_STATES } from "@workspace/db/states";
 import type { GroupKind } from "@workspace/db/schema";
 import { groupFormAction } from "../_lib/actions";
+
+const NO_STATE = "none";
 
 type GroupData = {
   id: string;
@@ -81,6 +90,9 @@ export function SaveGroupForm({ group }: { group: GroupData }) {
   });
   const [isActive, setIsActive] = React.useState(
     Boolean(state.defaultValues.isActive),
+  );
+  const [stateId, setStateId] = React.useState(
+    state.defaultValues.stateId || NO_STATE,
   );
 
   return (
@@ -166,20 +178,28 @@ export function SaveGroupForm({ group }: { group: GroupData }) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="stateId">Estado</Label>
-                  <select
-                    id="stateId"
+                  <input
+                    type="hidden"
                     name="stateId"
+                    value={stateId === NO_STATE ? "" : stateId}
+                  />
+                  <Select
+                    value={stateId}
                     disabled={pending}
-                    defaultValue={state.defaultValues.stateId}
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                    onValueChange={setStateId}
                   >
-                    <option value="">Sin estado</option>
-                    {MEXICAN_STATES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="stateId" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_STATE}>Sin estado</SelectItem>
+                      {MEXICAN_STATES.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
