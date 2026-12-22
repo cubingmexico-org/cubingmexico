@@ -969,3 +969,51 @@ export const goal = pgTable(
 );
 
 export type Goal = InferSelectModel<typeof goal>;
+
+/**
+ * Historical national & state ranking snapshots (official events + aggregate "kinch").
+ * Populated nightly by the backend /update-all job and backfilled monthly.
+ */
+export const rankingSnapshot = pgTable(
+  "ranking_snapshots",
+  {
+    snapshotDate: date("snapshot_date").notNull(),
+    /** Official WCA event id (e.g. "333") or "kinch" */
+    eventId: varchar("event_id", { length: 16 }).notNull(),
+    /** "single", "average", or "kinch" */
+    rankType: varchar("rank_type", { length: 10 }).notNull(),
+    /** "official" or "all" */
+    scope: varchar("scope", { length: 10 }).notNull().default("official"),
+    personId: varchar("person_id", { length: 10 })
+      .notNull()
+      .references(() => person.wcaId, { onDelete: "cascade" }),
+    nationalRank: integer("national_rank").notNull(),
+    stateId: varchar("state_id", { length: 3 }).references(() => state.id, {
+      onDelete: "set null",
+    }),
+    stateRank: integer("state_rank"),
+    /** Best result (centiseconds / WCA-encoded) or Kinch score */
+    value: doublePrecision("value").notNull(),
+  },
+  (t) => [
+    primaryKey({
+      columns: [t.snapshotDate, t.eventId, t.rankType, t.scope, t.personId],
+    }),
+    index("ranking_snapshots_person_idx").on(
+      t.personId,
+      t.eventId,
+      t.rankType,
+      t.scope,
+      t.snapshotDate,
+    ),
+    index("ranking_snapshots_event_date_idx").on(
+      t.eventId,
+      t.rankType,
+      t.scope,
+      t.snapshotDate,
+      t.stateId,
+    ),
+  ],
+);
+
+export type RankingSnapshot = InferSelectModel<typeof rankingSnapshot>;

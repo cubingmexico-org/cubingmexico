@@ -225,6 +225,13 @@
       "when": 1797867875222,
       "tag": "0031_competitions_country_index",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797907414538,
+      "tag": "0032_ranking_snapshots",
+      "breakpoints": true
     }
   ]
 }

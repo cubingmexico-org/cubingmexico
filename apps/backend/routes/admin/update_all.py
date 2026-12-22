@@ -15,6 +15,7 @@ from routes.admin.blueprint import admin_bp
 from routes.admin.cubing_contests import run_update_cubing_contests
 from routes.admin.groups import run_update_group_ranks, run_update_group_records
 from routes.admin.rankings import (
+    run_record_ranking_snapshots,
     run_update_kinch_ranks,
     run_update_nemesis_stats,
     run_update_streak_ranks,
@@ -62,6 +63,7 @@ UPDATE_ALL_STEPS = [
     ("update_group_records", run_update_group_records, True),
     ("update_sum_of_ranks", run_update_sum_of_ranks, True),
     ("update_kinch_ranks", run_update_kinch_ranks, True),
+    ("record_ranking_snapshots", run_record_ranking_snapshots, False),
     ("update_streak_ranks", run_update_streak_ranks, True),
     ("update_nemesis_stats", run_update_nemesis_stats, True),
     ("update_cubing_contests", _run_cubing_contests, False),

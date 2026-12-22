@@ -236,6 +236,17 @@
     "state_id",
     "wca_id"
   ],
+  "ranking_snapshots": [
+    "event_id",
+    "national_rank",
+    "person_id",
+    "rank_type",
+    "scope",
+    "snapshot_date",
+    "state_id",
+    "state_rank",
+    "value"
+  ],
   "ranks_average": [
     "best",
     "continent_rank",

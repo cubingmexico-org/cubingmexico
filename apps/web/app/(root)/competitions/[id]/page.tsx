@@ -22,6 +22,7 @@ import { InfoTab } from "./_components/info-tab";
 import { EventsTab } from "./_components/events-tab";
 import { VenueTab } from "./_components/venue-tab";
 import { TeamTab } from "./_components/team-tab";
+import { OddsTab } from "./_components/odds-tab";
 import { QuickActions } from "./_components/quick-actions";
 
 export default async function Page({
@@ -68,11 +69,19 @@ export default async function Page({
       <Separator className="my-8" />
 
       <Tabs defaultValue="info" className="mb-8">
-        <TabsList className={cn("grid w-full grid-cols-4")}>
+        <TabsList
+          className={cn(
+            "grid w-full",
+            mainEventResults.length > 0 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
           <TabsTrigger value="info">Información</TabsTrigger>
           <TabsTrigger value="events">Eventos</TabsTrigger>
           <TabsTrigger value="venue">Sede</TabsTrigger>
           <TabsTrigger value="team">Organización</TabsTrigger>
+          {mainEventResults.length > 0 && (
+            <TabsTrigger value="odds">Predicciones</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="info" className="mt-6">
@@ -94,6 +103,15 @@ export default async function Page({
         <TabsContent value="team" className="mt-6">
           <TeamTab competition={competitionData} />
         </TabsContent>
+
+        {mainEventResults.length > 0 && (
+          <TabsContent value="odds" className="mt-6">
+            <OddsTab
+              eventId={competitionData.main_event_id ?? "333"}
+              competitorIds={mainEventResults.map((r) => r.personId)}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
       <QuickActions competition={competitionData} />
