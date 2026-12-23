@@ -10,6 +10,7 @@ const enrichLiveRoundDetails = vi.hoisted(() => vi.fn());
 const canManageCheckIn = vi.hoisted(() => vi.fn());
 const getAuthorizedBirthdates = vi.hoisted(() => vi.fn());
 const getPublicWcif = vi.hoisted(() => vi.fn());
+const wcaIdsWithPriorResults = vi.hoisted(() => vi.fn());
 
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -32,6 +33,9 @@ vi.mock("@/lib/enrich", () => ({
 vi.mock("@/lib/check-in-access", () => ({ canManageCheckIn }));
 vi.mock("@/lib/authorized-birthdates", () => ({ getAuthorizedBirthdates }));
 vi.mock("@/lib/public-wcif", () => ({ getPublicWcif }));
+vi.mock("@workspace/shared/prior-results", () => ({
+  wcaIdsWithPriorResults,
+}));
 vi.mock("@workspace/shared/wca-wcif", () => ({
   WCA_TOKEN_ERROR:
     "No se pudo obtener el token de WCA. Cierra sesión y vuelve a entrar con permisos de manage_competitions.",
@@ -126,6 +130,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   getPublicWcif.mockResolvedValue(null);
   canManageCheckIn.mockResolvedValue({ allowed: false, userId: null });
+  wcaIdsWithPriorResults.mockResolvedValue(new Set());
 });
 
 afterEach(() => {
@@ -136,6 +141,7 @@ afterEach(() => {
   canManageCheckIn.mockReset();
   getAuthorizedBirthdates.mockReset();
   getPublicWcif.mockReset();
+  wcaIdsWithPriorResults.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -305,6 +311,47 @@ describe("GET /api/live/[competitionId]/podiums", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe(FINISHED_HEADERS);
+    expect(body.data.groups[0].entries).toHaveLength(1);
+    expect(body.data.groups[0].entries[0]).toMatchObject({
+      place: 1,
+      competitor: { name: "Ada" },
+    });
+  });
+
+  it("keeps newcomers who got a WCA ID after results were published", async () => {
+    setUpFinal(TWO_COMPETITORS);
+    fetchLiveRoundDetails.mockResolvedValue({
+      ...finalRound(TWO_COMPETITORS),
+      competitors: [
+        {
+          id: 1,
+          user_id: 1,
+          registrant_id: 1,
+          name: "Ada",
+          country_iso2: "MX",
+          wca_id: "2026ADAA01",
+        },
+        {
+          id: 2,
+          user_id: 2,
+          registrant_id: 2,
+          name: "Bea",
+          country_iso2: "MX",
+          wca_id: "2026BEAA01",
+        },
+      ],
+    });
+    wcaIdsWithPriorResults.mockResolvedValue(new Set(["2026BEAA01"]));
+
+    const response = await request("NewcomerIds", "?podium=newcomer");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(wcaIdsWithPriorResults).toHaveBeenCalledWith(
+      "NewcomerIds",
+      new Date("2026-01-01T00:00:00.000Z"),
+      ["2026ADAA01", "2026BEAA01"],
+    );
     expect(body.data.groups[0].entries).toHaveLength(1);
     expect(body.data.groups[0].entries[0]).toMatchObject({
       place: 1,

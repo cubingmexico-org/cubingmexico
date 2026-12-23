@@ -1,8 +1,10 @@
-import { buildLivePersonAssignmentTimeline } from "./assignments";
+import {
+  buildPersonAssignmentTimeline,
+  timesOverlap,
+} from "@workspace/shared/wcif-schedule";
 import {
   buildCheckInSummary,
   isStaffAssignmentCode,
-  windowsOverlap,
   type StoredCheckInStatus,
 } from "./check-in";
 
@@ -109,7 +111,7 @@ export function applyStaffReassignment<T>(
     return { ok: false, error: "target-not-competing" };
   }
 
-  const sourceRow = buildLivePersonAssignmentTimeline(
+  const sourceRow = buildPersonAssignmentTimeline(
     copy,
     input.fromWcaUserId,
   ).find(
@@ -121,10 +123,10 @@ export function applyStaffReassignment<T>(
     return { ok: false, error: "activity-not-found" };
   }
 
-  const targetRows = buildLivePersonAssignmentTimeline(copy, input.toWcaUserId);
+  const targetRows = buildPersonAssignmentTimeline(copy, input.toWcaUserId);
   const busy = targetRows.some(
     (row) =>
-      row.activityId === input.activityId || windowsOverlap(sourceRow, row),
+      row.activityId === input.activityId || timesOverlap(sourceRow, row),
   );
   if (busy) return { ok: false, error: "target-busy" };
 

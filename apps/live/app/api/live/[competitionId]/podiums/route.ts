@@ -17,10 +17,10 @@ import type { LiveCompetitionMeta } from "@/lib/types";
 import { getPublicWcif } from "@/lib/public-wcif";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
 import {
-  localDateFromIso,
   parsePodiumQuery,
-  type PodiumFilter,
-} from "@/lib/podium-filters";
+  podiumReferenceDate,
+} from "@workspace/shared/podium";
+import type { PodiumFilter } from "@/lib/podium-filters";
 
 type RouteContext = {
   params: Promise<{ competitionId: string }>;
@@ -65,7 +65,7 @@ async function agePodiumResponse(
         );
   }
 
-  const referenceDate = meta.endDate ? localDateFromIso(meta.endDate) : null;
+  const referenceDate = podiumReferenceDate(meta.endDate);
   if (!referenceDate) {
     return privateJson(
       {
@@ -92,8 +92,8 @@ async function agePodiumResponse(
 
   const filter: PodiumFilter = {
     kind: "age",
-    minAge: variant.minAge,
-    maxAge: variant.maxAge,
+    min: variant.minAge,
+    max: variant.maxAge,
     birthdates,
     referenceDate,
   };

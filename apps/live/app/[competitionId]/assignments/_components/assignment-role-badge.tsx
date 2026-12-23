@@ -1,5 +1,5 @@
 import { cn } from "@workspace/ui/lib/utils";
-import { liveAssignmentCodeLabel } from "@/lib/assignments";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 import { assignmentRoleKind, type AssignmentRoleKind } from "./format";
 
 const ROLE_STYLES: Record<AssignmentRoleKind, string> = {
@@ -41,7 +41,7 @@ export function AssignmentRoleBadge({
         aria-hidden
         className={cn("size-1.5 rounded-full", ROLE_DOT_STYLES[kind])}
       />
-      {liveAssignmentCodeLabel(code)}
+      {assignmentCodeLabel(code)}
     </span>
   );
 }

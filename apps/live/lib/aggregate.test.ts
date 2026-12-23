@@ -119,6 +119,32 @@ describe("live aggregate helpers", () => {
     expect(groups[0]?.entries[0]?.competitor?.name).toBe("Gold");
   });
 
+  it("keeps competitors tied for bronze and orders events by WCA order", () => {
+    const pyra = round({
+      id: "pyram-r1",
+      competitors: [competitor({ id: 5 })],
+      results: [
+        result({ registration_id: 5, result_id: 50, event_id: "pyram" }),
+      ],
+    });
+    const final = round({
+      id: "333-r1",
+      competitors: [1, 2, 3, 4].map((id) => competitor({ id })),
+      results: [1, 2, 3, 3].map((place, index) =>
+        result({
+          registration_id: index + 1,
+          result_id: index + 1,
+          global_pos: place,
+          local_pos: place,
+        }),
+      ),
+    });
+
+    const groups = buildLivePodiumGroups([pyra, final], ["pyram-r1", "333-r1"]);
+    expect(groups.map((g) => g.eventId)).toEqual(["333", "pyram"]);
+    expect(groups[0]?.entries.map((e) => e.place)).toEqual([1, 2, 3, 3]);
+  });
+
   it("skips finals with pending places", () => {
     const final = round({
       id: "222-r1",

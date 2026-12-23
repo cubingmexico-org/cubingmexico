@@ -1,8 +1,10 @@
 import {
-  buildLivePersonAssignmentTimeline,
-  type LiveAssignmentTimelineRow,
-} from "./assignments";
-import { isOtsPerson, type OtsPerson } from "./ots-persons";
+  buildPersonAssignmentTimeline,
+  isOtsPerson,
+  timesOverlap,
+  type OtsPerson,
+} from "@workspace/shared/wcif-schedule";
+import type { LiveAssignmentTimelineRow } from "./assignments";
 import { extractLiveWcifPersons } from "./wcif-persons";
 
 export type CheckInStatus = "present" | "absent" | "pending";
@@ -75,21 +77,6 @@ function parseTime(iso: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
-/** Whether two [start, end) windows overlap. Unknown times never overlap. */
-export function windowsOverlap(
-  a: { startTime: string; endTime: string },
-  b: { startTime: string; endTime: string },
-): boolean {
-  const aStart = parseTime(a.startTime);
-  const aEnd = parseTime(a.endTime);
-  const bStart = parseTime(b.startTime);
-  const bEnd = parseTime(b.endTime);
-  if (aStart == null || aEnd == null || bStart == null || bEnd == null) {
-    return false;
-  }
-  return aStart < bEnd && bStart < aEnd;
-}
-
 export function countCheckIns(
   persons: Pick<CheckInPerson, "status">[],
 ): CheckInCounts {
@@ -129,7 +116,9 @@ export function buildCheckInSummary(
     (p): p is typeof p & { wcaUserId: number } => p.wcaUserId != null,
   );
 
-  const rawPersons = (wcif as { persons?: OtsPerson[] } | null)?.persons ?? [];
+  const rawPersons =
+    (wcif as { persons?: (OtsPerson & { wcaUserId?: number })[] } | null)
+      ?.persons ?? [];
   const rawByUserId = new Map(
     rawPersons.flatMap((p) =>
       p.wcaUserId != null ? [[p.wcaUserId, p] as const] : [],
@@ -145,7 +134,7 @@ export function buildCheckInSummary(
   for (const person of roster) {
     timelines.set(
       person.wcaUserId,
-      buildLivePersonAssignmentTimeline(wcif, person.wcaUserId),
+      buildPersonAssignmentTimeline(wcif, person.wcaUserId),
     );
   }
 
@@ -172,7 +161,7 @@ export function buildCheckInSummary(
         if (candidate.status === "absent") continue;
         if (candidate.wcaUserId === absent.wcaUserId) continue;
         const theirRows = timelines.get(candidate.wcaUserId) ?? [];
-        if (theirRows.some((other) => windowsOverlap(row, other))) continue;
+        if (theirRows.some((other) => timesOverlap(row, other))) continue;
         candidates.push({
           wcaUserId: candidate.wcaUserId,
           name: candidate.name,

@@ -28,7 +28,7 @@ import {
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
 import { StateFlag } from "@workspace/shared/components/state-flag";
-import { liveAssignmentCodeLabel } from "@/lib/assignments";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 import type { CheckInStatus } from "@/lib/check-in";
 import type { LiveCheckInPayload } from "@/lib/build-check-in-payload";
 import { reportError } from "@workspace/shared/report-error";
@@ -235,7 +235,7 @@ export function LiveCheckInView({
     const toWcaUserId = Number(replacements[item.key]);
     if (!Number.isInteger(toWcaUserId) || toWcaUserId <= 0) return;
     const candidate = item.candidates.find((c) => c.wcaUserId === toWcaUserId);
-    const role = liveAssignmentCodeLabel(item.assignmentCode);
+    const role = assignmentCodeLabel(item.assignmentCode);
     if (
       !window.confirm(
         `¿Reasignar ${role.toLowerCase()} de ${item.absentPerson.name} a ${candidate?.name ?? "la persona elegida"} en ${item.activityName}? Se guardará en la WCA.`,
@@ -345,7 +345,7 @@ export function LiveCheckInView({
                       </div>
                     </TableCell>
                     <TableCell>
-                      {liveAssignmentCodeLabel(item.assignmentCode)}
+                      {assignmentCodeLabel(item.assignmentCode)}
                     </TableCell>
                     <TableCell>{item.absentPerson.name}</TableCell>
                     {data.canManage ? (

@@ -17,6 +17,7 @@ import { LiveRegion } from "../../../_components/live-region";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import { LiveResultValue } from "../../../_components/live-result-value";
 import { liveCompetitorHref } from "@/lib/competitor-person-id";
+import { liveRoundNumberLabel } from "@/lib/format";
 import { LiveShareButton } from "../../../_components/share/live-share-button";
 import {
   buildFemaleRecordsShareCard,
@@ -112,7 +113,7 @@ function RecordsTable({
                     prefetch={false}
                     className="text-sm hover:underline"
                   >
-                    {entry.roundLabel}
+                    {liveRoundNumberLabel(entry.roundId)}
                   </Link>
                 </TableCell>
               </TableRow>

@@ -1,3 +1,4 @@
+import { ranksByAverage } from "@workspace/shared/result-format";
 import { parseLiveRoundId } from "./format";
 import type { EnrichedLiveCompetitor, EnrichedLiveResult } from "./types";
 
@@ -144,11 +145,6 @@ function resultHasAttempts(result: EnrichedLiveResult): boolean {
   return result.attempts.some((a) => a.value !== 0) || result.best > 0;
 }
 
-/** Rounds in these formats (avg of 5, mean of 3) are ranked by average, the rest by best. */
-export function roundSortsByAverage(format: string | null | undefined) {
-  return format === "a" || format === "m";
-}
-
 function rankingKey(result: EnrichedLiveResult, byAverage: boolean): number[] {
   const valid = (value: number) =>
     value > 0 ? value : Number.MAX_SAFE_INTEGER;
@@ -220,7 +216,7 @@ export function mergeDualRoundResults(args: {
     const preferred = preferDualResult(
       activeByReg.get(registrationId),
       siblingByReg.get(registrationId),
-      args.format != null ? roundSortsByAverage(args.format) : undefined,
+      args.format != null ? ranksByAverage(args.format) : undefined,
     );
     if (!preferred) continue;
     results.push(preferred);
@@ -278,7 +274,7 @@ export function buildCombinedDualRows(args: {
   }
 
   const byAverage =
-    args.format != null ? roundSortsByAverage(args.format) : undefined;
+    args.format != null ? ranksByAverage(args.format) : undefined;
 
   const groups = [...byReg.entries()].map(([registrationId, results]) => {
     const preferred = preferDualResult(results[0], results[1], byAverage);

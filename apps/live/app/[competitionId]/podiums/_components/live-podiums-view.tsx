@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Button } from "@workspace/ui/components/button";
-import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { Slider } from "@workspace/ui/components/slider";
 import {
   Select,
   SelectContent,
@@ -30,6 +29,15 @@ import { RecordValue } from "@workspace/shared/components/record-badges";
 import { StateFlag } from "@workspace/shared/components/state-flag";
 import type { LivePodiumEventGroup } from "@/lib/aggregate";
 import { liveMedalPlace } from "@/lib/format";
+import {
+  isValidAgeRange,
+  PODIUM_KIND_LABELS,
+  PODIUM_MAX_AGE,
+  PODIUM_ROUND_LABELS,
+  PODIUM_ROUND_SOURCES,
+  serializePodiumQuery,
+  type PodiumRoundSource,
+} from "@workspace/shared/podium";
 import type { LiveCompetitionMeta } from "@/lib/types";
 import { livePlaceCellClassName } from "../../../_components/live-place-cell";
 import { LiveRegion } from "../../../_components/live-region";
@@ -48,45 +56,33 @@ type LivePodiumsPayload = {
   officialLiveUrl: string;
 };
 
+/** Shown until an age range is chosen. */
+const DEFAULT_AGE_RANGE = { min: 0, max: 15 };
+
 const MODES = ["general", "state", "female", "newcomer", "age"] as const;
 type Mode = (typeof MODES)[number];
 
 const MODE_LABELS: Record<Mode, string> = {
-  general: "General",
+  ...PODIUM_KIND_LABELS,
   state: "Por estado",
-  female: "Femenil",
-  newcomer: "Novatos",
-  age: "Por edad",
-};
-
-const ROUND_SOURCES = ["final", "first"] as const;
-type RoundSource = (typeof ROUND_SOURCES)[number];
-
-const ROUND_SOURCE_LABELS: Record<RoundSource, string> = {
-  final: "Finales",
-  first: "Primeras rondas",
 };
 
 /** Query string sent to the API for each mode. State is filtered on the client. */
 function podiumQuery(
   mode: Mode,
-  age: { min: number; max: number } | null,
-  round: RoundSource,
-): string | null {
+  age: { min: number; max: number },
+  round: PodiumRoundSource,
+): string {
   if (mode === "female" || mode === "newcomer") {
-    const params = new URLSearchParams({ podium: mode });
-    if (round === "first") params.set("round", "first");
-    return params.toString();
+    return serializePodiumQuery({ kind: mode, round });
   }
   if (mode === "age") {
-    if (!age) return null;
-    const params = new URLSearchParams({
-      podium: "age",
-      minAge: String(age.min),
-      maxAge: String(age.max),
+    return serializePodiumQuery({
+      kind: "age",
+      minAge: age.min,
+      maxAge: age.max,
+      round,
     });
-    if (round === "first") params.set("round", "first");
-    return params.toString();
   }
   return "";
 }
@@ -112,7 +108,7 @@ export function LivePodiumsView({
   const [maxAge, setMaxAge] = useQueryState("maxAge", parseAsInteger);
   const [roundSource, setRoundSource] = useQueryState(
     "ronda",
-    parseAsStringLiteral(ROUND_SOURCES)
+    parseAsStringLiteral(PODIUM_ROUND_SOURCES)
       .withDefault("final")
       .withOptions({ clearOnDefault: true }),
   );
@@ -122,12 +118,14 @@ export function LivePodiumsView({
   const supportsRoundChoice =
     mode === "female" || mode === "newcomer" || mode === "age";
   const ageRange =
-    minAge != null && maxAge != null && minAge >= 0 && minAge <= maxAge
+    minAge != null && maxAge != null && isValidAgeRange(minAge, maxAge)
       ? { min: minAge, max: maxAge }
-      : null;
+      : DEFAULT_AGE_RANGE;
 
-  const [minDraft, setMinDraft] = useState(minAge?.toString() ?? "");
-  const [maxDraft, setMaxDraft] = useState(maxAge?.toString() ?? "");
+  const [ageDraft, setAgeDraft] = useState<[number, number]>([
+    ageRange.min,
+    ageRange.max,
+  ]);
   const [error, setError] = useState<string | null>(null);
 
   const requestQuery = podiumQuery(mode, ageRange, roundSource);
@@ -224,22 +222,12 @@ export function LivePodiumsView({
             ? `Podios · ${ageRange.min}–${ageRange.max} años`
             : "Podios";
 
-  function applyAgeRange() {
-    const min = Number(minDraft);
-    const max = Number(maxDraft);
-    if (!Number.isInteger(min) || !Number.isInteger(max)) return;
-    if (min < 0 || max > 120 || min > max) return;
+  function applyAgeRange([min, max]: number[]) {
+    if (min === undefined || max === undefined) return;
+    if (!isValidAgeRange(min, max)) return;
     void setMinAge(min);
     void setMaxAge(max);
-    void setModeParam("age");
   }
-
-  const ageDraftValid =
-    minDraft !== "" &&
-    maxDraft !== "" &&
-    Number(minDraft) >= 0 &&
-    Number(maxDraft) <= 120 &&
-    Number(minDraft) <= Number(maxDraft);
 
   return (
     <div className="space-y-6">
@@ -270,7 +258,7 @@ export function LivePodiumsView({
             <Select
               value={roundSource}
               onValueChange={(value) =>
-                void setRoundSource(value as RoundSource)
+                void setRoundSource(value as PodiumRoundSource)
               }
             >
               <SelectTrigger
@@ -281,10 +269,10 @@ export function LivePodiumsView({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="final">
-                  {ROUND_SOURCE_LABELS.final}
+                  {PODIUM_ROUND_LABELS.final}
                 </SelectItem>
                 <SelectItem value="first">
-                  {ROUND_SOURCE_LABELS.first}
+                  {PODIUM_ROUND_LABELS.first}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -330,50 +318,25 @@ export function LivePodiumsView({
       ) : null}
 
       {mode === "age" && canFilterByAge ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="grid gap-1 text-sm">
-            <Label
-              htmlFor="podium-min-age"
-              className="font-normal text-muted-foreground"
-            >
-              Edad mínima
+        <div className="grid w-full max-w-sm gap-2 text-sm">
+          <div className="flex items-center justify-between">
+            <Label className="font-normal text-muted-foreground">
+              Rango de edad
             </Label>
-            <Input
-              id="podium-min-age"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={120}
-              value={minDraft}
-              onChange={(event) => setMinDraft(event.target.value)}
-              className="w-28"
-            />
+            <span className="tabular-nums">
+              {ageDraft[0]}–{ageDraft[1]} años
+            </span>
           </div>
-          <div className="grid gap-1 text-sm">
-            <Label
-              htmlFor="podium-max-age"
-              className="font-normal text-muted-foreground"
-            >
-              Edad máxima
-            </Label>
-            <Input
-              id="podium-max-age"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={120}
-              value={maxDraft}
-              onChange={(event) => setMaxDraft(event.target.value)}
-              className="w-28"
-            />
-          </div>
-          <Button
-            type="button"
-            onClick={applyAgeRange}
-            disabled={!ageDraftValid}
-          >
-            Aplicar
-          </Button>
+          <Slider
+            aria-label="Rango de edad"
+            min={0}
+            max={PODIUM_MAX_AGE}
+            step={1}
+            minStepsBetweenThumbs={0}
+            value={ageDraft}
+            onValueChange={(value) => setAgeDraft(value as [number, number])}
+            onValueCommit={applyAgeRange}
+          />
         </div>
       ) : null}
 

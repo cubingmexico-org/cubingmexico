@@ -10,19 +10,22 @@ import {
 } from "@workspace/ui/components/avatar";
 import { cn } from "@workspace/ui/lib/utils";
 import { LiveResultValue } from "@/app/_components/live-result-value";
-
-export type PodiumPlace = 1 | 2 | 3;
+import {
+  hasPodiumResult,
+  selectPodium,
+  type MedalPlace,
+} from "@workspace/shared/podium";
 
 export type PodiumEntry = {
-  place: PodiumPlace;
+  place: MedalPlace;
   result: EnrichedLiveResult;
   competitor: EnrichedLiveCompetitor | undefined;
 };
 
-const PLACE_ORDER: PodiumPlace[] = [2, 1, 3];
+const PLACE_ORDER: MedalPlace[] = [2, 1, 3];
 
 const PLACE_STYLES: Record<
-  PodiumPlace,
+  MedalPlace,
   {
     label: string;
     pedestalHeight: string;
@@ -110,30 +113,23 @@ function PodiumMainValue({
   return <span>—</span>;
 }
 
+/** Medalists of a settled round, including every competitor tied for a place. */
 export function collectPodiumEntries(
   results: readonly EnrichedLiveResult[],
   competitorsById: Map<number, EnrichedLiveCompetitor>,
   options?: { preferGlobalPlace?: boolean },
 ): PodiumEntry[] {
-  const byPlace = new Map<PodiumPlace, PodiumEntry>();
-  for (const result of results) {
-    const place = options?.preferGlobalPlace
-      ? (result.global_pos ?? result.local_pos)
-      : (result.local_pos ?? result.global_pos);
-    if (place !== 1 && place !== 2 && place !== 3) continue;
-    // Skip DNS/DNF-only rows — podium shows valid results only.
-    if (result.best <= 0 && result.average <= 0) continue;
-    if (byPlace.has(place)) continue;
-    byPlace.set(place, {
-      place,
-      result,
-      competitor: competitorsById.get(result.registration_id),
-    });
-  }
-  return PLACE_ORDER.flatMap((place) => {
-    const entry = byPlace.get(place);
-    return entry ? [entry] : [];
-  });
+  return selectPodium(results, {
+    place: (result) =>
+      options?.preferGlobalPlace
+        ? (result.global_pos ?? result.local_pos)
+        : (result.local_pos ?? result.global_pos),
+    isValid: hasPodiumResult,
+  }).map(({ row, place }) => ({
+    place,
+    result: row,
+    competitor: competitorsById.get(row.registration_id),
+  }));
 }
 
 function PodiumColumn({
@@ -259,22 +255,26 @@ export function LiveProjectorPodiumSlide({
   eventId: string;
   entries: PodiumEntry[];
 }) {
-  const byPlace = new Map(entries.map((e) => [e.place, e]));
-
   return (
     <div className="flex h-full flex-col items-center justify-center px-4 py-6">
       <h2 className="mb-8 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
         Podio
       </h2>
-      <div className="flex w-full max-w-4xl items-end justify-center gap-3 sm:gap-6">
-        {PLACE_ORDER.map((place) => {
-          const entry = byPlace.get(place);
-          if (!entry) {
-            return (
-              <div key={place} className="flex-1 max-w-[14rem]" aria-hidden />
-            );
+      <div className="flex w-full max-w-5xl items-end justify-center gap-3 sm:gap-6">
+        {PLACE_ORDER.flatMap((place) => {
+          const tied = entries.filter((e) => e.place === place);
+          if (tied.length === 0) {
+            return [
+              <div key={place} className="flex-1 max-w-[14rem]" aria-hidden />,
+            ];
           }
-          return <PodiumColumn key={place} entry={entry} eventId={eventId} />;
+          return tied.map((entry) => (
+            <PodiumColumn
+              key={`${place}-${entry.result.registration_id}`}
+              entry={entry}
+              eventId={eventId}
+            />
+          ));
         })}
       </div>
     </div>

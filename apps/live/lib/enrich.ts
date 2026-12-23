@@ -1,8 +1,10 @@
 import "server-only";
 
-import { db } from "@workspace/db";
-import { person, personStateOverride, state } from "@workspace/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import {
+  getPersonStateMap,
+  getPersonStateOverrideMap,
+  type PersonStateOverrideLookup,
+} from "@workspace/shared/person-affiliations";
 import { liveRoundEventId } from "./format";
 import { getPublicWcif } from "./public-wcif";
 import {
@@ -34,68 +36,11 @@ import type {
   ScoretakingSoftware,
 } from "./types";
 
-export async function getPersonStateMap(
-  wcaIds: string[],
-): Promise<Map<string, PersonStateEnrichment>> {
-  const unique = [...new Set(wcaIds.filter(Boolean))];
-  if (unique.length === 0) {
-    return new Map();
-  }
-
-  const rows = await db
-    .select({
-      wcaId: person.wcaId,
-      stateId: person.stateId,
-      stateName: state.name,
-      gender: person.gender,
-    })
-    .from(person)
-    .leftJoin(state, eq(person.stateId, state.id))
-    .where(inArray(person.wcaId, unique));
-
-  const map = new Map<string, PersonStateEnrichment>();
-  for (const row of rows) {
-    map.set(row.wcaId, {
-      stateId: row.stateId,
-      stateName: row.stateName,
-      gender: row.gender,
-    });
-  }
-  return map;
-}
-
-export type PersonStateOverrideLookup = PersonStateEnrichment & {
-  /** WCA ID stored on the override (null until the person is seen with one). */
-  wcaId: string | null;
+export {
+  getPersonStateMap,
+  getPersonStateOverrideMap,
+  type PersonStateOverrideLookup,
 };
-
-/** States assigned by WCA user id (newcomers without a `persons` row). */
-export async function getPersonStateOverrideMap(
-  wcaUserIds: number[],
-): Promise<Map<number, PersonStateOverrideLookup>> {
-  const unique = [...new Set(wcaUserIds)];
-  if (unique.length === 0) {
-    return new Map();
-  }
-
-  const rows = await db
-    .select({
-      wcaUserId: personStateOverride.wcaUserId,
-      stateId: personStateOverride.stateId,
-      stateName: state.name,
-      wcaId: personStateOverride.wcaId,
-    })
-    .from(personStateOverride)
-    .innerJoin(state, eq(personStateOverride.stateId, state.id))
-    .where(inArray(personStateOverride.wcaUserId, unique));
-
-  return new Map(
-    rows.map((row) => [
-      row.wcaUserId,
-      { stateId: row.stateId, stateName: row.stateName, wcaId: row.wcaId },
-    ]),
-  );
-}
 
 const LOOKUP_TTL_MS = 30_000;
 const stateLookupCache = new Map<
