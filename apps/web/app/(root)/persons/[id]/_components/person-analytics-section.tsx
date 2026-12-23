@@ -83,6 +83,12 @@ export function PersonAnalyticsSection({
             <SelectContent>
               {EVENTS.map((ev) => (
                 <SelectItem key={ev.id} value={ev.id}>
+                  {ev.id !== "kinch" && (
+                    <span
+                      className={`cubing-icon event-${ev.id}`}
+                      aria-hidden
+                    />
+                  )}
                   {ev.label}
                 </SelectItem>
               ))}
