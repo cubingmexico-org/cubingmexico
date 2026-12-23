@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { State } from "@workspace/db/schema";
 import { StateLabel } from "@workspace/shared/components/state-flag";
 import { StateSelector as SharedStateSelector } from "@/components/state-selector";
-import { useDeprecatedQuery } from "@/components/deprecated-events-switch";
+import { useRankingLinkQuery } from "@/components/ranking-category-toggle";
 
 interface StateSelectorProps {
   stateName: string;
@@ -14,7 +14,7 @@ interface StateSelectorProps {
 
 export function StateSelector({ stateName, states }: StateSelectorProps) {
   const router = useRouter();
-  const query = useDeprecatedQuery();
+  const query = useRankingLinkQuery();
 
   return (
     <SharedStateSelector

@@ -17,6 +17,7 @@ import {
 import type { EventScope } from "@/lib/constants";
 import { accentInsensitiveContains } from "@/lib/search";
 import { and, eq, sql, type SQL } from "drizzle-orm";
+import { rankingCategoryFromParam } from "@/lib/search-params";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { SumOfStateRanks } from "../_types";
@@ -34,17 +35,22 @@ export async function getSOSR(
   rankType: RankType,
 ) {
   cacheLife("days");
-  cacheTag(`sosr-${stateId}-${rankType}`);
+  const female = rankingCategoryFromParam(input.ranking) === "female";
+  cacheTag(`sosr-${stateId}-${rankType}${female ? "-female" : ""}`);
 
   const offset = (input.page - 1) * input.perPage;
   const scopeEventIds = eventIdsSql(eventScopeFromDeprecated(input.deprecated));
 
   const rankTable = getRankTable(rankType);
+  const rankCol = sql.raw(female ? "female_state_rank" : "state_rank");
   const peopleFilters: SQL[] = [];
+  if (female) {
+    peopleFilters.push(sql`p.gender = 'f'`);
+  }
   if (input.name) {
     peopleFilters.push(accentInsensitiveContains(sql`p.name`, input.name));
   }
-  if (input.gender && input.gender.length > 0) {
+  if (!female && input.gender && input.gender.length > 0) {
     peopleFilters.push(
       sql`p.gender IN (${sql.join(
         input.gender.map((g: string) => sql`${g}`),
@@ -79,7 +85,7 @@ export async function getSOSR(
         FROM ${person} p
         INNER JOIN ${rankTable} r ON r.person_id = p.wca_id
         WHERE p.state_id = ${stateId}
-          AND r.state_rank IS NOT NULL
+          AND r.${rankCol} IS NOT NULL
           AND r.event_id IN ${scopeEventIds}
           ${peopleFilterSql}
       )
@@ -97,11 +103,11 @@ export async function getSOSR(
       worst_ranks AS (
         SELECT
           r.event_id,
-          MAX(r.state_rank) + 1 AS worst_rank
+          MAX(r.${rankCol}) + 1 AS worst_rank
         FROM ${rankTable} r
         INNER JOIN ${person} p ON p.wca_id = r.person_id
         WHERE p.state_id = ${stateId}
-          AND r.state_rank IS NOT NULL
+          AND r.${rankCol} IS NOT NULL
           AND r.event_id IN ${scopeEventIds}
         GROUP BY r.event_id
       ),
@@ -119,7 +125,7 @@ export async function getSOSR(
             SELECT 1
             FROM ${rankTable} r
             WHERE r.person_id = p.wca_id
-              AND r.state_rank IS NOT NULL
+              AND r.${rankCol} IS NOT NULL
               AND r.event_id IN ${scopeEventIds}
           )
       ),
@@ -127,7 +133,7 @@ export async function getSOSR(
         SELECT
           r.person_id,
           r.event_id,
-          r.state_rank
+          r.${rankCol} AS state_rank
         FROM ${rankTable} r
         INNER JOIN ${person} p ON p.wca_id = r.person_id
         WHERE p.state_id = ${stateId}

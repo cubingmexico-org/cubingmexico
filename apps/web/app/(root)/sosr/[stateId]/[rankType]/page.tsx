@@ -12,6 +12,8 @@ import { searchParamsCache } from "./_lib/validations";
 import { SearchParams } from "@/types";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
+import { RankingCategoryToggle } from "@/components/ranking-category-toggle";
+import { rankingCategoryFromParam } from "@/lib/search-params";
 
 type Props = {
   params: Promise<{ stateId: string; rankType: "single" | "average" }>;
@@ -58,11 +60,14 @@ export default async function Page(props: PageProps) {
   const search = searchParamsCache.parse(searchParams);
 
   const validFilters = getValidFilters(search.filters);
+  const female = rankingCategoryFromParam(search.ranking) === "female";
 
   const promises = Promise.all([
     getSOSR(
       {
         ...search,
+        // The gender filter doesn't apply to the women-only ranking.
+        gender: female ? [] : search.gender,
         filters: validFilters,
       },
       stateId,
@@ -99,7 +104,14 @@ export default async function Page(props: PageProps) {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <RankTypeSelector stateId={stateId} selectedRankType={rankType} />
+          <RankingCategoryToggle />
         </div>
+        {female ? (
+          <p className="text-sm text-muted-foreground">
+            Clasificación femenil: solo competidoras, y se suma su ranking
+            estatal femenil en cada evento.
+          </p>
+        ) : null}
         <DeprecatedEventsSwitch />
       </div>
       <div className="grid gap-6">
@@ -125,6 +137,7 @@ export default async function Page(props: PageProps) {
             promises={promises}
             rankType={rankType}
             scope={eventScopeFromDeprecated(search.deprecated)}
+            female={female}
           />
         </React.Suspense>
       </div>

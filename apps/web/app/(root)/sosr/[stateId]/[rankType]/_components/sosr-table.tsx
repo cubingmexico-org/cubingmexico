@@ -17,15 +17,22 @@ interface SOSRTableProps {
   >;
   rankType: "single" | "average";
   scope: EventScope;
+  /** Women-only ranking: the gender filter would be redundant. */
+  female?: boolean;
 }
 
-export function SOSRTable({ promises, rankType, scope }: SOSRTableProps) {
+export function SOSRTable({
+  promises,
+  rankType,
+  scope,
+  female,
+}: SOSRTableProps) {
   const [{ data, pageCount }, genderCounts] = React.use(promises);
 
-  const columns = React.useMemo(
-    () => getColumns({ rankType, genderCounts, scope }),
-    [rankType, genderCounts, scope],
-  );
+  const columns = React.useMemo(() => {
+    const all = getColumns({ rankType, genderCounts, scope });
+    return female ? all.filter((column) => column.id !== "gender") : all;
+  }, [rankType, genderCounts, scope, female]);
 
   const { table } = useDataTable({
     data,

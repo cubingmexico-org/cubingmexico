@@ -15,6 +15,7 @@ function sosrInput(
     filters: [],
     joinOperator: "and",
     deprecated: false,
+    ranking: "general",
     ...overrides,
   } as GetSOSRSinglesSchema;
 }
@@ -56,6 +57,7 @@ beforeEach(async () => {
     eventId: "333",
     best: 600,
     stateRank: 1,
+    femaleStateRank: 1,
   });
   await insertRankSingle({
     personId: "2020BBBB01",
@@ -68,6 +70,7 @@ beforeEach(async () => {
     eventId: "222",
     best: 200,
     stateRank: 1,
+    femaleStateRank: 1,
   });
   await insertRankSingle({
     personId: "2020BBBB01",
@@ -147,6 +150,20 @@ describe("getSOSR", () => {
       "single",
     );
     expect(data.map((row) => row.personId)).toEqual(["2020BBBB01"]);
+  });
+
+  it("uses female state ranks and only women with ranking=femenil", async () => {
+    const { data } = await getSOSR(
+      sosrInput({ ranking: "femenil" }),
+      "JAL",
+      "single",
+    );
+    expect(
+      data.map((row) => ({
+        personId: row.personId,
+        overall: Number(row.overall),
+      })),
+    ).toEqual([{ personId: "2020AAAA01", overall: 2 }]);
   });
 
   it("returns nothing for the average table when no averages exist", async () => {

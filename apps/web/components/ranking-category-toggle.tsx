@@ -7,12 +7,26 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import {
   parseAsArrayOf,
+  parseAsBoolean,
   parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
   useQueryStates,
 } from "nuqs";
 import { RANKING_CATEGORIES } from "@/lib/search-params";
+
+/** Query string for links that should keep the `deprecated` and `ranking` toggles. */
+export function useRankingLinkQuery() {
+  const [{ deprecated, ranking }] = useQueryStates({
+    deprecated: parseAsBoolean.withDefault(false),
+    ranking: parseAsStringLiteral(RANKING_CATEGORIES).withDefault("general"),
+  });
+  const params = new URLSearchParams();
+  if (deprecated) params.set("deprecated", "true");
+  if (ranking !== "general") params.set("ranking", ranking);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
 
 export function RankingCategoryToggle({ className }: { className?: string }) {
   const [{ ranking }, setQueryState] = useQueryStates(
