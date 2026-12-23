@@ -1,24 +1,18 @@
 import type { Person, WCIF } from "@/types/wcif";
 import {
+  buildPersonAssignmentTimeline,
+  type AssignmentTimelineRow,
+} from "@workspace/shared/wcif-schedule";
+import {
   findActivityById,
   getGroupActivitiesForRound,
   listAllActivitiesFlat,
   parseGroupNumber,
 } from "@/lib/groups/wcif-schedule";
 
-export type TimelineRow = {
+export type TimelineRow = AssignmentTimelineRow & {
   personName: string;
   wcaUserId: number;
-  activityId: number;
-  activityName: string;
-  activityCode: string;
-  assignmentCode: string;
-  stationNumber: number | null;
-  roomName: string;
-  startTime: string;
-  endTime: string;
-  orphan: boolean;
-  groupNumber: number | null;
 };
 
 export type GroupAssignmentRow = {
@@ -57,61 +51,17 @@ function dayKeyFromIso(iso: string, startDate: string): string {
   }
 }
 
-function codeLabel(code: string): string {
-  switch (code) {
-    case "competitor":
-      return "Competidor";
-    case "staff-judge":
-      return "Juez";
-    case "staff-scrambler":
-      return "Mezclador";
-    case "staff-runner":
-      return "Corredor";
-    default:
-      return code;
-  }
-}
-
-export { codeLabel };
-
 export function buildPersonTimeline(
   wcif: WCIF,
   wcaUserId: number,
 ): TimelineRow[] {
   const person = wcif.persons.find((p) => p.wcaUserId === wcaUserId);
   if (!person) return [];
-
-  const rows: TimelineRow[] = [];
-  for (const assignment of person.assignments ?? []) {
-    const located = findActivityById(wcif, assignment.activityId);
-    rows.push({
-      personName: person.name,
-      wcaUserId: person.wcaUserId,
-      activityId: assignment.activityId,
-      activityName:
-        located?.activity.name ?? `Actividad #${assignment.activityId}`,
-      activityCode: located?.activity.activityCode ?? "?",
-      assignmentCode: assignment.assignmentCode,
-      stationNumber: assignment.stationNumber,
-      roomName: located?.roomName ?? "—",
-      startTime: located?.activity.startTime ?? "",
-      endTime: located?.activity.endTime ?? "",
-      orphan: !located,
-      groupNumber: located
-        ? parseGroupNumber(located.activity.activityCode)
-        : null,
-    });
-  }
-
-  return rows.sort((a, b) => {
-    const ta = a.startTime
-      ? new Date(a.startTime).getTime()
-      : Number.MAX_SAFE_INTEGER;
-    const tb = b.startTime
-      ? new Date(b.startTime).getTime()
-      : Number.MAX_SAFE_INTEGER;
-    return ta - tb;
-  });
+  return buildPersonAssignmentTimeline(wcif, wcaUserId).map((row) => ({
+    ...row,
+    personName: person.name,
+    wcaUserId: person.wcaUserId,
+  }));
 }
 
 export function findUnmatchedActivityIds(wcif: WCIF): number[] {

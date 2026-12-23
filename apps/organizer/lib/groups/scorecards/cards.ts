@@ -1,3 +1,4 @@
+import { shortEventNames } from "@workspace/shared/events";
 import type { Content } from "pdfmake/interfaces";
 import QRCode from "qrcode";
 import type { Person, WCIF } from "@/types/wcif";
@@ -12,7 +13,6 @@ import {
 import { attemptLayoutOf } from "./attempts";
 import { buildCoverSheet, buildScorecardContent } from "./content";
 import {
-  EVENT_NAMES,
   cutoffText,
   parseLocalName,
   scorecardLabels,
@@ -283,7 +283,7 @@ export async function buildCardList(
   const parsed = parseRoundActivityCode(roundActivityCode);
   const eventId = parsed?.eventId;
   const roundNumber = parsed?.roundNumber ?? null;
-  const eventName = eventId ? (EVENT_NAMES[eventId] ?? eventId) : null;
+  const eventName = eventId ? (shortEventNames[eventId] ?? eventId) : null;
   const round = wcif.events
     .find((e) => e.id === eventId)
     ?.rounds.find((r) => r.id === roundActivityCode);

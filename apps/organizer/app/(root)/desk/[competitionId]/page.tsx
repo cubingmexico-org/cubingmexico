@@ -3,12 +3,12 @@ import { DeskManager } from "@/components/desk/desk-manager";
 import {
   getCompetitionById,
   getCompetitionLogoById,
-  getCompetitorStates,
   getStates,
   getWCIFByCompetitionId,
 } from "@/db/queries";
 import { isCompetitionToolsUnavailable } from "@/lib/competition-availability";
 import { enrichPersonsWithStates } from "@/lib/enrich-persons";
+import { getCompetitorStateIds } from "@workspace/shared/person-affiliations";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -108,9 +108,7 @@ export default async function Page({
   }
 
   const states = await getStates();
-  const competitorStates = await getCompetitorStates(
-    wcif.persons.flatMap((person) => (person.wcaId ? [person.wcaId] : [])),
-  );
+  const competitorStates = await getCompetitorStateIds(wcif.persons);
   const competitionLogoUrl = await getCompetitionLogoById(competitionId);
   const extendedPersons = enrichPersonsWithStates(
     wcif.persons,

@@ -1,19 +1,13 @@
 import type { Assignment, Person } from "@/types/wcif";
+import { ASSIGNMENT_CODE_LABELS } from "@workspace/shared/wcif-schedule";
 import {
   type LocatedActivity,
   parseGroupNumber,
 } from "@/lib/groups/wcif-schedule";
 
-export const ASSIGNMENT_CODES = [
-  { value: "competitor", label: "Competidor" },
-  { value: "staff-judge", label: "Juez" },
-  { value: "staff-scrambler", label: "Mezclador" },
-  { value: "staff-runner", label: "Corredor" },
-] as const;
-
-export function codeLabel(code: string): string {
-  return ASSIGNMENT_CODES.find((c) => c.value === code)?.label ?? code;
-}
+export const ASSIGNMENT_CODES = Object.entries(ASSIGNMENT_CODE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 export type AssignmentRow = {
   person: Person;

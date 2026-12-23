@@ -18,9 +18,9 @@ import {
 import type { WCIF } from "@/types/wcif";
 import {
   buildAssignmentsByGroup,
-  codeLabel,
   findUnmatchedActivityIds,
 } from "@/lib/groups/day-of";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 
 export function AssignmentsByGroup({
   wcif,
@@ -106,7 +106,9 @@ export function AssignmentsByGroup({
                       {row.wcaId ?? "—"}
                     </div>
                   </TableCell>
-                  <TableCell>{codeLabel(row.assignmentCode)}</TableCell>
+                  <TableCell>
+                    {assignmentCodeLabel(row.assignmentCode)}
+                  </TableCell>
                   <TableCell className="tabular-nums">
                     {row.stationNumber ?? "—"}
                   </TableCell>

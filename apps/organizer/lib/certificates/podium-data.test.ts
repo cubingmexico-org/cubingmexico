@@ -79,9 +79,63 @@ describe("buildPodiums", () => {
       summary(buildPodiums(wcifWithResults(), { gender: "f", country: "MX" })),
     ).toEqual(["333 1 Beto Martínez (贝托) 900"]);
 
+    expect(summary(buildPodiums(wcifWithResults(), { newcomer: {} }))).toEqual([
+      "333 1 Diego Ramírez 1100",
+    ]);
+  });
+
+  it("counts same-year WCA IDs without prior results as newcomers", () => {
+    const wcif = wcifWithResults();
+    wcif.persons[0]!.wcaId = "2025ANAL01";
+    wcif.persons[1]!.wcaId = "2025BETO01";
     expect(
-      summary(buildPodiums(wcifWithResults(), { newcomer: true })),
-    ).toEqual([]);
+      summary(
+        buildPodiums(wcif, {
+          newcomer: {
+            competitionYear: 2025,
+            returningWcaIds: new Set(["2025BETO01"]),
+          },
+        }),
+      ),
+    ).toEqual([
+      "333 1 Ana López 1000",
+      "333 2 Diego Ramírez 1100",
+      "333bf 1 Ana López 3000",
+    ]);
+  });
+
+  it("keeps competitors tied for a place", () => {
+    const wcif = wcifWithResults();
+    wcif.events[0]!.rounds[0]!.results[2] = result(3, 950, 1000);
+    expect(
+      summary(buildPodiums(wcif, {})).filter((p) => p.startsWith("333 ")),
+    ).toEqual([
+      "333 1 Beto Martínez (贝托) 900",
+      "333 2 Ana López 1000",
+      "333 2 Carla Núñez 1000",
+    ]);
+  });
+
+  it("ranks a dual final across both linked rounds", () => {
+    const wcif = wcifWithResults();
+    const cube = wcif.events[0]!;
+    const first = cube.rounds[0]!;
+    cube.rounds = [
+      { ...first, id: "333-r1", linkedRounds: ["333-r1", "333-r2"] },
+      {
+        ...first,
+        id: "333-r2",
+        linkedRounds: ["333-r1", "333-r2"],
+        results: [result(1, 700, 800), result(3, 1200, 1300)],
+      },
+    ];
+    expect(
+      summary(buildPodiums(wcif, {})).filter((p) => p.startsWith("333 ")),
+    ).toEqual([
+      "333 1 Ana López 800",
+      "333 2 Beto Martínez (贝托) 900",
+      "333 3 Carla Núñez 1100",
+    ]);
   });
 
   it("filters by age at the reference date", () => {

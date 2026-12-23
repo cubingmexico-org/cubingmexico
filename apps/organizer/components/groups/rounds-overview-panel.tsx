@@ -239,6 +239,10 @@ export function RoundsOverviewPanel({
           <AccordionItem key={event.eventId} value={event.eventId}>
             <AccordionTrigger className="hover:no-underline">
               <span className="flex items-center gap-2">
+                <span
+                  className={`cubing-icon event-${event.eventId} text-lg`}
+                  aria-hidden
+                />
                 {event.eventName}
                 <Badge variant="secondary" className="font-normal">
                   {event.rounds.length} ronda

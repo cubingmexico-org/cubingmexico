@@ -6,16 +6,17 @@ import { db } from "@workspace/db";
 import {
   certificateShare,
   competition as competitionTable,
-  group as groupTable,
-  groupMembership,
-  person as personTable,
   result as resultTable,
   state as stateTable,
   team as teamTable,
   type Team,
 } from "@workspace/db/schema";
+import {
+  getGroupMemberships,
+  type GroupMembershipRow,
+} from "@workspace/shared/person-affiliations";
 import { wcaFetch } from "@workspace/wca";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 function wcaError(what: string, res: Response): Error {
   return new Error(`WCA API responded ${res.status} for ${what}`);
@@ -158,68 +159,20 @@ export async function getStates(): Promise<State[]> {
     .from(stateTable);
 }
 
-export async function getCompetitorStates(
-  wcaIds: string[],
-): Promise<{ wcaId: string; stateId: string | null }[]> {
-  if (wcaIds.length === 0) {
-    return [];
-  }
-
-  return await db
-    .select({ wcaId: personTable.wcaId, stateId: personTable.stateId })
-    .from(personTable)
-    .where(inArray(personTable.wcaId, wcaIds));
-}
-
-export type PersonCommunityRow = {
-  wcaId: string;
-  id: string;
-  name: string;
-  image: string | null;
-  icon: string | null;
-};
-
-/** Active memberships of the given kind (community or sponsor) for the given WCA IDs. */
-async function getCompetitorGroups(
-  wcaIds: string[],
-  kind: "community" | "sponsor",
-): Promise<PersonCommunityRow[]> {
-  if (wcaIds.length === 0) {
-    return [];
-  }
-
-  return db
-    .select({
-      wcaId: groupMembership.personId,
-      id: groupTable.id,
-      name: groupTable.name,
-      image: groupTable.image,
-      icon: groupTable.icon,
-    })
-    .from(groupMembership)
-    .innerJoin(groupTable, eq(groupMembership.groupId, groupTable.id))
-    .where(
-      and(
-        inArray(groupMembership.personId, wcaIds),
-        eq(groupTable.kind, kind),
-        eq(groupTable.isActive, true),
-      ),
-    )
-    .orderBy(asc(groupTable.name));
-}
+export type { GroupMembershipRow as PersonCommunityRow };
 
 /** Active community memberships for the given WCA IDs. */
 export function getCompetitorCommunities(
   wcaIds: string[],
-): Promise<PersonCommunityRow[]> {
-  return getCompetitorGroups(wcaIds, "community");
+): Promise<GroupMembershipRow[]> {
+  return getGroupMemberships(wcaIds, "community");
 }
 
 /** Active sponsor memberships for the given WCA IDs. */
 export function getCompetitorSponsors(
   wcaIds: string[],
-): Promise<PersonCommunityRow[]> {
-  return getCompetitorGroups(wcaIds, "sponsor");
+): Promise<GroupMembershipRow[]> {
+  return getGroupMemberships(wcaIds, "sponsor");
 }
 
 export type CompetedCompetition = {

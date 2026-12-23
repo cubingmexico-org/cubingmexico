@@ -63,14 +63,7 @@ export function detectConflicts(
         const a = findActivityById(wcif, left.activityId);
         const b = findActivityById(wcif, right.activityId);
         if (!a || !b) continue;
-        if (
-          timesOverlap(
-            a.activity.startTime,
-            a.activity.endTime,
-            b.activity.startTime,
-            b.activity.endTime,
-          )
-        ) {
+        if (timesOverlap(a.activity, b.activity)) {
           conflicts.push({
             type: "double_booking",
             personName: personLabel(person),

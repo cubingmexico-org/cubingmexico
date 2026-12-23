@@ -5,7 +5,6 @@ import {
   getCompetitionLogoById,
   getCompetitorCommunities,
   getCompetitorSponsors,
-  getCompetitorStates,
   getStates,
   getTeams,
   getWCIFByCompetitionId,
@@ -13,6 +12,7 @@ import {
 import { isCompetitionToolsUnavailable } from "@/lib/competition-availability";
 import { getLatestCompetitionDesignJson } from "@/lib/design-queries";
 import { enrichPersonsWithStates } from "@/lib/enrich-persons";
+import { getCompetitorStateIds } from "@workspace/shared/person-affiliations";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -124,7 +124,7 @@ export default async function Page({
     competitionLogoUrl,
     initialDesign,
   ] = await Promise.all([
-    getCompetitorStates(wcaIds),
+    getCompetitorStateIds(wcif.persons),
     getCompetitorCommunities(wcaIds),
     getCompetitorSponsors(wcaIds),
     getCompetitionLogoById(competitionId),

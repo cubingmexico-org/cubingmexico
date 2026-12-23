@@ -6,28 +6,6 @@ import { formatResults } from "@/lib/utils";
 import { noBorder } from "./layout";
 import type { ScorecardMode, ScorecardPerson } from "./types";
 
-export const EVENT_NAMES: Record<string, string> = {
-  "333": "3x3x3",
-  "222": "2x2x2",
-  "444": "4x4x4",
-  "555": "5x5x5",
-  "666": "6x6x6",
-  "777": "7x7x7",
-  "333bf": "3x3x3 BLD",
-  "333fm": "3x3x3 FMC",
-  "333oh": "3x3x3 OH",
-  "333ft": "3x3x3 FT",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  "444bf": "4x4x4 BLD",
-  "555bf": "5x5x5 BLD",
-  "333mbf": "3x3x3 MBLD",
-  fto: "Face-Turning Octahedron",
-};
-
 const NO_SCRAMBLE_CHECKER = new Set(["555", "666", "777", "minx"]);
 
 export type ScorecardLabels = {
@@ -193,11 +171,6 @@ function formatPbValue(
 ): string | null {
   if (value == null || value <= 0) return null;
   if (!eventId) return formatCentiseconds(value);
-  if (eventId === "333fm") {
-    // FMC singles are move counts (integer); averages are move*100.
-    if (Number.isInteger(value) && value < 100) return String(value);
-    return (value / 100).toFixed(2);
-  }
   try {
     return formatResults(value, eventId as EventId);
   } catch {

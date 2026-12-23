@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "@/types/wcif";
 import type { LocatedActivity } from "@/lib/groups/wcif-schedule";
-import {
-  assignmentRows,
-  codeLabel,
-  filterAssignmentRows,
-} from "./assignment-rows";
+import { assignmentRows, filterAssignmentRows } from "./assignment-rows";
 
 function group(id: number, number: number): LocatedActivity {
   return {
@@ -82,12 +78,5 @@ describe("filterAssignmentRows", () => {
     expect(names(filterAssignmentRows(rows, "2020brun", "all"))).toEqual([
       "Bruno",
     ]);
-  });
-});
-
-describe("codeLabel", () => {
-  it("names known roles and passes unknown codes through", () => {
-    expect(codeLabel("staff-scrambler")).toBe("Mezclador");
-    expect(codeLabel("staff-delegate")).toBe("staff-delegate");
   });
 });

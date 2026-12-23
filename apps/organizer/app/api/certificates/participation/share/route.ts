@@ -1,7 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { certificateShare, design } from "@workspace/db/schema";
-import { emailsFromAuthorizedWcif } from "@/lib/certificates/authorized-person-fields";
 import {
   newShareToken,
   publishParticipationShareSchema,
@@ -12,7 +11,12 @@ import {
   assertManagesCompetition,
   requireSessionUser,
 } from "@/lib/design-access";
-import { getAuthorizedWcif, requireWcaAccessToken } from "@/lib/wca-wcif";
+import {
+  getAuthorizedWcif,
+  requireWcaAccessToken,
+  WCA_TOKEN_ERROR,
+} from "@/lib/wca-wcif";
+import { emailsByRegistrantId } from "@workspace/shared/wcif-persons";
 
 const MODULE = "certificate_participation" as const;
 
@@ -75,13 +79,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       token = await requireWcaAccessToken();
     } catch {
-      return Response.json(
-        {
-          error:
-            "No se pudo obtener el token de WCA. Cierra sesión y vuelve a entrar con permisos de manage_competitions.",
-        },
-        { status: 401 },
-      );
+      return Response.json({ error: WCA_TOKEN_ERROR }, { status: 401 });
     }
 
     let authorizedWcif;
@@ -99,7 +97,7 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    const emailsById = emailsFromAuthorizedWcif(authorizedWcif);
+    const emailsById = emailsByRegistrantId(authorizedWcif);
     for (const registrantId of registrantIds) {
       const info = emailsById.get(registrantId);
       if (!info) {

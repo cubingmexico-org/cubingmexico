@@ -1,76 +1,86 @@
-import { calculateAge } from "@workspace/shared/age";
-import type { Event, Person, PodiumData, WCIF } from "@/types/wcif";
-import { rankingValue } from "./result-format";
+import {
+  competitionPlaces,
+  hasPodiumResult,
+  podiumPredicate,
+  selectPodium,
+  type PodiumCriteria,
+} from "@workspace/shared/podium";
+import {
+  compareRoundResults,
+  rankingValue,
+} from "@workspace/shared/result-format";
+import type { Event, Person, PodiumData, Result, WCIF } from "@/types/wcif";
 
-export type PodiumFilter = {
-  /** Only competitors from this country (ISO2). */
-  country?: string | null;
-  gender?: "f";
-  /** Only competitors without a WCA ID. */
-  newcomer?: boolean;
-  age?: {
-    min: number;
-    max: number;
-    birthdates: Map<number, string>;
-    /** Usually the competition's last day. */
-    referenceDate: Date;
-  };
-};
+export type PodiumFilter = PodiumCriteria;
 
-function matchesFilter(person: Person, filter: PodiumFilter): boolean {
-  if (person.registrantId === null) return false;
-  if (filter.country !== undefined && person.countryIso2 !== filter.country) {
-    return false;
+/**
+ * Results of the final, merged with its linked rounds when it is a dual round
+ * (each competitor keeps their better result). `undefined` while any of those
+ * rounds still has unranked results.
+ */
+function finalResults(
+  event: Event,
+): { format: string; results: Result[] } | undefined {
+  const finalRound = event.rounds[event.rounds.length - 1];
+  if (!finalRound) return undefined;
+  const linked = new Set(finalRound.linkedRounds ?? []);
+  const rounds = event.rounds.filter(
+    (round) => round === finalRound || linked.has(round.id),
+  );
+  if (rounds.some((round) => round.results.some((r) => r.ranking === null))) {
+    return undefined;
   }
-  if (filter.gender && person.gender !== filter.gender) return false;
-  if (filter.newcomer && person.wcaId) return false;
 
-  if (filter.age) {
-    const birthdate = filter.age.birthdates.get(person.registrantId);
-    if (!birthdate) return false;
-    const age = calculateAge(birthdate, filter.age.referenceDate);
-    if (age < filter.age.min || age > filter.age.max) return false;
+  const format = finalRound.format;
+  const byPerson = new Map<number, Result>();
+  for (const result of rounds.flatMap((round) => round.results)) {
+    const existing = byPerson.get(result.personId);
+    if (!existing || compareRoundResults(format, result, existing) < 0) {
+      byPerson.set(result.personId, result);
+    }
   }
-
-  return true;
+  return { format, results: [...byPerson.values()] };
 }
 
 function eventPodium(
   event: Event,
-  names: Map<number, string>,
-): PodiumData[] | undefined {
-  const finalRound = event.rounds[event.rounds.length - 1];
-  if (!finalRound) return undefined;
-  if (finalRound.results.some((result) => result.ranking === null)) {
-    return undefined;
-  }
+  persons: Map<number, Person>,
+  include: (person: Person | undefined) => boolean,
+): PodiumData[] {
+  const final = finalResults(event);
+  if (!final) return [];
 
-  return finalRound.results
-    .filter(
-      (result) =>
-        names.has(result.personId) && rankingValue(finalRound, result) > 0,
-    )
-    .sort((a, b) => rankingValue(finalRound, a) - rankingValue(finalRound, b))
-    .slice(0, 3)
-    .map((result, index) => ({
-      name: names.get(result.personId)!,
-      place: index + 1,
+  const valid = final.results.filter(
+    (result) => persons.has(result.personId) && hasPodiumResult(result),
+  );
+  const places = competitionPlaces(valid, (a, b) =>
+    compareRoundResults(final.format, a, b),
+  );
+
+  return selectPodium(valid, {
+    place: (result) => places.get(result),
+    include: (result) => include(persons.get(result.personId)),
+  }).map(({ row, place }) => {
+    const value = rankingValue(final.format, row.best, row.average);
+    return {
+      name: persons.get(row.personId)!.name,
+      place,
       event: event.id,
-      result: rankingValue(finalRound, result),
-    }));
+      result: value > 0 ? value : row.best,
+    };
+  });
 }
 
 /**
- * Top three of every completed event's final round among the competitors that
- * match `filter`. Events whose final still has unranked results are skipped.
+ * Medalists of every completed event's final among the competitors that match
+ * `filter`, ranked again among them. Ties share a place. Events whose final
+ * still has unranked results are skipped.
  */
 export function buildPodiums(wcif: WCIF, filter: PodiumFilter): PodiumData[] {
-  const names = new Map<number, string>();
+  const persons = new Map<number, Person>();
   for (const person of wcif.persons) {
-    if (person.registrantId !== null && matchesFilter(person, filter)) {
-      names.set(person.registrantId, person.name);
-    }
+    if (person.registrantId !== null) persons.set(person.registrantId, person);
   }
-
-  return wcif.events.flatMap((event) => eventPodium(event, names) ?? []);
+  const include = podiumPredicate(filter);
+  return wcif.events.flatMap((event) => eventPodium(event, persons, include));
 }

@@ -18,11 +18,11 @@ describe("RoundSelector", () => {
     const options = screen.getAllByRole("option").map((o) => o.textContent);
     expect(options).toEqual([
       "3x3x3 — Ronda 1 (dual)",
-      "3x3x3 a ciegas — Ronda 1",
+      "3x3x3 A Ciegas — Ronda 1",
     ]);
 
     await userEvent.click(
-      screen.getByRole("option", { name: "3x3x3 a ciegas — Ronda 1" }),
+      screen.getByRole("option", { name: "3x3x3 A Ciegas — Ronda 1" }),
     );
     expect(onSelect).toHaveBeenCalledWith("333bf-r1");
   });
@@ -37,7 +37,7 @@ describe("RoundSelector", () => {
     );
 
     expect(screen.getByRole("combobox", { name: "Ronda" })).toHaveTextContent(
-      "3x3x3 a ciegas — Ronda 1",
+      "3x3x3 A Ciegas — Ronda 1",
     );
   });
 

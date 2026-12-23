@@ -5,6 +5,7 @@ export {
   checkWcif,
   patchWcif,
   requireWcaAccessToken,
+  WCA_TOKEN_ERROR,
   type WcifCheckResult,
   type WcifPatchResult,
 } from "@workspace/shared/wca-wcif";

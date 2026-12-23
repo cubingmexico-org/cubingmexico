@@ -1,5 +1,5 @@
 import type { ParticipantData, WCIF } from "@/types/wcif";
-import { ranksBySingle } from "./result-format";
+import { ranksByAverage } from "@workspace/shared/result-format";
 
 type ParticipantResult = ParticipantData["results"][number];
 
@@ -29,7 +29,7 @@ export function buildParticipantResults(wcif: WCIF): ParticipantData[] {
           ranking: result.ranking,
           // Rounds that rank by average still show the single when the competitor has no average.
           average:
-            ranksBySingle(round) || result.average === 0
+            !ranksByAverage(round.format) || result.average === 0
               ? result.best
               : result.average,
         });

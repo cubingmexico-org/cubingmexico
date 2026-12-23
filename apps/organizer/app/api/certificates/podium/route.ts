@@ -1,5 +1,4 @@
 import { getWCIFByCompetitionId } from "@/db/queries";
-import { birthdatesFromAuthorizedWcif } from "@/lib/certificates/authorized-person-fields";
 import {
   buildPodiums,
   type PodiumFilter,
@@ -10,7 +9,23 @@ import {
   assertManagesCompetition,
   requireSessionUser,
 } from "@/lib/design-access";
-import { getAuthorizedWcif, requireWcaAccessToken } from "@/lib/wca-wcif";
+import {
+  getAuthorizedWcif,
+  requireWcaAccessToken,
+  WCA_TOKEN_ERROR,
+} from "@/lib/wca-wcif";
+import type { WCIF } from "@/types/wcif";
+import { resolveNewcomerCriteria } from "@workspace/shared/newcomers";
+import { podiumReferenceDate } from "@workspace/shared/podium";
+import { birthdatesByRegistrantId } from "@workspace/shared/wcif-persons";
+
+function newcomerCriteria(wcif: WCIF) {
+  return resolveNewcomerCriteria(
+    wcif.id,
+    wcif.schedule.startDate,
+    wcif.persons.map((person) => person.wcaId),
+  );
+}
 
 export async function POST(request: Request): Promise<Response> {
   const user = await requireSessionUser();
@@ -36,7 +51,6 @@ export async function POST(request: Request): Promise<Response> {
   const filter: PodiumFilter = {
     country: filterByCountry ? country : undefined,
     gender: template === "female" ? "f" : undefined,
-    newcomer: template === "newcomer",
   };
 
   if (template === "age") {
@@ -49,17 +63,19 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const referenceDate = podiumReferenceDate(access.competition.end_date);
+    if (!referenceDate) {
+      return Response.json(
+        { error: "La competencia no tiene fecha de término." },
+        { status: 400 },
+      );
+    }
+
     let token: string;
     try {
       token = await requireWcaAccessToken();
     } catch {
-      return Response.json(
-        {
-          error:
-            "No se pudo obtener el token de WCA. Cierra sesión y vuelve a entrar con permisos de manage_competitions.",
-        },
-        { status: 401 },
-      );
+      return Response.json({ error: WCA_TOKEN_ERROR }, { status: 401 });
     }
 
     let authorizedWcif;
@@ -77,17 +93,11 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    const competition = access.competition;
-    if (!competition.end_date) {
-      return Response.json([]);
-    }
-
-    const [year, month, day] = competition.end_date.split("-").map(Number);
     filter.age = {
       min: minAge,
       max: maxAge,
-      birthdates: birthdatesFromAuthorizedWcif(authorizedWcif),
-      referenceDate: new Date(year!, month! - 1, day),
+      birthdates: birthdatesByRegistrantId(authorizedWcif),
+      referenceDate,
     };
 
     return Response.json(buildPodiums(authorizedWcif, filter));
@@ -95,11 +105,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const wcif = await getWCIFByCompetitionId({ competitionId });
   if (wcif) {
+    if (template === "newcomer") {
+      filter.newcomer = await newcomerCriteria(wcif);
+    }
     return Response.json(buildPodiums(wcif, filter));
   }
 
   // Neon has no newcomers / country ISO2 — those filters need WCIF.
-  if (filter.newcomer || filter.country) {
+  if (template === "newcomer" || filter.country) {
     return Response.json([]);
   }
 

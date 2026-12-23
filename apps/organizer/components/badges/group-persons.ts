@@ -1,6 +1,6 @@
 import type { ExtendedPerson, WCIF } from "@/types/wcif";
 import { removeAccents } from "@/components/certificates/utils";
-import { isOtsPerson } from "@/lib/badges/ots-persons";
+import { isOtsPerson } from "@workspace/shared/wcif-schedule";
 
 export type PersonGroup = {
   key: string;

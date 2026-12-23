@@ -15,13 +15,14 @@ vi.mock("@/db/queries", async () => {
 });
 vi.mock("@/lib/wca-wcif", async () => {
   const fake = await import("./fake-wca");
+  const WCA_TOKEN_ERROR =
+    "No se pudo obtener el token de WCA. Cierra sesión y vuelve a entrar con permisos de manage_competitions.";
   return {
+    WCA_TOKEN_ERROR,
     requireWcaAccessToken: async () => {
       const token = await fake.fakeAuth.api.getAccessToken();
       if (!token?.accessToken) {
-        throw new Error(
-          "No se pudo obtener el token de WCA. Cierra sesión y vuelve a entrar con permisos de manage_competitions.",
-        );
+        throw new Error(WCA_TOKEN_ERROR);
       }
       return token.accessToken;
     },
