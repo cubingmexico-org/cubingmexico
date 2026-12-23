@@ -1,3 +1,5 @@
+import { rankingValue as formatRankingValue } from "@workspace/shared/result-format";
+
 /** Below this many finals, the typical podium results are too noisy to show. */
 export const MIN_FINALS_FOR_PODIUM_LEVEL = 2;
 
@@ -14,18 +16,13 @@ export type PodiumLevel = {
   third: number | null;
 };
 
-/** Ao5 and Mo3 rounds rank by average, the rest by single. */
-export function isAverageFormat(formatId: string): boolean {
-  return formatId === "a" || formatId === "m";
-}
-
 /** The value a round is ranked by; null for DNF, DNS or missing results. */
 export function rankingValue(
   formatId: string,
   best: number,
   average: number,
 ): number | null {
-  const value = isAverageFormat(formatId) ? average : best;
+  const value = formatRankingValue(formatId, best, average);
   return value > 0 ? value : null;
 }
 

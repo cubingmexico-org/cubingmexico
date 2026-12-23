@@ -67,7 +67,7 @@ export function getColumns({
             {stateName ? (
               <StateLabel stateName={stateName} />
             ) : (
-              <span className="text-muted-foreground font-light">N/A</span>
+              <span className="text-muted-foreground font-thin">N/A</span>
             )}
           </div>
         );

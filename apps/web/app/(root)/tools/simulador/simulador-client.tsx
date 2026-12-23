@@ -181,6 +181,7 @@ export function SimuladorClient({
             <SelectContent>
               {COMMON_EVENTS.map((ev) => (
                 <SelectItem key={ev.id} value={ev.id}>
+                  <span className={`cubing-icon event-${ev.id}`} aria-hidden />
                   {ev.label}
                 </SelectItem>
               ))}

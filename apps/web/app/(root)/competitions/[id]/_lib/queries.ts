@@ -11,6 +11,7 @@ import {
 } from "@workspace/db/schema";
 import type { Competition } from "@/types/wca";
 import { eventNames, SINGLE_EVENTS } from "@workspace/shared/events";
+import { loadPublicWcif } from "@workspace/shared/public-wcif";
 import { wcaFetch } from "@workspace/wca";
 import { and, countDistinct, eq, gt, inArray, or } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
@@ -68,39 +69,10 @@ export async function getWcaCompetitionData(
   return response.json();
 }
 
-/**
- * WCA public WCIF (schedule with activity times). Throws on 404 and other
- * unexpected failures so a missing WCIF is never cached as a success.
- * Rate limits and upstream outages soft-fail briefly.
- */
 export async function getPublicWcif(
   competitionId: string,
 ): Promise<unknown | null> {
-  cacheTag(`wca-wcif-public-${competitionId}`);
-
-  let response: Response;
-  try {
-    response = await wcaFetch(
-      `/api/v0/competitions/${competitionId}/wcif/public`,
-    );
-  } catch {
-    cacheLife("minutes");
-    return null;
-  }
-
-  if (response.status === 429 || response.status >= 500) {
-    cacheLife("minutes");
-    return null;
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      `Failed to fetch WCIF for ${competitionId}: ${response.status} ${response.statusText}`,
-    );
-  }
-
-  cacheLife("hours");
-  return response.json();
+  return loadPublicWcif(competitionId);
 }
 
 /** Cubing México Neon `competitions.logo` (UploadThing / imported URL). */

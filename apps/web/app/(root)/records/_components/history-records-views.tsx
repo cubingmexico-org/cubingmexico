@@ -78,12 +78,16 @@ function HistoryRow({
       </TableCell>
       <TableCell className="font-mono tabular-nums">
         {entry.isSingleRecord && entry.best > 0
-          ? formatRecordResult(entry.eventId, entry.best)
+          ? (formatRecordResult(entry.eventId, entry.best) ?? (
+              <span className="text-muted-foreground font-thin">N/A</span>
+            ))
           : null}
       </TableCell>
       <TableCell className="font-mono tabular-nums">
         {entry.isAverageRecord && entry.average > 0
-          ? formatRecordResult(entry.eventId, entry.average, "average")
+          ? (formatRecordResult(entry.eventId, entry.average, "average") ?? (
+              <span className="text-muted-foreground font-thin">N/A</span>
+            ))
           : null}
       </TableCell>
       <TableCell className="whitespace-nowrap">

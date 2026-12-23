@@ -131,7 +131,7 @@ export function getColumns({
                 nameClassName="truncate font-medium"
               />
             ) : (
-              <span className="truncate font-medium text-muted-foreground">
+              <span className="truncate font-thin text-muted-foreground">
                 N/A
               </span>
             )}

@@ -58,7 +58,14 @@ export function StateLabel({
       {hasState ? (
         <StateFlag stateId={stateId} stateName={stateName} size={size} />
       ) : null}
-      <span className={nameClassName}>{label}</span>
+      <span
+        className={cn(
+          nameClassName,
+          !stateName && "text-muted-foreground font-thin",
+        )}
+      >
+        {label}
+      </span>
     </span>
   );
 }

@@ -12,6 +12,10 @@ import {
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { medalEligibleSql } from "@/lib/medals";
+import {
+  dedupeByPersonBestPlace,
+  selectPodium,
+} from "@workspace/shared/podium";
 import type { CompetitionResultRow } from "../../../_lib/results";
 
 export async function getCompetitionPodiumGroups(
@@ -89,34 +93,19 @@ export async function getCompetitionPodiumGroups(
       return accumulator;
     }, new Map<string, CompetitionResultRow[]>()),
   ).map(([eventId, eventRows]) => {
-    // One person per dual pair (keep better solve / lower global pos row).
-    const byPerson = new Map<string, (typeof eventRows)[number]>();
-    for (const row of eventRows) {
-      const existing = byPerson.get(row.personId);
-      if (
-        !existing ||
-        (row.globalPos ?? 999) < (existing.globalPos ?? 999) ||
-        ((row.globalPos ?? 999) === (existing.globalPos ?? 999) &&
-          row.best > 0 &&
-          (existing.best <= 0 || row.best < existing.best))
-      ) {
-        byPerson.set(row.personId, row);
-      }
-    }
+    const perPerson = dedupeByPersonBestPlace(eventRows, {
+      personKey: (row) => row.personId,
+      place: (row) => row.globalPos ?? 999,
+      best: (row) => row.best,
+    });
+    const podium = selectPodium(perPerson, {
+      place: (row) => row.globalPos ?? row.position,
+    }).map(({ row, place }) => ({
+      ...row,
+      position: place,
+      globalPos: row.globalPos ?? place,
+    }));
 
-    const top3 = Array.from(byPerson.values())
-      .sort(
-        (a, b) =>
-          (a.globalPos ?? a.position ?? 999) -
-          (b.globalPos ?? b.position ?? 999),
-      )
-      .slice(0, 3)
-      .map((row, index) => ({
-        ...row,
-        position: index + 1,
-        globalPos: row.globalPos ?? index + 1,
-      }));
-
-    return [eventId, top3] as [string, CompetitionResultRow[]];
+    return [eventId, podium] as [string, CompetitionResultRow[]];
   });
 }

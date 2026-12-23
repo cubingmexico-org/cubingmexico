@@ -4,9 +4,9 @@ export function formatRecordResult(
   eventId: string,
   value: number | null | undefined,
   resultType: ResultValueType = "single",
-): string {
-  if (value == null) return "N/A";
-  return formatAttemptValue(eventId, value, resultType) ?? "N/A";
+): string | null {
+  if (value == null) return null;
+  return formatAttemptValue(eventId, value, resultType) ?? null;
 }
 
 export function formatRecordSolves(

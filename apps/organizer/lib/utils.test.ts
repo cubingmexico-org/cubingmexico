@@ -31,6 +31,11 @@ describe("formatResults", () => {
     // DD=90 (9 points), 3545 s, 0 missed -> 9/9
     expect(formatResults(900354500, "333mbf")).toBe("9/9 en 59:05");
   });
+
+  it("formats FMC singles as moves and means with decimals", () => {
+    expect(formatResults(28, "333fm")).toBe("28");
+    expect(formatResults(2833, "333fm")).toBe("28.33");
+  });
 });
 
 describe("formatPlace", () => {

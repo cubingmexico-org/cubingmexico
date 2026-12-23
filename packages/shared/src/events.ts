@@ -54,6 +54,52 @@ export const eventNames: Record<string, string> = {
   fto: "Face-Turning Octahedron",
 };
 
+/** Spanish event names, as printed on certificates. */
+export const spanishEventNames: Record<string, string> = {
+  "333": "3x3x3",
+  "222": "2x2x2",
+  "444": "4x4x4",
+  "555": "5x5x5",
+  "666": "6x6x6",
+  "777": "7x7x7",
+  "333bf": "3x3x3 A Ciegas",
+  "333fm": "3x3x3 Menos Movimientos",
+  "333oh": "3x3x3 A Una Mano",
+  "333ft": "3x3x3 Con Pies",
+  clock: "Clock",
+  minx: "Megaminx",
+  pyram: "Pyraminx",
+  skewb: "Skewb",
+  sq1: "Square-1",
+  "444bf": "4x4x4 A Ciegas",
+  "555bf": "5x5x5 A Ciegas",
+  "333mbf": "3x3x3 Múltiples A Ciegas",
+  fto: "Face-Turning Octahedron",
+};
+
+/** Compact names for scorecards and dense tables. */
+export const shortEventNames: Record<string, string> = {
+  "333": "3x3x3",
+  "222": "2x2x2",
+  "444": "4x4x4",
+  "555": "5x5x5",
+  "666": "6x6x6",
+  "777": "7x7x7",
+  "333bf": "3x3x3 BLD",
+  "333fm": "3x3x3 FMC",
+  "333oh": "3x3x3 OH",
+  "333ft": "3x3x3 FT",
+  clock: "Clock",
+  minx: "Megaminx",
+  pyram: "Pyraminx",
+  skewb: "Skewb",
+  sq1: "Square-1",
+  "444bf": "4x4x4 BLD",
+  "555bf": "5x5x5 BLD",
+  "333mbf": "3x3x3 MBLD",
+  fto: "Face-Turning Octahedron",
+};
+
 /**
  * Announced / Cubing Contests events that use `.unofficial-*` in `@cubing/icons`
  * instead of `.event-*`.
@@ -93,6 +139,23 @@ export const SPECIALTY_EVENT_IDS = [
   "555bf",
   "333mbf",
 ] as const;
+
+const EVENT_ORDER = new Map<string, number>(
+  [
+    ...SPECIALTY_EVENT_IDS,
+    ...DEPRECATED_EVENT_IDS,
+    ...KINCH_SKIPPED_EVENT_IDS,
+    "fto",
+  ].map((eventId, index) => [eventId, index]),
+);
+
+/** Sorts event ids in WCA event order; unknown ids go last, alphabetically. */
+export function compareEventIds(a: string, b: string): number {
+  const byOrder =
+    (EVENT_ORDER.get(a) ?? Number.MAX_SAFE_INTEGER) -
+    (EVENT_ORDER.get(b) ?? Number.MAX_SAFE_INTEGER);
+  return byOrder !== 0 ? byOrder : a.localeCompare(b);
+}
 
 /** Event columns of cross-event tables (Kinch, SOR), in event rank order. */
 export function crossEventIds(scope: EventScope): string[] {
