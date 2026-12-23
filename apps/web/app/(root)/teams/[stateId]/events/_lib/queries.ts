@@ -31,13 +31,13 @@ import {
 } from "./cutoff";
 import {
   finalPodium,
-  isAverageFormat,
   membersAtLevel,
   podiumLevel,
   rankingValue,
   type PodiumLevel,
 } from "./podium";
 import { recommendEvents, type EventRecommendation } from "./recommendation";
+import { ranksByAverage } from "@workspace/shared/result-format";
 
 const NATIONAL_TOP_N = 100;
 
@@ -658,7 +658,7 @@ export async function getPodiumLevels(
     }
     let final = entry.finals.get(row.competitionId);
     if (!final) {
-      final = { average: isAverageFormat(row.formatId), rows: [] };
+      final = { average: ranksByAverage(row.formatId), rows: [] };
       entry.finals.set(row.competitionId, final);
     }
     final.rows.push({

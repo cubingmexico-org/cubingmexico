@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAllLiveAssignmentTimelines,
   buildLiveAssignmentRows,
-  buildLivePersonAssignmentTimeline,
   buildLivePersonAssignmentsForFilter,
   extractLiveAssignmentPersons,
-  liveAssignmentCodeLabel,
-  parseLiveGroupNumber,
 } from "./assignments";
 
 const sampleWcif = {
@@ -90,16 +88,6 @@ const sampleWcif = {
 };
 
 describe("live assignments", () => {
-  it("labels common assignment codes in Spanish", () => {
-    expect(liveAssignmentCodeLabel("competitor")).toBe("Competidor");
-    expect(liveAssignmentCodeLabel("staff-scrambler")).toBe("Mezclador");
-  });
-
-  it("parses group numbers from activity codes", () => {
-    expect(parseLiveGroupNumber("333-r1-g2")).toBe(2);
-    expect(parseLiveGroupNumber("333-r1")).toBeNull();
-  });
-
   it("extracts only competing persons with assignments", () => {
     const persons = extractLiveAssignmentPersons(sampleWcif);
     expect(persons).toHaveLength(1);
@@ -107,41 +95,10 @@ describe("live assignments", () => {
     expect(persons[0]?.name).toBe("Ana Ejemplo");
   });
 
-  it("builds a chronological timeline with room and group", () => {
-    const rows = buildLivePersonAssignmentTimeline(sampleWcif, 10);
-    expect(rows).toHaveLength(2);
-    expect(rows[0]?.activityId).toBe(101);
-    expect(rows[0]?.groupNumber).toBe(1);
-    expect(rows[0]?.roomName).toBe("Sala A");
-    expect(rows[0]?.assignmentCode).toBe("competitor");
-    expect(rows[0]?.stationNumber).toBe(3);
-    expect(rows[1]?.assignmentCode).toBe("staff-judge");
-    expect(rows[1]?.orphan).toBe(false);
-  });
-
-  it("marks unknown activities as orphan", () => {
-    const rows = buildLivePersonAssignmentTimeline(
-      {
-        persons: [
-          {
-            name: "Huérfano",
-            wcaUserId: 99,
-            assignments: [
-              {
-                activityId: 999,
-                assignmentCode: "competitor",
-                stationNumber: null,
-              },
-            ],
-          },
-        ],
-        schedule: { venues: [] },
-      },
-      99,
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.orphan).toBe(true);
-    expect(rows[0]?.roomName).toBe("—");
+  it("builds a timeline for every included person", () => {
+    const timelines = buildAllLiveAssignmentTimelines(sampleWcif);
+    expect(Object.keys(timelines)).toEqual(["10"]);
+    expect(timelines["10"]?.map((row) => row.groupNumber)).toEqual([1, 2]);
   });
 
   it("builds flat rows for all competitors", () => {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
 import { Home, RotateCcw } from "lucide-react";
-import { BackButton } from "@/components/back-button";
+import { BackButton } from "@workspace/shared/components/back-button";
 
 export default function NotFound() {
   return (

@@ -1,7 +1,12 @@
 import { db } from "@workspace/db";
 import { event, person, result } from "@workspace/db/schema";
 import { and, eq, sql } from "drizzle-orm";
-import { ranksBySingle } from "@/lib/certificates/result-format";
+import {
+  dedupeByPersonBestPlace,
+  hasPodiumResult,
+  selectPodium,
+} from "@workspace/shared/podium";
+import { rankingValue } from "@workspace/shared/result-format";
 import type {
   EventId,
   ParticipantData,
@@ -52,81 +57,50 @@ function roundOrder(roundTypeId: string | null): number {
   return ROUND_ORDER[roundTypeId] ?? -1;
 }
 
-function rankingValueForFormat(
-  formatId: string,
-  best: number,
-  average: number,
-): number {
-  return ranksBySingle({ format: formatId as "1" }) ? best : average;
-}
-
 function placeOf(row: NeonCertificateResultRow): number {
   return row.globalPos > 0 ? row.globalPos : (row.pos ?? 0);
 }
 
+function isFinalRow(row: NeonCertificateResultRow): boolean {
+  return row.roundTypeId === "f" || row.roundTypeId === "c" || row.isDual;
+}
+
 /**
- * Top-3 finals from Neon rows → certificate podium entries.
- * Skips DNF/empty (`best <= 0`). Optional female filter via `gender`.
+ * Final-round medalists from Neon rows. With `gender`, only those competitors
+ * are ranked, from 1. Ties share a place.
  */
 export function mapNeonRowsToPodiums(
   rows: readonly NeonCertificateResultRow[],
   options?: { gender?: "f" },
 ): PodiumData[] {
-  const eligible = rows.filter((row) => {
-    if (row.best <= 0) return false;
-    const isFinal =
-      row.roundTypeId === "f" || row.roundTypeId === "c" || row.isDual;
-    if (!isFinal) return false;
-    const place = placeOf(row);
-    if (place < 1 || place > 3) return false;
-    if (options?.gender && row.gender !== options.gender) return false;
-    return true;
-  });
-
   const byEvent = new Map<string, NeonCertificateResultRow[]>();
-  for (const row of eligible) {
+  for (const row of rows) {
+    if (!isFinalRow(row) || !hasPodiumResult(row)) continue;
     const list = byEvent.get(row.eventId) ?? [];
     list.push(row);
     byEvent.set(row.eventId, list);
   }
 
-  const podiums: PodiumData[] = [];
-
-  for (const [eventId, eventRows] of byEvent) {
-    const byPerson = new Map<string, NeonCertificateResultRow>();
-    for (const row of eventRows) {
-      const existing = byPerson.get(row.personId);
-      const rowPlace = placeOf(row);
-      const existingPlace = existing ? placeOf(existing) : 999;
-      if (
-        !existing ||
-        rowPlace < existingPlace ||
-        (rowPlace === existingPlace &&
-          row.best > 0 &&
-          (existing.best <= 0 || row.best < existing.best))
-      ) {
-        byPerson.set(row.personId, row);
-      }
-    }
-
-    const top3 = Array.from(byPerson.values())
-      .sort((a, b) => placeOf(a) - placeOf(b))
-      .slice(0, 3);
-
-    for (let i = 0; i < top3.length; i++) {
-      const row = top3[i]!;
-      const value = rankingValueForFormat(row.formatId, row.best, row.average);
-      if (value <= 0) continue;
-      podiums.push({
+  const gender = options?.gender;
+  return [...byEvent].flatMap(([eventId, eventRows]) => {
+    const perPerson = dedupeByPersonBestPlace(eventRows, {
+      personKey: (row) => row.personId,
+      place: placeOf,
+      best: (row) => row.best,
+    });
+    return selectPodium(perPerson, {
+      place: (row) => (placeOf(row) > 0 ? placeOf(row) : null),
+      include: gender ? (row) => row.gender === gender : undefined,
+    }).map(({ row, place }) => {
+      const value = rankingValue(row.formatId, row.best, row.average);
+      return {
         name: row.personName?.trim() || row.personId,
-        place: i + 1,
+        place,
         event: eventId as EventId,
-        result: value,
-      });
-    }
-  }
-
-  return podiums;
+        result: value > 0 ? value : row.best,
+      };
+    });
+  });
 }
 
 /**
@@ -160,7 +134,7 @@ export function mapNeonRowsToParticipants(
   >();
 
   for (const row of bestByPersonEvent.values()) {
-    const average = rankingValueForFormat(row.formatId, row.best, row.average);
+    const average = rankingValue(row.formatId, row.best, row.average);
     const entry = byPerson.get(row.personId) ?? {
       name: row.personName?.trim() || row.personId,
       wcaId: row.personId,

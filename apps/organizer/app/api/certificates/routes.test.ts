@@ -75,6 +75,7 @@ vi.mock("@/lib/certificates/results-fallback", () => ({
 }));
 
 vi.mock("@/lib/wca-wcif", () => ({
+  WCA_TOKEN_ERROR: "No se pudo obtener el token de WCA",
   requireWcaAccessToken: async () => {
     if (!signedInWcaId) {
       throw new Error("No se pudo obtener el token de WCA");

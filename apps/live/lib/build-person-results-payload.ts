@@ -23,7 +23,7 @@ import type { EnrichedLiveRoundDetails } from "./types";
 import {
   getPersonAffiliations,
   type PersonAffiliations,
-} from "./person-affiliations";
+} from "@workspace/shared/person-affiliations";
 import { getPriorBests } from "./prior-bests";
 import {
   collectCompetitionBests,

@@ -2,7 +2,7 @@ import {
   getAuthorizedWcif,
   requireWcaAccessToken,
 } from "@workspace/shared/wca-wcif";
-import { birthdatesByRegistrantId } from "./podium-filters";
+import { birthdatesByRegistrantId } from "@workspace/shared/wcif-persons";
 
 /**
  * Birthdates come from the authorized WCIF, which only organizers and

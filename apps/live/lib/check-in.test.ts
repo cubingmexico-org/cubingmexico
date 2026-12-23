@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildCheckInSummary,
   countCheckIns,
-  windowsOverlap,
   type StoredCheckInStatus,
 } from "./check-in";
 
@@ -88,32 +87,6 @@ const wcif = {
     ],
   },
 };
-
-describe("windowsOverlap", () => {
-  it("treats touching windows as not overlapping", () => {
-    expect(
-      windowsOverlap(
-        { startTime: "2026-12-12T10:00:00Z", endTime: "2026-12-12T11:00:00Z" },
-        { startTime: "2026-12-12T11:00:00Z", endTime: "2026-12-12T12:00:00Z" },
-      ),
-    ).toBe(false);
-  });
-
-  it("detects overlap and ignores unknown times", () => {
-    expect(
-      windowsOverlap(
-        { startTime: "2026-12-12T10:00:00Z", endTime: "2026-12-12T11:00:00Z" },
-        { startTime: "2026-12-12T10:30:00Z", endTime: "2026-12-12T12:00:00Z" },
-      ),
-    ).toBe(true);
-    expect(
-      windowsOverlap(
-        { startTime: "", endTime: "" },
-        { startTime: "2026-12-12T10:30:00Z", endTime: "2026-12-12T12:00:00Z" },
-      ),
-    ).toBe(false);
-  });
-});
 
 describe("buildCheckInSummary", () => {
   it("lists roster with pending default and skips non-competing persons", () => {

@@ -1,13 +1,13 @@
 import type { Activity, WCIF } from "@/types/wcif";
+import { parseRoundActivityCode } from "@workspace/shared/competition-round-dates";
+import {
+  findActivityById as findSharedActivityById,
+  parseGroupNumber,
+  type LocatedActivity as SharedLocatedActivity,
+} from "@workspace/shared/wcif-schedule";
 
-/** Parse `333-r1` → { eventId, roundNumber }. */
-export function parseRoundActivityCode(
-  code: string,
-): { eventId: string; roundNumber: number } | null {
-  const match = /^(.+)-r(\d+)$/.exec(code);
-  if (!match?.[1] || match[2] === undefined) return null;
-  return { eventId: match[1], roundNumber: Number(match[2]) };
-}
+export { parseRoundActivityCode, parseGroupNumber };
+export { timesOverlap } from "@workspace/shared/wcif-schedule";
 
 /** Group activity code, e.g. `333-r1-g2`. */
 export function groupActivityCode(
@@ -15,12 +15,6 @@ export function groupActivityCode(
   groupNumber: number,
 ): string {
   return `${roundCode}-g${groupNumber}`;
-}
-
-/** Parse group number from `333-r1-g2` → 2. */
-export function parseGroupNumber(activityCode: string): number | null {
-  const match = /-g(\d+)$/.exec(activityCode);
-  return match ? Number(match[1]) : null;
 }
 
 /** Round id from events[].rounds is typically `333-r1`. */
@@ -47,12 +41,7 @@ export function maxActivityId(wcif: WCIF): number {
   return max;
 }
 
-export type LocatedActivity = {
-  activity: Activity;
-  roomId: number;
-  roomName: string;
-  venueId: number;
-};
+export type LocatedActivity = SharedLocatedActivity<Activity>;
 
 /** Parent round activities matching activityCode across all rooms. */
 export function findRoundActivities(
@@ -81,31 +70,7 @@ export function findActivityById(
   wcif: WCIF,
   activityId: number,
 ): LocatedActivity | null {
-  for (const venue of wcif.schedule.venues) {
-    for (const room of venue.rooms) {
-      for (const activity of room.activities) {
-        if (activity.id === activityId) {
-          return {
-            activity,
-            roomId: room.id,
-            roomName: room.name,
-            venueId: venue.id,
-          };
-        }
-        for (const child of activity.childActivities ?? []) {
-          if (child.id === activityId) {
-            return {
-              activity: child,
-              roomId: room.id,
-              roomName: room.name,
-              venueId: venue.id,
-            };
-          }
-        }
-      }
-    }
-  }
-  return null;
+  return findSharedActivityById<Activity>(wcif, activityId);
 }
 
 export function getGroupActivitiesForRound(
@@ -262,19 +227,6 @@ export function clearGroupAssignments(wcif: WCIF, activityId: number): WCIF {
     );
   }
   return draft;
-}
-
-export function timesOverlap(
-  aStart: string,
-  aEnd: string,
-  bStart: string,
-  bEnd: string,
-): boolean {
-  const as = new Date(aStart).getTime();
-  const ae = new Date(aEnd).getTime();
-  const bs = new Date(bStart).getTime();
-  const be = new Date(bEnd).getTime();
-  return as < be && bs < ae;
 }
 
 export function listAllActivitiesFlat(wcif: WCIF): LocatedActivity[] {

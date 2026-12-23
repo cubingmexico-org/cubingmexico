@@ -21,9 +21,9 @@ import { Badge } from "@workspace/ui/components/badge";
 import type { WCIF } from "@/types/wcif";
 import {
   buildPersonTimeline,
-  codeLabel,
   personsWithAssignments,
 } from "@/lib/groups/day-of";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 
 function formatTime(iso: string): string {
   if (!iso) return "—";
@@ -137,7 +137,9 @@ export function PersonTimeline({
                       )}
                     </TableCell>
                     <TableCell>{row.roomName}</TableCell>
-                    <TableCell>{codeLabel(row.assignmentCode)}</TableCell>
+                    <TableCell>
+                      {assignmentCodeLabel(row.assignmentCode)}
+                    </TableCell>
                     <TableCell className="tabular-nums">
                       {row.stationNumber ?? "—"}
                     </TableCell>

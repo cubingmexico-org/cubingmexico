@@ -12,6 +12,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getErrorMessage } from "@workspace/shared/handle-error";
+import { wcifLatestUrl } from "@workspace/shared/wca-wcif";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { extractRoundEndDatesFromWcif } from "@/lib/competition-round-dates";
 import { competitionIdSchema } from "./schemas";
@@ -52,11 +53,10 @@ async function getCompetitionForSchedule(competitionId: string) {
   return { error: null, row: existing[0]! };
 }
 
-async function fetchPublicWcif(competitionId: string) {
-  const response = await wcaFetch(
-    `/api/v0/competitions/${competitionId}/wcif/latest`,
-    { cache: "no-store" },
-  );
+async function fetchLatestWcif(competitionId: string) {
+  const response = await wcaFetch(wcifLatestUrl(competitionId), {
+    cache: "no-store",
+  });
   if (response.status === 404) {
     return null;
   }
@@ -210,7 +210,7 @@ export async function importCompetitionScheduleFromWcif(input: {
       };
     }
 
-    const wcif = await fetchPublicWcif(data.competitionId);
+    const wcif = await fetchLatestWcif(data.competitionId);
     if (!wcif) {
       return {
         data: null,
@@ -365,7 +365,7 @@ export async function importMissingCompetitionSchedules(input?: {
 
     for (const row of candidates) {
       try {
-        const wcif = await fetchPublicWcif(row.id);
+        const wcif = await fetchLatestWcif(row.id);
         if (!wcif) {
           skipped += 1;
           continue;

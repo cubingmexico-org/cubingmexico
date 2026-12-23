@@ -1,14 +1,18 @@
-import { eventNames } from "@workspace/shared/events";
+import { compareEventIds, eventNames } from "@workspace/shared/events";
+import {
+  hasPodiumResult,
+  selectPodium,
+  type MedalPlace,
+  type PodiumRoundSource,
+} from "@workspace/shared/podium";
 import { mergeDualRoundResults } from "./dual-rounds";
 import {
   isLiveFinalRound,
   isLiveFirstRound,
   isLiveRoundCompleteForUi,
-  liveMedalPlace,
   liveRoundEventId,
   liveRoundHasPendingPlaces,
   liveRoundLabel,
-  type LiveMedalPlace,
 } from "./format";
 import type {
   EnrichedLiveCompetitor,
@@ -18,7 +22,7 @@ import type {
 } from "./types";
 
 export type LivePodiumEntry = {
-  place: LiveMedalPlace;
+  place: MedalPlace;
   eventId: string;
   eventName: string;
   roundId: string;
@@ -104,46 +108,28 @@ function podiumEntriesForRound(
   eventId: string,
   include?: LivePodiumInclude,
 ): LivePodiumEntry[] {
-  const candidates: {
-    result: EnrichedLiveResult;
-    competitor: EnrichedLiveCompetitor | null;
-    place: number;
-  }[] = [];
-
-  for (const result of round.results) {
-    // Skip DNS/DNF-only rows with no meaningful place value edge cases.
-    if (result.best <= 0 && result.average <= 0) continue;
-    const competitor = competitorForResult(round, result);
-    if (include && !include(competitor)) continue;
-    const place = result.local_pos ?? result.global_pos;
-    if (place == null) continue;
-    candidates.push({ result, competitor, place });
-  }
-
-  const entries: LivePodiumEntry[] = [];
-  for (const candidate of candidates) {
-    // Unfiltered podiums keep the official place. Filtered ones rank only the
-    // accepted competitors, and tied results share a place.
-    const rank = include
-      ? 1 + candidates.filter((other) => other.place < candidate.place).length
-      : candidate.place;
-    const medal = liveMedalPlace(rank);
-    if (!medal) continue;
-
-    entries.push({
-      place: medal,
-      eventId,
-      eventName: eventLabel(eventId),
-      roundId: round.id,
-      roundLabel: liveRoundLabel(round.id),
-      result: candidate.result,
-      competitor: candidate.competitor,
-    });
-  }
-  return entries;
+  const rows = round.results.map((result) => ({
+    result,
+    competitor: competitorForResult(round, result),
+  }));
+  // Unfiltered podiums keep the official place. Filtered ones rank only the
+  // accepted competitors.
+  return selectPodium(rows, {
+    place: (row) => row.result.local_pos ?? row.result.global_pos,
+    isValid: (row) => hasPodiumResult(row.result),
+    include: include ? (row) => include(row.competitor) : undefined,
+  }).map(({ row, place }) => ({
+    place,
+    eventId,
+    eventName: eventLabel(eventId),
+    roundId: round.id,
+    roundLabel: liveRoundLabel(round.id),
+    result: row.result,
+    competitor: row.competitor,
+  }));
 }
 
-export type LivePodiumRoundSource = "final" | "first";
+export type LivePodiumRoundSource = PodiumRoundSource;
 
 /** Build podium groups from enriched final or first rounds (top 3 settled places). */
 export function buildLivePodiumGroups(
@@ -195,17 +181,16 @@ export function buildLivePodiumGroups(
 
     if (entries.length === 0) continue;
 
-    entries.sort((a, b) => a.place - b.place);
     groups.push({
       eventId,
       eventName: eventLabel(eventId),
       roundId: round.id,
       roundLabel: liveRoundLabel(round.id),
-      entries: entries.slice(0, 3),
+      entries,
     });
   }
 
-  return groups.sort((a, b) => a.eventId.localeCompare(b.eventId));
+  return groups.sort((a, b) => compareEventIds(a.eventId, b.eventId));
 }
 
 function strongestTag(

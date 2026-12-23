@@ -22,7 +22,9 @@ function RecordResult({
 }) {
   return (
     <span className="font-mono tabular-nums">
-      {formatRecordResult(eventId, value, type)}
+      {formatRecordResult(eventId, value, type) ?? (
+        <span className="text-muted-foreground font-thin">N/A</span>
+      )}
     </span>
   );
 }

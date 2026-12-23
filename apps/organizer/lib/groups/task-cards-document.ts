@@ -3,9 +3,9 @@ import type { WCIF } from "@/types/wcif";
 import {
   buildAssignmentsByGroup,
   buildPersonTimeline,
-  codeLabel,
   personsWithAssignments,
 } from "@/lib/groups/day-of";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 import { parseRoundActivityCode } from "@/lib/groups/wcif-schedule";
 
 function formatTime(iso: string): string {
@@ -103,7 +103,8 @@ export function buildGroupSheetsDocument(
           ? { text: "—", fontSize: 9, color: "#888" }
           : {
               ul: staff.map(
-                (s) => `${s.personName} — ${codeLabel(s.assignmentCode)}`,
+                (s) =>
+                  `${s.personName} — ${assignmentCodeLabel(s.assignmentCode)}`,
               ),
               fontSize: 9,
             },
@@ -171,7 +172,7 @@ export function buildTaskCardsDocument(wcif: WCIF): TDocumentDefinitions {
                 formatTime(row.startTime),
                 `${row.activityName}${row.groupNumber != null ? ` (G${row.groupNumber})` : ""}`,
                 row.roomName,
-                codeLabel(row.assignmentCode),
+                assignmentCodeLabel(row.assignmentCode),
                 row.stationNumber != null ? String(row.stationNumber) : "—",
               ]),
             ],

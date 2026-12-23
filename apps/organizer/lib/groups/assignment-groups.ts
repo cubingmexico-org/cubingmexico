@@ -89,14 +89,7 @@ export function activityOverlapsStaff(
   for (const assignment of staff) {
     const located = findActivityById(wcif, assignment.activityId);
     if (!located) continue;
-    if (
-      timesOverlap(
-        candidate.activity.startTime,
-        candidate.activity.endTime,
-        located.activity.startTime,
-        located.activity.endTime,
-      )
-    ) {
+    if (timesOverlap(candidate.activity, located.activity)) {
       return true;
     }
   }
@@ -111,12 +104,7 @@ export function availableDuring(
   return !(person.assignments ?? []).some((assignment) => {
     const other = findActivityById(wcif, assignment.activityId);
     if (!other) return false;
-    return timesOverlap(
-      activity.activity.startTime,
-      activity.activity.endTime,
-      other.activity.startTime,
-      other.activity.endTime,
-    );
+    return timesOverlap(activity.activity, other.activity);
   });
 }
 

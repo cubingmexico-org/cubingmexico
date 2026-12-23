@@ -36,7 +36,7 @@ import {
   selectionPersonId,
 } from "@/lib/competitor-person-id";
 import { livePlaceHighlight, liveRoundNumberLabel } from "@/lib/format";
-import type { PersonAffiliations } from "@/lib/person-affiliations";
+import type { PersonAffiliations } from "@workspace/shared/person-affiliations";
 import type { PersonPrSummary } from "@/lib/stats";
 import { WEB_APP_URL } from "@/lib/site";
 import type { LiveCompetitionMeta } from "@/lib/types";

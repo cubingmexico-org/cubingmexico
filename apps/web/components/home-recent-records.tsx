@@ -85,6 +85,10 @@ export function HomeRecentRecords({ records }: HomeRecentRecordsProps) {
                         record.eventId,
                         record.value,
                         record.type,
+                      ) ?? (
+                        <span className="text-muted-foreground font-thin">
+                          N/A
+                        </span>
                       )}
                     </p>
                     <time

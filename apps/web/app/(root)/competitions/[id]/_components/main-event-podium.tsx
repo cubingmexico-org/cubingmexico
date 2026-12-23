@@ -28,7 +28,8 @@ export function MainEventPodium({
     <Card className="mt-6 border-primary/30 bg-primary/5">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Podio del evento principal</CardTitle>
-        <CardDescription>
+        <CardDescription className="flex items-center gap-2">
+          <span className={`cubing-icon event-${mainEventId}`} aria-hidden />
           {eventNames[mainEventId] || mainEventId}
         </CardDescription>
       </CardHeader>

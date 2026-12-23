@@ -1,3 +1,4 @@
+import { shortEventNames } from "@workspace/shared/events";
 import type { WCIF } from "@/types/wcif";
 import { detectConflicts } from "@/lib/groups/conflicts";
 import {
@@ -29,30 +30,8 @@ export type RoundOverviewRow = {
   conflictCount: number;
 };
 
-const EVENT_NAMES: Record<string, string> = {
-  "333": "3x3x3",
-  "222": "2x2x2",
-  "444": "4x4x4",
-  "555": "5x5x5",
-  "666": "6x6x6",
-  "777": "7x7x7",
-  "333bf": "3x3x3 a ciegas",
-  "333fm": "3x3x3 FMC",
-  "333oh": "3x3x3 OH",
-  "333ft": "3x3x3 FT",
-  clock: "Clock",
-  minx: "Megaminx",
-  pyram: "Pyraminx",
-  skewb: "Skewb",
-  sq1: "Square-1",
-  "444bf": "4x4x4 a ciegas",
-  "555bf": "5x5x5 a ciegas",
-  "333mbf": "3x3x3 Multi BLD",
-  fto: "Face-Turning Octahedron",
-};
-
 export function eventDisplayName(eventId: string): string {
-  return EVENT_NAMES[eventId] ?? eventId;
+  return shortEventNames[eventId] ?? eventId;
 }
 
 export function statusLabel(status: RoundStatus): string {

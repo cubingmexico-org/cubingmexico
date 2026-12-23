@@ -65,7 +65,7 @@ export function Members({ members }: MembersProps) {
             {member.state ? (
               <StateLabel stateName={member.state} />
             ) : (
-              <span className="text-muted-foreground font-light">N/A</span>
+              <span className="text-muted-foreground font-thin">N/A</span>
             )}
           </TableCell>
           <TableCell>

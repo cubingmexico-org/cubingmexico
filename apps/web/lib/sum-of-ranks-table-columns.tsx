@@ -70,7 +70,7 @@ function makeEventColumn<TRow extends SumOfRanksRow>(
             !event?.completed && "text-red-700 dark:text-red-400 font-semibold",
           )}
         >
-          {rank ?? "N/A"}
+          {rank ?? <span className="text-muted-foreground font-thin">N/A</span>}
         </div>
       );
     },

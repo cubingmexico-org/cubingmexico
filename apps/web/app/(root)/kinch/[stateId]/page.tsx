@@ -16,12 +16,18 @@ import { getKinchRanksState } from "./_lib/queries";
 import { crossEventIds } from "@/lib/constants";
 import { DeprecatedEventsSwitch } from "@/components/deprecated-events-switch";
 import { eventScopeFromDeprecated } from "@/lib/official-events";
-import { deprecatedParser } from "@/lib/search-params";
+import {
+  deprecatedParser,
+  rankingCategoryFromParam,
+  rankingCategoryParser,
+} from "@/lib/search-params";
+import { RankingCategoryToggle } from "@/components/ranking-category-toggle";
 import { createSearchParamsCache } from "nuqs/server";
 import type { SearchParams } from "@/types";
 
 const searchParamsCache = createSearchParamsCache({
   deprecated: deprecatedParser,
+  ranking: rankingCategoryParser,
 });
 
 type Props = {
@@ -49,10 +55,13 @@ export default async function Page(props: {
   searchParams: Promise<SearchParams>;
 }) {
   const stateId = (await props.params).stateId;
-  const { deprecated } = searchParamsCache.parse(await props.searchParams);
+  const { deprecated, ranking } = searchParamsCache.parse(
+    await props.searchParams,
+  );
   const scope = eventScopeFromDeprecated(deprecated);
+  const category = rankingCategoryFromParam(ranking);
 
-  const persons = await getKinchRanksState(stateId, scope);
+  const persons = await getKinchRanksState(stateId, scope, category);
 
   const states = await getStates();
 
@@ -84,6 +93,13 @@ export default async function Page(props: {
           .
         </p>
         <StateSelector states={states} stateName={stateName!} />
+        <RankingCategoryToggle />
+        {category === "female" ? (
+          <p className="text-sm text-muted-foreground">
+            Clasificación femenil: solo competidoras, y cada evento se mide
+            contra el récord estatal femenil (FSR) en lugar del SR.
+          </p>
+        ) : null}
         <DeprecatedEventsSwitch />
       </div>
       <Table>

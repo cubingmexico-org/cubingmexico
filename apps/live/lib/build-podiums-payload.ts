@@ -13,6 +13,7 @@ import { getPublicWcif } from "./public-wcif";
 import { podiumInclude, type PodiumFilter } from "./podium-filters";
 import type { LiveCompetitionMeta } from "./types";
 import { officialLiveUrl } from "@workspace/shared/live-urls";
+import { resolveNewcomerCriteria } from "@workspace/shared/newcomers";
 import {
   fetchLiveRoundsResilient,
   finishedFreshMs,
@@ -61,13 +62,25 @@ export async function buildLivePodiumsPayload(
     meta,
   );
 
+  const resolvedFilter: PodiumFilter | undefined =
+    filter?.kind === "newcomer"
+      ? {
+          kind: "newcomer",
+          ...(await resolveNewcomerCriteria(
+            competitionId,
+            meta.startDate,
+            enriched.flatMap((round) => round.competitors.map((c) => c.wca_id)),
+          )),
+        }
+      : filter;
+
   return {
     competition: meta,
     groups: buildLivePodiumGroups(
       enriched,
       allIds,
       linkedByRound,
-      filter ? podiumInclude(filter, wcif) : undefined,
+      resolvedFilter ? podiumInclude(resolvedFilter, wcif) : undefined,
       roundSource,
     ),
     officialLiveUrl: officialLiveUrl(competitionId, meta.scoretakingSoftware),

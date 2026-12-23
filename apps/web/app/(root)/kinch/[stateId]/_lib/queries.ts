@@ -6,6 +6,7 @@ import { SINGLE_EVENTS, type EventScope } from "@/lib/constants";
 import { crossEventIdsSql } from "@/lib/official-events";
 import { sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import type { RankingCategory } from "@/lib/search-params";
 
 interface KinchRanksState {
   id: string;
@@ -17,11 +18,15 @@ interface KinchRanksState {
 export async function getKinchRanksState(
   stateId: string,
   scope: EventScope = "official",
+  category: RankingCategory = "general",
 ): Promise<KinchRanksState[]> {
   cacheLife("days");
   cacheTag("kinch-ranks-state");
 
   const scopeEventIds = crossEventIdsSql(scope);
+  const female = category === "female";
+  const recordRankCol = sql.raw(female ? "female_state_rank" : "state_rank");
+  const genderFilter = female ? sql`AND gender = 'f'` : sql``;
 
   const data = await db.execute(sql`
             WITH PersonalRecords AS (
@@ -50,7 +55,7 @@ export async function getKinchRanksState(
                 'average' AS type
               FROM ranks_average r
               JOIN persons p ON r.person_id = p.wca_id
-              WHERE r.state_rank = 1
+              WHERE r.${recordRankCol} = 1
                 AND p.state_id = ${stateId}
                 AND r.event_id IN ${scopeEventIds}
               GROUP BY r.event_id
@@ -61,7 +66,7 @@ export async function getKinchRanksState(
                 'single' AS type
               FROM ranks_single r
               JOIN persons p ON r.person_id = p.wca_id
-              WHERE r.state_rank = 1
+              WHERE r.${recordRankCol} = 1
                 AND p.state_id = ${stateId}
                 AND r.event_id IN (${sql.join(SINGLE_EVENTS, sql`, `)})
               GROUP BY r.event_id
@@ -72,6 +77,7 @@ export async function getKinchRanksState(
                 name
               FROM persons
               WHERE state_id = ${stateId}
+                ${genderFilter}
             ),
             Events AS (
               SELECT id, rank

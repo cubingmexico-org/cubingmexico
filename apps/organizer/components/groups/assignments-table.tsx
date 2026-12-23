@@ -9,7 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import { type AssignmentRow, codeLabel } from "./assignment-rows";
+import type { AssignmentRow } from "./assignment-rows";
+import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 
 export function AssignmentsTable({
   rows,
@@ -59,7 +60,7 @@ export function AssignmentsTable({
                 </TableCell>
                 <TableCell>{row.roomName}</TableCell>
                 <TableCell>
-                  {codeLabel(row.assignment.assignmentCode)}
+                  {assignmentCodeLabel(row.assignment.assignmentCode)}
                 </TableCell>
                 <TableCell className="tabular-nums">
                   {row.assignment.stationNumber ?? "—"}

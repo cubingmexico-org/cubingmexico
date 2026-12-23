@@ -126,6 +126,7 @@ export function CompetitionOddsPanel({
             variant={ev.eventId === eventId ? "default" : "outline"}
             onClick={() => setEventId(ev.eventId)}
           >
+            <span className={`cubing-icon event-${ev.eventId}`} aria-hidden />
             {eventLabel(ev.eventId, ev.eventName)}
           </Button>
         ))}

@@ -29,8 +29,13 @@ import { Switch } from "@workspace/ui/components/switch";
 import { Slider } from "@workspace/ui/components/slider";
 import type * as React from "react";
 import { dataUrlToFile } from "@/lib/data-url-file";
-import { eventIconClass } from "@workspace/shared/events";
-import { eventNames, type CertificateTemplate } from "./utils";
+import { eventIconClass, eventNames } from "@workspace/shared/events";
+import {
+  PODIUM_KIND_LABELS,
+  PODIUM_KINDS,
+  PODIUM_MAX_AGE,
+} from "@workspace/shared/podium";
+import type { CertificateTemplate } from "./utils";
 
 export function PodiumCertificatesTab({
   background,
@@ -106,17 +111,17 @@ export function PodiumCertificatesTab({
                     <SelectValue placeholder="Seleccionar tipo de podio" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="general">General</SelectItem>
-                    <SelectItem value="female">Femeniles</SelectItem>
-                    <SelectItem value="newcomer">Primera vez</SelectItem>
-                    <SelectItem value="age">Edad</SelectItem>
+                    {PODIUM_KINDS.map((kind) => (
+                      <SelectItem key={kind} value={kind}>
+                        {PODIUM_KIND_LABELS[kind]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {selectedTemplate === "newcomer" && (
                   <p className="text-xs text-muted-foreground">
-                    Competidores que no tienen WCA ID (primera competencia),
-                    solo disponible antes de que se publiquen los resultados
-                    oficiales de la competencia.
+                    Competidores en su primera competencia: sin WCA ID, o con un
+                    WCA ID de este año y sin resultados anteriores.
                   </p>
                 )}
                 {selectedTemplate === "age" && (
@@ -139,7 +144,7 @@ export function PodiumCertificatesTab({
                           setAgeRange(value as [number, number])
                         }
                         min={0}
-                        max={100}
+                        max={PODIUM_MAX_AGE}
                         step={1}
                         className="mt-2"
                       />

@@ -1,4 +1,5 @@
 import { eventNames } from "@workspace/shared/events";
+import { medalPlace, type MedalPlace } from "@workspace/shared/podium";
 import { formatAttemptValue } from "@workspace/shared/result-format";
 
 const ROUND_ID_RE = /^(.+)-r(\d+)$/;
@@ -197,7 +198,7 @@ export function isLiveFirstRound(
   });
 }
 
-export type LiveMedalPlace = 1 | 2 | 3;
+export type LiveMedalPlace = MedalPlace;
 
 /** True when at least one competitor still has no place assigned. */
 export function liveRoundHasPendingPlaces(
@@ -241,8 +242,7 @@ export function liveMedalPlace(
   options?: { hasPendingPlaces?: boolean },
 ): LiveMedalPlace | null {
   if (options?.hasPendingPlaces) return null;
-  if (place === 1 || place === 2 || place === 3) return place;
-  return null;
+  return medalPlace(place);
 }
 
 /**

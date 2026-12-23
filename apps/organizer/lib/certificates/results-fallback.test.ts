@@ -135,6 +135,37 @@ describe("mapNeonRowsToPodiums", () => {
       { name: "Ana", place: 1, event: "222", result: 500 },
     ]);
   });
+
+  it("ranks female podiums among women only", () => {
+    const rows = [1, 2, 3, 4, 5].map((place) =>
+      row({
+        eventId: "333",
+        personId: `2015P${place}`,
+        gender: place <= 3 ? "m" : "f",
+        globalPos: place,
+        pos: place,
+        average: 1000 + place,
+      }),
+    );
+
+    expect(mapNeonRowsToPodiums(rows, { gender: "f" })).toEqual([
+      { name: "2015P4", place: 1, event: "333", result: 1004 },
+      { name: "2015P5", place: 2, event: "333", result: 1005 },
+    ]);
+  });
+
+  it("keeps the better place of a competitor listed in both dual rounds", () => {
+    const podiums = mapNeonRowsToPodiums([
+      row({ eventId: "333", personId: "A", isDual: true, globalPos: 2 }),
+      row({ eventId: "333", personId: "A", isDual: true, globalPos: 1 }),
+      row({ eventId: "333", personId: "B", isDual: true, globalPos: 2 }),
+    ]);
+
+    expect(podiums.map((p) => [p.name, p.place])).toEqual([
+      ["A", 1],
+      ["B", 2],
+    ]);
+  });
 });
 
 describe("mapNeonRowsToParticipants", () => {

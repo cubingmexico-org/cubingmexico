@@ -29,9 +29,17 @@ export function GroupRankingsEventSelector({
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div>
-        <h2 className="text-lg font-semibold">
-          Rankings {selectedRankType === "single" ? "single" : "average"} ·{" "}
-          {eventName}
+        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          <span>
+            Rankings {selectedRankType === "single" ? "single" : "average"} ·
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span
+              className={`cubing-icon event-${selectedEventId} text-xl`}
+              aria-hidden
+            />
+            {eventName}
+          </span>
         </h2>
         <p className="text-sm text-muted-foreground">
           Clasificación interna del grupo.

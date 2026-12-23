@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { RankTypeSelector as SharedRankTypeSelector } from "@/components/rank-type-selector";
-import { useDeprecatedQuery } from "@/components/deprecated-events-switch";
+import { useRankingLinkQuery } from "@/components/ranking-category-toggle";
 
 interface RankTypeSelectorProps extends React.HTMLAttributes<HTMLDivElement> {
   stateId: string;
@@ -16,7 +16,7 @@ export function RankTypeSelector({
   className,
   ...props
 }: RankTypeSelectorProps) {
-  const query = useDeprecatedQuery();
+  const query = useRankingLinkQuery();
   return (
     <SharedRankTypeSelector
       selectedRankType={selectedRankType}

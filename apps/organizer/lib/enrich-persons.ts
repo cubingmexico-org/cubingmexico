@@ -20,7 +20,8 @@ function groupRowsByWcaId(
 
 export function enrichPersonsWithStates(
   persons: Person[],
-  competitorStates: { wcaId: string; stateId: string | null }[],
+  /** wcaUserId → state id. */
+  competitorStates: ReadonlyMap<number, string | null>,
   competitorCommunities: PersonCommunityRow[] = [],
   competitorSponsors: PersonCommunityRow[] = [],
 ): ExtendedPerson[] {
@@ -28,13 +29,9 @@ export function enrichPersonsWithStates(
   const sponsorsByWcaId = groupRowsByWcaId(competitorSponsors);
 
   return persons.map((person) => {
-    const state = competitorStates.find(
-      (entry) => entry.wcaId === person.wcaId,
-    );
-
     return {
       ...person,
-      stateId: state ? state.stateId : null,
+      stateId: competitorStates.get(person.wcaUserId) ?? null,
       communities: person.wcaId
         ? (communitiesByWcaId.get(person.wcaId) ?? [])
         : [],

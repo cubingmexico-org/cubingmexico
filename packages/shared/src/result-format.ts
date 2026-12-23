@@ -220,6 +220,46 @@ export function formatAttemptValue(
   return formatTime(value);
 }
 
+/** Average of 5 and mean of 3 rank by average; every other format by single. */
+export function ranksByAverage(formatId: string | null | undefined): boolean {
+  return formatId === "a" || formatId === "m";
+}
+
+/** The value a round is ranked by for this format. */
+export function rankingValue(
+  formatId: string | null | undefined,
+  best: number,
+  average: number,
+): number {
+  return ranksByAverage(formatId) ? average : best;
+}
+
+function compareSolveValues(a: number, b: number): number {
+  const aValid = a > 0;
+  const bValid = b > 0;
+  if (aValid !== bValid) return aValid ? -1 : 1;
+  if (!aValid) return 0;
+  return a - b;
+}
+
+/**
+ * Orders two results the way WCA ranks a round: the format's ranking value
+ * first (DNF/DNS last), then the best single for average formats.
+ * Returns 0 for a true tie.
+ */
+export function compareRoundResults(
+  formatId: string | null | undefined,
+  a: { best: number; average: number },
+  b: { best: number; average: number },
+): number {
+  const primary = compareSolveValues(
+    rankingValue(formatId, a.best, a.average),
+    rankingValue(formatId, b.best, b.average),
+  );
+  if (primary !== 0 || !ranksByAverage(formatId)) return primary;
+  return compareSolveValues(a.best, b.best);
+}
+
 export function roundRank(id?: string | null): number {
   if (!id) return 3;
 

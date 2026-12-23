@@ -50,18 +50,14 @@ describe("schedule lookups", () => {
   it("detects overlapping time windows", () => {
     expect(
       timesOverlap(
-        "2025-03-15T16:00:00Z",
-        "2025-03-15T16:30:00Z",
-        "2025-03-15T16:29:00Z",
-        "2025-03-15T17:00:00Z",
+        { startTime: "2025-03-15T16:00:00Z", endTime: "2025-03-15T16:30:00Z" },
+        { startTime: "2025-03-15T16:29:00Z", endTime: "2025-03-15T17:00:00Z" },
       ),
     ).toBe(true);
     expect(
       timesOverlap(
-        "2025-03-15T16:00:00Z",
-        "2025-03-15T16:30:00Z",
-        "2025-03-15T16:30:00Z",
-        "2025-03-15T17:00:00Z",
+        { startTime: "2025-03-15T16:00:00Z", endTime: "2025-03-15T16:30:00Z" },
+        { startTime: "2025-03-15T16:30:00Z", endTime: "2025-03-15T17:00:00Z" },
       ),
     ).toBe(false);
   });
