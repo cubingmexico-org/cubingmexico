@@ -34,6 +34,9 @@ import {
   PODIUM_KIND_LABELS,
   PODIUM_KINDS,
   PODIUM_MAX_AGE,
+  PODIUM_ROUND_LABELS,
+  PODIUM_ROUND_SOURCES,
+  type PodiumRoundSource,
 } from "@workspace/shared/podium";
 import type { CertificateTemplate } from "./utils";
 
@@ -49,6 +52,7 @@ export function PodiumCertificatesTab({
   pageOrientation,
   pageSize,
   podiumsData,
+  roundSource,
   selectedPodiums,
   selectedTemplate,
   setAgeRange,
@@ -58,6 +62,7 @@ export function PodiumCertificatesTab({
   setPageMargins,
   setPageOrientation,
   setPageSize,
+  setRoundSource,
   setSelectedPodiums,
   setTempAgeRange,
   tempAgeRange,
@@ -73,6 +78,7 @@ export function PodiumCertificatesTab({
   pageOrientation: PageOrientation;
   pageSize: PageSize;
   podiumsData: PodiumData[] | undefined;
+  roundSource: PodiumRoundSource;
   selectedPodiums: PodiumData[];
   selectedTemplate: CertificateTemplate;
   setAgeRange: React.Dispatch<React.SetStateAction<[number, number]>>;
@@ -82,6 +88,7 @@ export function PodiumCertificatesTab({
   setPageMargins: React.Dispatch<React.SetStateAction<Margins>>;
   setPageOrientation: React.Dispatch<React.SetStateAction<PageOrientation>>;
   setPageSize: React.Dispatch<React.SetStateAction<PageSize>>;
+  setRoundSource: React.Dispatch<React.SetStateAction<PodiumRoundSource>>;
   setSelectedPodiums: React.Dispatch<React.SetStateAction<PodiumData[]>>;
   setTempAgeRange: React.Dispatch<React.SetStateAction<[number, number]>>;
   tempAgeRange: [number, number];
@@ -118,6 +125,28 @@ export function PodiumCertificatesTab({
                     ))}
                   </SelectContent>
                 </Select>
+                {selectedTemplate !== "general" && (
+                  <div className="space-y-2 mt-2">
+                    <Label htmlFor="podiumRound">Ronda del podio</Label>
+                    <Select
+                      value={roundSource}
+                      onValueChange={(value) =>
+                        setRoundSource(value as PodiumRoundSource)
+                      }
+                    >
+                      <SelectTrigger className="w-full" id="podiumRound">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PODIUM_ROUND_SOURCES.map((source) => (
+                          <SelectItem key={source} value={source}>
+                            {PODIUM_ROUND_LABELS[source]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 {selectedTemplate === "newcomer" && (
                   <p className="text-xs text-muted-foreground">
                     Competidores en su primera competencia: sin WCA ID, o con un

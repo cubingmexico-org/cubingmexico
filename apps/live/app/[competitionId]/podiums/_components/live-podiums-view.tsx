@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { GalleryVertical } from "lucide-react";
+import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Slider } from "@workspace/ui/components/slider";
 import {
   Select,
@@ -49,6 +52,7 @@ import {
   buildPodiumEventShareCard,
   buildPodiumOverviewShareCard,
 } from "../../../_components/share/live-share-data";
+import { LivePodiumsProjector } from "./live-podiums-projector";
 
 type LivePodiumsPayload = {
   competition: LiveCompetitionMeta;
@@ -127,6 +131,7 @@ export function LivePodiumsView({
     ageRange.max,
   ]);
   const [error, setError] = useState<string | null>(null);
+  const [projectorOpen, setProjectorOpen] = useState(false);
 
   const requestQuery = podiumQuery(mode, ageRange, roundSource);
 
@@ -222,6 +227,42 @@ export function LivePodiumsView({
             ? `Podios · ${ageRange.min}–${ageRange.max} años`
             : "Podios";
 
+  const roundSuffix =
+    supportsRoundChoice && roundSource === "first"
+      ? ` · ${PODIUM_ROUND_LABELS.first}`
+      : "";
+  const shareHeading = `${heading}${roundSuffix}`;
+  const shareLabel = !isFiltered
+    ? undefined
+    : `${
+        mode === "state"
+          ? (selectedState?.name ?? MODE_LABELS.state)
+          : mode === "age"
+            ? `${ageRange.min}–${ageRange.max} años`
+            : MODE_LABELS[mode]
+      }${roundSuffix}`;
+
+  const sharePath = (() => {
+    const params = new URLSearchParams();
+    if (mode !== "general") params.set("podio", mode);
+    if (mode === "state" && stateId) params.set("estado", stateId);
+    if (mode === "age") {
+      params.set("minAge", String(ageRange.min));
+      params.set("maxAge", String(ageRange.max));
+    }
+    if (supportsRoundChoice && roundSource !== "final") {
+      params.set("ronda", roundSource);
+    }
+    const query = params.toString();
+    return query ? `podiums?${query}` : "podiums";
+  })();
+  const filenameSuffix =
+    mode === "general"
+      ? ""
+      : `-${mode}${mode === "state" && stateId ? `-${stateId}` : ""}${
+          mode === "age" ? `-${ageRange.min}-${ageRange.max}` : ""
+        }${roundSuffix ? "-primeras" : ""}`;
+
   function applyAgeRange([min, max]: number[]) {
     if (min === undefined || max === undefined) return;
     if (!isValidAgeRange(min, max)) return;
@@ -277,20 +318,40 @@ export function LivePodiumsView({
               </SelectContent>
             </Select>
           ) : null}
-          {!isFiltered && payload && payload.groups.length > 0 ? (
-            <LiveShareButton
-              competitionId={competitionId}
-              path="podiums"
-              title="Podios"
-              filename={`${competitionId}-podios`}
-              card={buildPodiumOverviewShareCard({
-                competitionName: payload.competition.name,
-                groups: payload.groups,
-              })}
-            />
+          {payload && groups.length > 0 && !(mode === "state" && !stateId) ? (
+            <>
+              <LiveShareButton
+                competitionId={competitionId}
+                path={sharePath}
+                title={shareHeading}
+                filename={`${competitionId}-podios${filenameSuffix}`}
+                card={buildPodiumOverviewShareCard({
+                  competitionName: payload.competition.name,
+                  groups,
+                  title: shareHeading,
+                })}
+              />
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => setProjectorOpen(true)}
+              >
+                <GalleryVertical />
+                Proyectar
+              </Button>
+            </>
           ) : null}
         </div>
       </div>
+
+      {projectorOpen && payload ? (
+        <LivePodiumsProjector
+          competitionName={payload.competition.name}
+          heading={shareHeading}
+          groups={groups}
+          onClose={() => setProjectorOpen(false)}
+        />
+      ) : null}
 
       {mode === "state" ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +414,36 @@ export function LivePodiumsView({
           Elige un rango de edad y pulsa Aplicar.
         </p>
       ) : !payload ? (
-        <p className="text-muted-foreground">Cargando podios…</p>
+        <div className="space-y-8">
+          {Array.from({ length: 3 }, (_, groupIdx) => (
+            <section key={groupIdx} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Skeleton className="size-6 rounded-md" />
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <div className="overflow-hidden rounded-xl border">
+                <div className="border-b px-4 py-2.5">
+                  <Skeleton className="h-4 w-full" />
+                </div>
+                <div className="divide-y">
+                  {Array.from({ length: 3 }, (_, rowIdx) => (
+                    <div
+                      key={rowIdx}
+                      className="flex items-center gap-4 px-4 py-3"
+                    >
+                      <Skeleton className="h-4 w-8" />
+                      <Skeleton className="h-4 w-44" />
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="ml-auto h-4 w-16" />
+                      <Skeleton className="h-4 w-16" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
       ) : groups.length === 0 ? (
         <p className="text-muted-foreground">
           {mode === "state" && selectedState
@@ -385,16 +475,25 @@ export function LivePodiumsView({
                   >
                     {group.roundLabel}
                   </Link>
-                  {!isFiltered && payload ? (
+                  {payload ? (
                     <div className="ml-auto">
                       <LiveShareButton
                         competitionId={competitionId}
-                        path={`rounds/${encodeURIComponent(group.roundId)}`}
-                        title={`Podio ${group.eventName}`}
-                        filename={`${competitionId}-podio-${group.eventId}`}
+                        path={
+                          isFiltered
+                            ? sharePath
+                            : `rounds/${encodeURIComponent(group.roundId)}`
+                        }
+                        title={
+                          shareLabel
+                            ? `Podio ${group.eventName} · ${shareLabel}`
+                            : `Podio ${group.eventName}`
+                        }
+                        filename={`${competitionId}-podio-${group.eventId}${filenameSuffix}`}
                         card={buildPodiumEventShareCard({
                           competitionName: payload.competition.name,
                           group,
+                          label: shareLabel,
                         })}
                       />
                     </div>

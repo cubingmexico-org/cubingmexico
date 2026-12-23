@@ -334,7 +334,116 @@ describe("POST /api/certificates/podium", () => {
     ]);
     expect(neonPodiums).toHaveBeenCalledWith(COMPETITION, {
       gender: undefined,
+      round: "final",
     });
+  });
+
+  it("supports first-round female podiums via WCIF and Neon fallback", async () => {
+    signedInWcaId = USER;
+    wcif!.persons[1]!.gender = "f";
+    wcif!.persons[2]!.gender = "f";
+    const cube = wcif!.events[0]!;
+    const first = cube.rounds[0]!;
+    cube.rounds = [
+      {
+        ...first,
+        id: "333-r1",
+        results: [result(2, 1, 850, 900), result(3, 2, 1000, 1100)],
+      },
+      {
+        ...first,
+        id: "333-r2",
+        results: [result(2, 1, 800, 850)],
+      },
+    ];
+
+    const wcifRes = await postPodium(
+      podiumRequest({
+        competitionId: COMPETITION,
+        template: "female",
+        round: "first",
+      }),
+    );
+    expect(wcifRes.status).toBe(200);
+    const wcifPodiums = (await wcifRes.json()) as {
+      name: string;
+      event: string;
+    }[];
+    expect(
+      wcifPodiums.filter((p) => p.event === "333").map((p) => p.name),
+    ).toEqual(["Beto Martínez (贝托)", "Carla Núñez"]);
+
+    wcif = undefined;
+    const neonRes = await postPodium(
+      podiumRequest({
+        competitionId: COMPETITION,
+        template: "female",
+        round: "first",
+      }),
+    );
+    expect(neonRes.status).toBe(200);
+    expect(neonPodiums).toHaveBeenCalledWith(COMPETITION, {
+      gender: "f",
+      round: "first",
+    });
+  });
+
+  it("supports first-round podiums for newcomer and age templates", async () => {
+    signedInWcaId = USER;
+    wcif!.persons[0]!.birthdate = "2010-01-01";
+    wcif!.persons[2]!.birthdate = "2012-05-20";
+    const cube = wcif!.events[0]!;
+    const first = cube.rounds[0]!;
+    cube.rounds = [
+      {
+        ...first,
+        id: "333-r1",
+        results: [
+          result(1, 1, 950, 1000),
+          result(3, 2, 1000, 1100),
+          result(4, 3, 1100, 1200),
+        ],
+      },
+      {
+        ...first,
+        id: "333-r2",
+        results: [result(1, 1, 800, 850)],
+      },
+    ];
+
+    const newcomerRes = await postPodium(
+      podiumRequest({
+        competitionId: COMPETITION,
+        template: "newcomer",
+        round: "first",
+      }),
+    );
+    expect(newcomerRes.status).toBe(200);
+    const newcomerPodiums = (await newcomerRes.json()) as {
+      name: string;
+      event: string;
+    }[];
+    expect(
+      newcomerPodiums.filter((p) => p.event === "333").map((p) => p.name),
+    ).toEqual(["Diego Ramírez"]);
+
+    const ageRes = await postPodium(
+      podiumRequest({
+        competitionId: COMPETITION,
+        template: "age",
+        round: "first",
+        minAge: 0,
+        maxAge: 15,
+      }),
+    );
+    expect(ageRes.status).toBe(200);
+    const agePodiums = (await ageRes.json()) as {
+      name: string;
+      event: string;
+    }[];
+    expect(
+      agePodiums.filter((p) => p.event === "333").map((p) => p.name),
+    ).toEqual(["Ana López", "Carla Núñez"]);
   });
 
   it("does not use Neon for newcomer templates without WCIF", async () => {

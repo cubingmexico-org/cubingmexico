@@ -8,6 +8,7 @@ import {
   type HistoricalCompetitorSolves,
 } from "@workspace/shared/odds";
 import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -132,9 +133,38 @@ export function LiveFinalsOdds({
         {open && (
           <>
             {loading ? (
-              <p className="text-sm text-muted-foreground">
-                Calculando probabilidades...
-              </p>
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="px-3">#</TableHead>
+                    <TableHead className="px-3">Competidor</TableHead>
+                    <TableHead className="px-3 text-right">Ganar</TableHead>
+                    <TableHead className="px-3 text-right">Podio</TableHead>
+                    <TableHead className="px-3 text-right">Pos. esp.</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 6 }, (_, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell className="px-3 py-2">
+                        <Skeleton className="h-4 w-5" />
+                      </TableCell>
+                      <TableCell className="px-3 py-2">
+                        <Skeleton className="h-4 w-36" />
+                      </TableCell>
+                      <TableCell className="px-3 py-2">
+                        <Skeleton className="ml-auto h-4 w-12" />
+                      </TableCell>
+                      <TableCell className="px-3 py-2">
+                        <Skeleton className="ml-auto h-4 w-12" />
+                      </TableCell>
+                      <TableCell className="px-3 py-2">
+                        <Skeleton className="ml-auto h-4 w-10" />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             ) : (
               <Table>
                 <TableHeader className="bg-muted/50">

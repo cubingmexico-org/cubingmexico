@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { SimuladorClient } from "./simulador-client";
 
 export const metadata: Metadata = {
@@ -44,7 +45,19 @@ export default function Page({
 
       <Suspense
         fallback={
-          <p className="text-sm text-muted-foreground">Cargando simulador...</p>
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full sm:col-span-2" />
+            </div>
+            <Skeleton className="h-10 w-72" />
+            <div className="space-y-3 rounded-lg border p-4">
+              <Skeleton className="h-5 w-48" />
+              {Array.from({ length: 5 }, (_, idx) => (
+                <Skeleton key={idx} className="h-9 w-full" />
+              ))}
+            </div>
+          </div>
         }
       >
         <SimuladorLoader searchParams={searchParams} />

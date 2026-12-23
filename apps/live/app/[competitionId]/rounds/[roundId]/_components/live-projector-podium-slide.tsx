@@ -251,14 +251,16 @@ function PodiumColumn({
 export function LiveProjectorPodiumSlide({
   eventId,
   entries,
+  title = "Podio",
 }: {
   eventId: string;
   entries: PodiumEntry[];
+  title?: React.ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-4 py-6">
       <h2 className="mb-8 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-        Podio
+        {title}
       </h2>
       <div className="flex w-full max-w-5xl items-end justify-center gap-3 sm:gap-6">
         {PLACE_ORDER.flatMap((place) => {

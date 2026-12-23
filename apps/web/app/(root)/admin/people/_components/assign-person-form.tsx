@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Select,
   SelectContent,
@@ -126,7 +127,14 @@ export function AssignPersonForm({ states }: { states: StateOption[] }) {
               placeholder="Nombre o WCA ID..."
             />
             {searching ? (
-              <p className="text-muted-foreground text-xs">Buscando...</p>
+              <ul className="divide-y rounded-md border">
+                {Array.from({ length: 3 }, (_, idx) => (
+                  <li key={idx} className="flex items-center gap-2 px-3 py-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3.5 w-20" />
+                  </li>
+                ))}
+              </ul>
             ) : null}
             {results.length > 0 && !selected ? (
               <ul className="max-h-48 overflow-auto rounded-md border">

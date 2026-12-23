@@ -21,6 +21,7 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Select,
   SelectContent,
@@ -242,9 +243,30 @@ export function SimuladorClient({
       <OddsDateRangeFilter />
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">
-          Cargando historial de resoluciones...
-        </p>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Skeleton className="h-9 w-40" />
+            <Skeleton className="h-9 w-36" />
+            <Skeleton className="ml-auto h-9 w-28" />
+          </div>
+          <div className="overflow-hidden rounded-lg border">
+            <div className="border-b px-4 py-2.5">
+              <Skeleton className="h-4 w-full" />
+            </div>
+            <div className="divide-y">
+              {Array.from({ length: 5 }, (_, idx) => (
+                <div key={idx} className="flex items-center gap-4 px-4 py-3">
+                  <Skeleton className="h-4 w-6" />
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="ml-auto h-4 w-16" />
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <Skeleton className="h-64 w-full rounded-lg" />
+        </div>
       ) : (
         <OddsSimulatorPanel
           eventId={eventId}

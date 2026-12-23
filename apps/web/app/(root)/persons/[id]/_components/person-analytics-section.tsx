@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   RankHistoryChart,
   type RankHistoryDatum,
@@ -114,9 +115,18 @@ export function PersonAnalyticsSection({
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">
-          Cargando estadísticas...
-        </p>
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-64 w-full rounded-lg" />
+          </div>
+          {eventId !== "kinch" && (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-64" />
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-2">

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Select,
   SelectContent,
@@ -718,9 +719,17 @@ export function LiveProjector({
           </p>
         ) : null}
         {loading ? (
-          <p className="absolute inset-x-0 top-1/3 text-center text-zinc-400">
-            Cargando ronda…
-          </p>
+          <div className="absolute inset-0 space-y-3 bg-zinc-950/90 p-6">
+            <Skeleton className="h-8 w-full bg-zinc-800" />
+            {Array.from({ length: 8 }, (_, idx) => (
+              <div key={idx} className="flex items-center gap-4">
+                <Skeleton className="h-7 w-12 bg-zinc-800" />
+                <Skeleton className="h-7 flex-1 bg-zinc-800" />
+                <Skeleton className="h-7 w-24 bg-zinc-800" />
+                <Skeleton className="h-7 w-24 bg-zinc-800" />
+              </div>
+            ))}
+          </div>
         ) : null}
       </div>
     </div>

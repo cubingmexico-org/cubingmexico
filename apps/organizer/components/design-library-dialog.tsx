@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog";
 import { ScrollArea } from "@workspace/ui/components/scroll-area";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { revalidateCompetitionDesigns } from "@/lib/design-cloud";
 import type { DesignListItem } from "@/lib/design-schemas";
 
@@ -120,10 +121,20 @@ export function DesignLibraryDialog({
 
         <div className="min-w-0 py-2">
           {isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Cargando…
-            </div>
+            <ul className="flex h-72 flex-col gap-2">
+              {Array.from({ length: 4 }, (_, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                  <Skeleton className="h-8 w-14 shrink-0 rounded-md" />
+                </li>
+              ))}
+            </ul>
           ) : error ? (
             <p className="py-6 text-center text-sm text-destructive">
               {error.message}

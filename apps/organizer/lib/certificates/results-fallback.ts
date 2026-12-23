@@ -5,6 +5,7 @@ import {
   dedupeByPersonBestPlace,
   hasPodiumResult,
   selectPodium,
+  type PodiumRoundSource,
 } from "@workspace/shared/podium";
 import { rankingValue } from "@workspace/shared/result-format";
 import type {
@@ -66,16 +67,19 @@ function isFinalRow(row: NeonCertificateResultRow): boolean {
 }
 
 /**
- * Final-round medalists from Neon rows. With `gender`, only those competitors
- * are ranked, from 1. Ties share a place.
+ * Medalists from Neon rows for either the final round (default) or the first
+ * round of each event. With `gender`, only those competitors are ranked, from
+ * 1. Ties share a place.
  */
 export function mapNeonRowsToPodiums(
   rows: readonly NeonCertificateResultRow[],
-  options?: { gender?: "f" },
+  options?: { gender?: "f"; round?: PodiumRoundSource },
 ): PodiumData[] {
+  const roundSource = options?.round ?? "final";
   const byEvent = new Map<string, NeonCertificateResultRow[]>();
   for (const row of rows) {
-    if (!isFinalRow(row) || !hasPodiumResult(row)) continue;
+    if (!hasPodiumResult(row)) continue;
+    if (roundSource === "final" && !isFinalRow(row)) continue;
     const list = byEvent.get(row.eventId) ?? [];
     list.push(row);
     byEvent.set(row.eventId, list);
@@ -83,7 +87,18 @@ export function mapNeonRowsToPodiums(
 
   const gender = options?.gender;
   return [...byEvent].flatMap(([eventId, eventRows]) => {
-    const perPerson = dedupeByPersonBestPlace(eventRows, {
+    const targetRows =
+      roundSource === "first"
+        ? (() => {
+            const minOrder = Math.min(
+              ...eventRows.map((row) => roundOrder(row.roundTypeId)),
+            );
+            return eventRows.filter(
+              (row) => roundOrder(row.roundTypeId) === minOrder,
+            );
+          })()
+        : eventRows;
+    const perPerson = dedupeByPersonBestPlace(targetRows, {
       personKey: (row) => row.personId,
       place: placeOf,
       best: (row) => row.best,
@@ -259,7 +274,7 @@ async function fetchNeonCertificateRows(
 
 export async function getCertificatePodiumsFromResults(
   competitionId: string,
-  options?: { gender?: "f" },
+  options?: { gender?: "f"; round?: PodiumRoundSource },
 ): Promise<PodiumData[]> {
   const rows = await fetchNeonCertificateRows(competitionId);
   return mapNeonRowsToPodiums(rows, options);

@@ -14,6 +14,7 @@ import { Competition } from "@/types/wca";
 import Link from "next/link";
 import { WcaMonochrome } from "@workspace/icons";
 import { eventIconClass } from "@workspace/shared/events";
+import { cubingMexicoLiveUrl } from "@workspace/shared/live-urls";
 
 export function CompetitionInfoCard({
   competition,
@@ -33,7 +34,7 @@ export function CompetitionInfoCard({
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2 mb-2">
           <Link
-            href={`https://www.worldcubeassociation.org/competitions/${competition.id}/live`}
+            href={cubingMexicoLiveUrl(competition.id)}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonVariants({

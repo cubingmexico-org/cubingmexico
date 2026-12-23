@@ -166,6 +166,58 @@ describe("mapNeonRowsToPodiums", () => {
       ["B", 2],
     ]);
   });
+
+  it("uses the first round of each event when round is first", () => {
+    const podiums = mapNeonRowsToPodiums(
+      [
+        row({
+          eventId: "333",
+          personId: "2015FEME01",
+          personName: "Ana",
+          gender: "f",
+          roundTypeId: "1",
+          globalPos: 2,
+          average: 1100,
+        }),
+        row({
+          eventId: "333",
+          personId: "2015FEME02",
+          personName: "Carla",
+          gender: "f",
+          roundTypeId: "1",
+          globalPos: 1,
+          average: 1000,
+        }),
+        row({
+          eventId: "333",
+          personId: "2015FEME01",
+          personName: "Ana",
+          gender: "f",
+          roundTypeId: "f",
+          globalPos: 1,
+          average: 900,
+        }),
+        row({
+          eventId: "333bf",
+          personId: "2015FEME01",
+          personName: "Ana",
+          gender: "f",
+          roundTypeId: "f",
+          formatId: "3",
+          globalPos: 1,
+          best: 2500,
+          average: -1,
+        }),
+      ],
+      { gender: "f", round: "first" },
+    );
+
+    expect(podiums).toEqual([
+      { name: "Carla", place: 1, event: "333", result: 1000 },
+      { name: "Ana", place: 2, event: "333", result: 1100 },
+      { name: "Ana", place: 1, event: "333bf", result: 2500 },
+    ]);
+  });
 });
 
 describe("mapNeonRowsToParticipants", () => {

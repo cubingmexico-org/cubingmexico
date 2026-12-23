@@ -159,6 +159,40 @@ describe("buildPodiums", () => {
       "333bf 1 Ana López 3000",
     ]);
   });
+
+  it("uses the first round when roundSource is first", () => {
+    const wcif = wcifWithResults();
+    const cube = wcif.events[0]!;
+    const first = cube.rounds[0]!;
+    cube.rounds = [
+      {
+        ...first,
+        id: "333-r1",
+        results: [
+          result(1, 950, 1000),
+          result(2, 850, 900),
+          result(3, 1000, 1100),
+        ],
+      },
+      {
+        ...first,
+        id: "333-r2",
+        results: [result(1, 800, 850), result(2, 900, 950)],
+      },
+    ];
+
+    expect(
+      summary(buildPodiums(wcif, { gender: "f" }, "final")).filter((p) =>
+        p.startsWith("333 "),
+      ),
+    ).toEqual(["333 1 Beto Martínez (贝托) 950"]);
+
+    expect(
+      summary(buildPodiums(wcif, { gender: "f" }, "first")).filter((p) =>
+        p.startsWith("333 "),
+      ),
+    ).toEqual(["333 1 Beto Martínez (贝托) 900", "333 2 Carla Núñez 1100"]);
+  });
 });
 
 describe("calculateAge", () => {
