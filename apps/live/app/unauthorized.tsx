@@ -10,7 +10,7 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { Home, ArrowLeft, Mail, Lock } from "lucide-react";
 import Link from "next/link";
-import { BackButton } from "@/components/back-button";
+import { BackButton } from "@workspace/shared/components/back-button";
 
 export default function CustomUnauthorized(): React.JSX.Element {
   return (
