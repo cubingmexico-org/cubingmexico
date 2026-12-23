@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { SiFacebook, SiInstagram } from "@icons-pack/react-simple-icons";
 import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -80,14 +81,21 @@ export function PreviewDialog({
             {previewTarget ? ` · ${postTypeLabel(previewTarget.postType)}` : ""}
           </DialogTitle>
           <DialogDescription>
-            {previewTarget?.name ?? "Cargando…"}
+            {previewTarget?.name ?? (
+              <Skeleton className="inline-block h-4 w-36 align-middle" />
+            )}
           </DialogDescription>
         </DialogHeader>
 
         {previewLoading ? (
-          <p className="text-muted-foreground text-sm">
-            Cargando imagen y texto…
-          </p>
+          <div className="mx-auto w-full min-w-0 max-w-sm space-y-4">
+            <Skeleton className="aspect-square w-full rounded-md" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
         ) : null}
 
         {previewError ? (

@@ -45,8 +45,16 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { competitionId, filterByCountry, country, template, minAge, maxAge } =
-    parsed.data;
+  const {
+    competitionId,
+    filterByCountry,
+    country,
+    template,
+    round,
+    minAge,
+    maxAge,
+  } = parsed.data;
+  const roundSource = template === "general" ? "final" : round;
 
   const filter: PodiumFilter = {
     country: filterByCountry ? country : undefined,
@@ -100,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
       referenceDate,
     };
 
-    return Response.json(buildPodiums(authorizedWcif, filter));
+    return Response.json(buildPodiums(authorizedWcif, filter, roundSource));
   }
 
   const wcif = await getWCIFByCompetitionId({ competitionId });
@@ -108,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
     if (template === "newcomer") {
       filter.newcomer = await newcomerCriteria(wcif);
     }
-    return Response.json(buildPodiums(wcif, filter));
+    return Response.json(buildPodiums(wcif, filter, roundSource));
   }
 
   // Neon has no newcomers / country ISO2 — those filters need WCIF.
@@ -118,6 +126,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const podiums = await getCertificatePodiumsFromResults(competitionId, {
     gender: filter.gender,
+    round: roundSource,
   });
   return Response.json(podiums);
 }

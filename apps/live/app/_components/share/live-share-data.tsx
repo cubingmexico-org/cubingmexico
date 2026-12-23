@@ -125,9 +125,12 @@ export function buildRoundShareCard({
 export function buildPodiumEventShareCard({
   competitionName,
   group,
+  label,
 }: {
   competitionName: string;
   group: LivePodiumEventGroup;
+  /** Podium filter, e.g. "Femenil"; omitted for the overall podium. */
+  label?: string;
 }): LiveShareCardProps {
   const results = group.entries.map((entry) => entry.result);
   const showAverage = hasAverages(results);
@@ -145,7 +148,7 @@ export function buildPodiumEventShareCard({
   }));
 
   return {
-    subtitle: "Podio",
+    subtitle: label ? `Podio · ${label}` : "Podio",
     competitionName,
     heading: {
       eventId: group.eventId,
@@ -160,9 +163,11 @@ export function buildPodiumEventShareCard({
 export function buildPodiumOverviewShareCard({
   competitionName,
   groups,
+  title = "Podios",
 }: {
   competitionName: string;
   groups: LivePodiumEventGroup[];
+  title?: string;
 }): LiveShareCardProps {
   const shown = groups.slice(0, PODIUM_OVERVIEW_ROWS);
 
@@ -198,7 +203,7 @@ export function buildPodiumOverviewShareCard({
   return {
     subtitle: "Campeones",
     competitionName,
-    heading: { title: "Podios", caption: "Ganadores por evento" },
+    heading: { title, caption: "Ganadores por evento" },
     sections: [{ rows }],
   };
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ChevronsUpDown, Loader2, User } from "lucide-react";
+import { ChevronsUpDown, User } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Command,
   CommandEmpty,
@@ -119,9 +120,17 @@ export function PersonSearchSelect({
           />
           <CommandList>
             {isLoading ? (
-              <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                Buscando…
+              <div className="space-y-1.5 p-2">
+                {Array.from({ length: 3 }, (_, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2 rounded-sm px-2 py-1.5"
+                  >
+                    <Skeleton className="size-4 shrink-0 rounded-full" />
+                    <Skeleton className="h-4 flex-1" />
+                    <Skeleton className="h-3 w-20 shrink-0" />
+                  </div>
+                ))}
               </div>
             ) : persons.length === 0 ? (
               <CommandEmpty>

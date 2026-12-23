@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -211,9 +212,19 @@ export function CompetitionScheduleCell({
         </DialogHeader>
 
         {loading ? (
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin" />
-            Cargando rondas…
+          <div className="space-y-4">
+            <Skeleton className="h-3.5 w-32" />
+            <div className="space-y-2">
+              {Array.from({ length: 5 }, (_, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-[1fr_auto] items-center gap-2"
+                >
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-8 w-36" />
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

@@ -91,7 +91,9 @@ describe("HeaderSearch", () => {
     expect(
       await screen.findByText("No se encontraron resultados."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Buscando…")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "Buscando" }),
+    ).not.toBeInTheDocument();
   });
 
   it("caps the query at the API's maximum length", async () => {

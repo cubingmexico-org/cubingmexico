@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { toast } from "sonner";
 import { fetcher, postFetcher } from "@/lib/utils";
 import type { PodiumRequest } from "@/lib/certificates/requests";
+import type { PodiumRoundSource } from "@workspace/shared/podium";
 import type {
   ParticipantData,
   RegisteredPerson,
@@ -129,6 +130,7 @@ export function CertificateManager({
   const [searchParticipant, setSearchParticipant] = useState("");
 
   const [filterByCountry, setFilterByCountry] = useState(false);
+  const [roundSource, setRoundSource] = useState<PodiumRoundSource>("final");
 
   // Age filter states
   const [ageRange, setAgeRange] = useState<[number, number]>([0, 100]);
@@ -145,7 +147,10 @@ export function CertificateManager({
       setAgeRange([0, 100]);
       setTempAgeRange([0, 100]);
     }
-  }, [filterByCountry, selectedTemplate]);
+    if (selectedTemplate === "general") {
+      setRoundSource("final");
+    }
+  }, [filterByCountry, selectedTemplate, roundSource]);
 
   const {
     data: participantsData,
@@ -164,6 +169,7 @@ export function CertificateManager({
     filterByCountry,
     country: competition.country_iso2,
     template: selectedTemplate,
+    ...(selectedTemplate !== "general" ? { round: roundSource } : {}),
     ...(selectedTemplate === "age"
       ? {
           minAge: ageRange[0],
@@ -321,6 +327,7 @@ export function CertificateManager({
               pageOrientation={pageOrientation}
               pageSize={pageSize}
               podiumsData={podiumsData}
+              roundSource={roundSource}
               selectedPodiums={selectedPodiums}
               selectedTemplate={selectedTemplate}
               setAgeRange={setAgeRange}
@@ -330,6 +337,7 @@ export function CertificateManager({
               setPageMargins={setPageMargins}
               setPageOrientation={setPageOrientation}
               setPageSize={setPageSize}
+              setRoundSource={setRoundSource}
               setSelectedPodiums={setSelectedPodiums}
               setTempAgeRange={setTempAgeRange}
               tempAgeRange={tempAgeRange}

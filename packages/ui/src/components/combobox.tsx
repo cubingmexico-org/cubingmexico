@@ -2,6 +2,7 @@ import * as ComboboxPrimitive from "@diceui/combobox";
 import { Check, ChevronDown, X } from "lucide-react";
 import type * as React from "react";
 
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
 
 const Combobox = (({
@@ -162,15 +163,21 @@ function ComboboxContent({
 
 function ComboboxLoading({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof ComboboxPrimitive.Loading>) {
   return (
     <ComboboxPrimitive.Loading
       data-slot="combobox-loading"
-      className={cn("py-6 text-center text-sm", className)}
+      className={cn("space-y-1.5 p-2", className)}
       {...props}
     >
-      Cargando...
+      {children ??
+        Array.from({ length: 3 }, (_, idx) => (
+          <div key={idx} className="flex items-center gap-2 px-2 py-1.5">
+            <Skeleton className="h-4 flex-1" />
+          </div>
+        ))}
     </ComboboxPrimitive.Loading>
   );
 }

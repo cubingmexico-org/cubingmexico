@@ -7,6 +7,7 @@ import { ArrowLeft, Search, TrendingUp } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Select,
   SelectContent,
@@ -678,7 +679,39 @@ export function LiveCompetitorsView({
           Selecciona un competidor para ver sus resultados en esta competencia.
         </p>
       ) : loading && data.results.length === 0 ? (
-        <p className="text-muted-foreground">Cargando resultados…</p>
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+          {Array.from({ length: 2 }, (_, groupIdx) => (
+            <section key={groupIdx} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Skeleton className="size-6 rounded-md" />
+                <Skeleton className="h-5 w-28" />
+              </div>
+              <div className="overflow-hidden rounded-xl border">
+                <div className="border-b px-4 py-2.5">
+                  <Skeleton className="h-4 w-full" />
+                </div>
+                <div className="divide-y">
+                  {Array.from({ length: 3 }, (_, rowIdx) => (
+                    <div
+                      key={rowIdx}
+                      className="flex items-center gap-4 px-4 py-3"
+                    >
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-4 w-8" />
+                      <Skeleton className="ml-auto h-4 w-14" />
+                      <Skeleton className="h-4 w-14" />
+                      <Skeleton className="h-4 w-14" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
       ) : data.results.length === 0 ? (
         <p className="text-muted-foreground">
           {selectedPerson

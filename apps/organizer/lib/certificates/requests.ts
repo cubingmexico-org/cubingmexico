@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PODIUM_KINDS, podiumAgeSchema } from "@workspace/shared/podium";
+import {
+  PODIUM_KINDS,
+  PODIUM_ROUND_SOURCES,
+  podiumAgeSchema,
+} from "@workspace/shared/podium";
 
 export const competitionIdSchema = z.string().regex(/^[A-Za-z0-9]+$/);
 
@@ -9,6 +13,7 @@ export const podiumRequestSchema = z
     filterByCountry: z.boolean().default(false),
     country: z.string().nullish(),
     template: z.enum(PODIUM_KINDS),
+    round: z.enum(PODIUM_ROUND_SOURCES).default("final"),
     minAge: podiumAgeSchema.optional(),
     maxAge: podiumAgeSchema.optional(),
   })
