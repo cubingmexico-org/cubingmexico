@@ -72,6 +72,12 @@ export async function fetchLiveCompetitionMeta(
     end_date?: string;
     city?: string;
     venue?: string;
+    registration_open?: string | null;
+    registration_close?: string | null;
+    on_the_spot_registration?: boolean | null;
+    cancelled_at?: string | null;
+    use_wca_registration?: boolean | null;
+    "registration_full?"?: boolean | null;
   };
 
   return {
@@ -82,6 +88,12 @@ export async function fetchLiveCompetitionMeta(
     endDate: data.end_date ?? null,
     city: data.city ?? null,
     venue: data.venue ?? null,
+    registrationOpen: data.registration_open ?? null,
+    registrationClose: data.registration_close ?? null,
+    onTheSpotRegistration: data.on_the_spot_registration === true,
+    registrationFull: data["registration_full?"] === true,
+    cancelledAt: data.cancelled_at ?? null,
+    useWcaRegistration: data.use_wca_registration !== false,
   };
 }
 

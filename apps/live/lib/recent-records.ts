@@ -50,6 +50,12 @@ export function competitionToLiveMeta(
     endDate: toIsoDate(comp.endDate),
     city: comp.cityName,
     venue: null,
+    registrationOpen: null,
+    registrationClose: null,
+    onTheSpotRegistration: false,
+    registrationFull: false,
+    cancelledAt: null,
+    useWcaRegistration: true,
   };
 }
 

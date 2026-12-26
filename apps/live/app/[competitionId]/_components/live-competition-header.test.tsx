@@ -11,6 +11,12 @@ const competition: LiveCompetitionMeta = {
   endDate: "2026-12-26",
   city: "Guadalajara, Jalisco",
   venue: null,
+  registrationOpen: null,
+  registrationClose: null,
+  onTheSpotRegistration: false,
+  registrationFull: false,
+  cancelledAt: null,
+  useWcaRegistration: true,
 };
 
 describe("LiveCompetitionHeader", () => {
