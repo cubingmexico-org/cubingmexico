@@ -100,9 +100,6 @@ export function ManageTeam({
               <h1 className="text-2xl md:text-3xl font-bold">
                 Gestionar Team: {teamData.name}
               </h1>
-              <p className="text-muted-foreground mt-1">
-                Actualiza la información del Team, gestiona miembros y más
-              </p>
             </div>
           </div>
         </div>

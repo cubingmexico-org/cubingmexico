@@ -92,13 +92,7 @@ export function LiveStatsView({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Estadísticas</h2>
-          <p className="text-sm text-muted-foreground">
-            Kinch, récords personales y más, calculados con los resultados de
-            esta competencia.
-          </p>
-        </div>
+        <h2 className="text-lg font-semibold">Estadísticas</h2>
         {data.kinch.length > 0 || data.prLeaders.length > 0 ? (
           <LiveShareButton
             competitionId={competitionId}
@@ -284,12 +278,7 @@ export function LiveStatsView({
 
       {data.improvements.length > 0 ? (
         <section className="space-y-3">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold">Mayores mejoras</h3>
-            <p className="text-sm text-muted-foreground">
-              Mayor mejora porcentual sobre la marca anterior.
-            </p>
-          </div>
+          <h3 className="text-base font-semibold">Mayores mejoras</h3>
           <div className="overflow-x-auto rounded-xl border">
             <Table>
               <TableHeader>

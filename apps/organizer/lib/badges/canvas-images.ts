@@ -43,6 +43,25 @@ export function fillWhite(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
+/** Tints the image with a solid color, keeping its alpha. */
+export function createTintedCanvas(
+  img: HTMLImageElement,
+  color: string,
+  size: number,
+): HTMLCanvasElement | null {
+  const tempCanvas = document.createElement("canvas");
+  tempCanvas.width = size;
+  tempCanvas.height = size;
+  const tempCtx = tempCanvas.getContext("2d");
+  if (!tempCtx) return null;
+
+  tempCtx.drawImage(img, 0, 0, size, size);
+  tempCtx.globalCompositeOperation = "source-in";
+  tempCtx.fillStyle = color;
+  tempCtx.fillRect(0, 0, size, size);
+  return tempCanvas;
+}
+
 /** Draws the image tinted with a solid color, keeping its alpha. */
 export function drawTintedImage(
   ctx: CanvasRenderingContext2D,
@@ -52,16 +71,7 @@ export function drawTintedImage(
   y: number,
   size: number,
 ): void {
-  const tempCanvas = document.createElement("canvas");
-  tempCanvas.width = size;
-  tempCanvas.height = size;
-  const tempCtx = tempCanvas.getContext("2d");
-  if (!tempCtx) return;
-
-  tempCtx.drawImage(img, 0, 0, size, size);
-  tempCtx.globalCompositeOperation = "source-in";
-  tempCtx.fillStyle = color;
-  tempCtx.fillRect(0, 0, size, size);
-
-  ctx.drawImage(tempCanvas, x, y, size, size);
+  const tinted = createTintedCanvas(img, color, size);
+  if (!tinted) return;
+  ctx.drawImage(tinted, x, y, size, size);
 }

@@ -53,12 +53,7 @@ export function AssignmentRulesSection({
 }) {
   return (
     <section className="space-y-4 rounded-lg border p-4">
-      <div>
-        <h3 className="font-semibold">Asignaciones</h3>
-        <p className="text-sm text-muted-foreground">
-          Reglas al generar grupos y tareas de voluntarios.
-        </p>
-      </div>
+      <h3 className="font-semibold">Asignaciones</h3>
 
       <div className="space-y-2 max-w-md">
         <Label htmlFor="competitors-sorting">Orden de competidores</Label>

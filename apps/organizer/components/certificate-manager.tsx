@@ -269,10 +269,6 @@ export function CertificateManager({
           ) : null}
           <span>Certificados: {competition.name}</span>
         </h1>
-        <p className="text-muted-foreground">
-          Gestiona los certificados de podio y participación para esta
-          competencia.
-        </p>
       </div>
       <div className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-3">

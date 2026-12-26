@@ -22,20 +22,11 @@ export function MobileUnavailableCard({
           Función no disponible en móvil
         </CardTitle>
         <CardDescription>
-          El gestor de certificados requiere una pantalla más grande
+          El gestor de certificados de {competitionName} requiere una pantalla
+          más grande.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Esta función está diseñada para ser utilizada en computadoras de
-          escritorio o tabletas debido a la complejidad de la interfaz y las
-          herramientas de diseño.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Por favor, accede desde un dispositivo con una pantalla más grande
-          para gestionar los certificados de{" "}
-          <span className="font-medium">{competitionName}</span>.
-        </p>
+      <CardContent>
         <Link
           href="/"
           className={buttonVariants({

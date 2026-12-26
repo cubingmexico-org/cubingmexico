@@ -3,7 +3,6 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -102,9 +101,6 @@ export function PodiumCertificatesTab({
               <Settings className="mr-2 h-5 w-5" />
               Configuración
             </CardTitle>
-            <CardDescription>
-              Selecciona los eventos para los que se generarán los certificados
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -322,9 +318,6 @@ export function PodiumCertificatesTab({
         <Card>
           <CardHeader>
             <CardTitle>Fondo</CardTitle>
-            <CardDescription>
-              Personaliza el fondo del certificado de podio
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <FileUploader files={files} setFiles={setFiles} />

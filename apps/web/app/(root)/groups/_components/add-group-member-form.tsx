@@ -101,8 +101,8 @@ export function AddGroupMemberForm({
                 <input type="hidden" name="groupId" value={groupId} readOnly />
                 <DialogHeader>
                   <DialogTitle>Añadir Miembro al {kindLabel}</DialogTitle>
-                  <DialogDescription>
-                    Añade un nuevo miembro a tu {kindLabel.toLowerCase()}
+                  <DialogDescription className="sr-only">
+                    Formulario para añadir un miembro.
                   </DialogDescription>
                 </DialogHeader>
                 {!state.success && state.errors ? (

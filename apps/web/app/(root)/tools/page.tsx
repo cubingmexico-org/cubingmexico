@@ -78,7 +78,7 @@ export default function Page(): React.JSX.Element {
           <h3 className="text-xl font-semibold">Simulador de probabilidades</h3>
           <p className="my-2">
             Simula una final o enfrentamiento personalizado entre competidores
-            WCA con Monte Carlo, tendencia de 12 meses e intentos parciales.
+            WCA, con tendencia de 12 meses e intentos parciales.
           </p>
           <div className="flex flex-wrap gap-2 mt-4">
             <Link

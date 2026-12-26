@@ -3,7 +3,6 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -29,7 +28,6 @@ export function CompetitionInfoCard({
     <Card>
       <CardHeader>
         <CardTitle>Información de la Competencia</CardTitle>
-        <CardDescription>Detalles sobre la competencia</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2 mb-2">

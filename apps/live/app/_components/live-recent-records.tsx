@@ -22,15 +22,9 @@ export async function LiveRecentRecords() {
 
   return (
     <section className="mt-10 space-y-4" aria-labelledby="live-recent-records">
-      <div className="space-y-1">
-        <h2 id="live-recent-records" className="text-lg font-semibold">
-          Récords recientes
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Récords nacionales, continentales, mundiales, estatales y femeniles
-          registrados en vivo en competencias recientes de México.
-        </p>
-      </div>
+      <h2 id="live-recent-records" className="text-lg font-semibold">
+        Récords recientes
+      </h2>
 
       <div className="overflow-x-auto rounded-xl border">
         <Table>

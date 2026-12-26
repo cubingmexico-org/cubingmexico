@@ -6,7 +6,7 @@ import { SimuladorClient } from "./simulador-client";
 export const metadata: Metadata = {
   title: "Simulador de probabilidades | Cubing México",
   description:
-    "Simula una final o enfrentamiento personalizado entre competidores WCA usando Monte Carlo y distribuciones log-skew-normal.",
+    "Simula una final o enfrentamiento personalizado entre competidores WCA.",
 };
 
 type SearchParamsInput = Promise<{ event?: string; ids?: string }>;
@@ -38,9 +38,8 @@ export default function Page({
     <main className="grow container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Simulador de probabilidades</h1>
       <p className="text-muted-foreground mb-6">
-        Compara competidores en una ronda simulada (Monte Carlo con distribución
-        log-skew-normal ponderada por fecha) e ingresa intentos parciales para
-        ver cómo cambian las probabilidades en vivo.
+        Compara competidores en una ronda simulada e ingresa intentos parciales
+        para ver cómo cambian las probabilidades en vivo.
       </p>
 
       <Suspense

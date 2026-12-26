@@ -14,9 +14,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <div className="flex flex-col gap-4 mb-6">
         <h1 className="text-3xl font-bold">Organizadores</h1>
         <p className="text-muted-foreground">
-          Directorio de todos los organizadores de competencias de la WCA en
-          México. El nivel de experiencia (Debutante, Super, Experto, Maestro,
-          Leyenda) se calcula según la{" "}
+          El nivel de experiencia (Debutante, Super, Experto, Maestro, Leyenda)
+          se calcula según la{" "}
           <span className="text-foreground">
             Tabla de Experiencia del Organizador
           </span>{" "}

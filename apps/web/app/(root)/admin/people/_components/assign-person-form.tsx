@@ -17,7 +17,6 @@ import {
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -109,9 +108,6 @@ export function AssignPersonForm({ states }: { states: StateOption[] }) {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Asignar estado / rol</CardTitle>
-        <CardDescription>
-          Cambia la afiliación estatal y opcionalmente el rol del team
-        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">

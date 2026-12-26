@@ -201,9 +201,7 @@ export function PrintablesPanel({
         <div>
           <h3 className="font-semibold">Mezclas (TNoodle)</h3>
           <p className="text-sm text-muted-foreground">
-            Exporta metadatos alineados con{" "}
-            <code className="text-xs font-mono">scrambleSetCount</code> y abre
-            TNoodle local. Debes tener el JAR de TNoodle en ejecución.
+            TNoodle debe estar en ejecución.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

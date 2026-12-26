@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import type { CanvasElement } from "@/types/canvas";
 import { liveUrl } from "@workspace/shared/live-urls";
-import { drawTintedImage, loadImage } from "./canvas-images";
+import { createTintedCanvas, loadImage } from "./canvas-images";
 import { isBlankBadge } from "./placeholders";
 import type { BadgePreviewData } from "./preview-canvas";
 
@@ -69,7 +69,11 @@ function getQrData(
   }
 }
 
-/** Draws a logo tinted with the QR foreground over the code's center. */
+const QR_LOGO_RATIO = 0.25;
+/** White quiet halo around the mark, as a fraction of the QR size. */
+const QR_LOGO_HALO_RATIO = 0.025;
+
+/** Draws a logo in the QR center with a halo that follows the mark. */
 async function drawQrLogo(
   ctx: CanvasRenderingContext2D,
   element: CanvasElement,
@@ -81,22 +85,25 @@ async function drawQrLogo(
     return;
   }
 
-  const logoSize = Math.min(element.width, element.height) * 0.25;
-  const logoX = element.x + (element.width - logoSize) / 2;
-  const logoY = element.y + (element.height - logoSize) / 2;
+  const size = Math.min(element.width, element.height);
+  const logoSize = Math.round(size * QR_LOGO_RATIO);
+  const logoX = Math.round(element.x + (element.width - logoSize) / 2);
+  const logoY = Math.round(element.y + (element.height - logoSize) / 2);
+  const halo = Math.max(2, Math.round(size * QR_LOGO_HALO_RATIO));
+  const background = element.qrBackground || "#ffffff";
+  const foreground = element.qrForeground || "#000000";
+  const haloLogo = createTintedCanvas(logoImg, background, logoSize);
+  const markLogo = createTintedCanvas(logoImg, foreground, logoSize);
+  if (!haloLogo || !markLogo) return;
 
-  // Background behind the logo for better visibility
-  ctx.fillStyle = element.qrBackground || "#ffffff";
-  ctx.fillRect(logoX - 2, logoY - 2, logoSize + 4, logoSize + 4);
-
-  drawTintedImage(
-    ctx,
-    logoImg,
-    element.qrForeground || "#000000",
-    logoX,
-    logoY,
-    logoSize,
-  );
+  const radiusSq = halo * halo;
+  for (let dy = -halo; dy <= halo; dy += 1) {
+    for (let dx = -halo; dx <= halo; dx += 1) {
+      if (dx * dx + dy * dy > radiusSq) continue;
+      ctx.drawImage(haloLogo, logoX + dx, logoY + dy);
+    }
+  }
+  ctx.drawImage(markLogo, logoX, logoY);
 }
 
 export async function drawQrCode(

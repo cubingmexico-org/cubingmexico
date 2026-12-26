@@ -113,9 +113,6 @@ export function ManageGroup({
               <h1 className="text-2xl font-bold md:text-3xl">
                 Gestionar {groupKindLabel(group.kind)}: {group.name}
               </h1>
-              <p className="mt-1 text-muted-foreground">
-                Actualiza la información del grupo, gestiona miembros y más
-              </p>
             </div>
           </div>
         </div>

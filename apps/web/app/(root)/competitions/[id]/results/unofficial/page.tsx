@@ -4,7 +4,6 @@ import { cacheLife, cacheTag } from "next/cache";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -76,9 +75,6 @@ async function UnofficialResultsCached({
       <Card>
         <CardHeader>
           <CardTitle>Eventos no oficiales</CardTitle>
-          <CardDescription>
-            Eventos no oficiales que se realizaron en esta competencia WCA.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-muted-foreground">

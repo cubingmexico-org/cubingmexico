@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -50,9 +49,6 @@ export function ResultsPodiumsView({ podiumGroups }: ResultsPodiumsViewProps) {
     <Card>
       <CardHeader>
         <CardTitle>Podios</CardTitle>
-        <CardDescription>
-          Los resultados mexicanos del podio por evento.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {podiumGroups.length === 0 ? (
@@ -207,9 +203,6 @@ export function ResultsAllView({
     <Card>
       <CardHeader>
         <CardTitle>Resultados por evento</CardTitle>
-        <CardDescription>
-          Revisa todas las rondas de un evento específico.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex flex-wrap gap-2 text-muted-foreground">

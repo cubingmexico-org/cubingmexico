@@ -49,11 +49,11 @@ export function LiveSorteoView({
     <div className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Sorteo</h2>
-        <p className="text-sm text-muted-foreground">
-          {data.canManage
-            ? "Arma la lista con el registro, elige competidores o staff y proyecta la ruleta."
-            : "Solo organizadores y delegados pueden hacer sorteos."}
-        </p>
+        {data.canManage ? null : (
+          <p className="text-sm text-muted-foreground">
+            Solo organizadores y delegados pueden hacer sorteos.
+          </p>
+        )}
       </div>
 
       {error ? (

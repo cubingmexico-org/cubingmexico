@@ -17,7 +17,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -126,9 +125,6 @@ export function SaveGroupForm({ group }: { group: GroupData }) {
         <Card>
           <CardHeader>
             <CardTitle>Información del grupo</CardTitle>
-            <CardDescription>
-              Actualiza la información básica del perfil
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -284,9 +280,6 @@ export function SaveGroupForm({ group }: { group: GroupData }) {
         <Card>
           <CardHeader>
             <CardTitle>Enlaces sociales</CardTitle>
-            <CardDescription>
-              Actualiza contacto y redes del grupo
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">

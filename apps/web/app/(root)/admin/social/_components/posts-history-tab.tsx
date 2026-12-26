@@ -9,7 +9,6 @@ import { Badge } from "@workspace/ui/components/badge";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -60,9 +59,6 @@ export function PostsHistoryTab({
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Historial</CardTitle>
-        <CardDescription>
-          Posts automáticos o manuales (todos los tipos).
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {posts.length === 0 ? (

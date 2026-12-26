@@ -27,14 +27,9 @@ export function GroupCountFields({
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="spread-stages">
-            Misma cantidad en todos los escenarios
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            Si se desactiva, puedes definir conteo por sala
-          </p>
-        </div>
+        <Label htmlFor="spread-stages">
+          Misma cantidad en todos los escenarios
+        </Label>
         <Switch
           id="spread-stages"
           checked={spreadAcrossStages}

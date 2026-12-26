@@ -154,9 +154,6 @@ export default async function Page(props: {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold">Estadísticas</h2>
-          <p className="text-sm text-muted-foreground">
-            Medallas, gráfica de resoluciones y enlaces de {stateName}
-          </p>
         </div>
         <Link
           href={`/summary/team/${summaryYear}/${stateId}`}

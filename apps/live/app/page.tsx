@@ -21,10 +21,7 @@ export default function LiveHubPage() {
           En vivo
         </PageHeading>
         <p className="max-w-2xl text-muted-foreground">
-          Resultados en tiempo casi real de competencias en México, incluyendo
-          las próximas y las de los últimos 30 días. Los tiempos se capturan en
-          el sistema oficial de la WCA; aquí los mostramos con contexto
-          mexicano.
+          Competencias en México en curso, próximas y de los últimos 30 días.
         </p>
       </div>
 

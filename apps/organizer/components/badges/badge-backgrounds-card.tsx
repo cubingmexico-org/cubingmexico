@@ -4,7 +4,6 @@ import type { Dispatch, SetStateAction } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -35,11 +34,6 @@ export function BadgeBackgroundsCard({
         <CardTitle>
           {enableBackSide ? "Fondos del Gafete" : "Fondo del Gafete"}
         </CardTitle>
-        <CardDescription>
-          {enableBackSide
-            ? "Sube las imágenes de fondo para el anverso y reverso del gafete."
-            : "Sube una imagen de fondo para el gafete."}
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {enableBackSide && (

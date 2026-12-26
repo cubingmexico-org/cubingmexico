@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -70,7 +69,6 @@ export function ResultsByPersonView({
     <Card>
       <CardHeader>
         <CardTitle>Por persona</CardTitle>
-        <CardDescription>Resultados agrupados por competidor.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="relative max-w-md">

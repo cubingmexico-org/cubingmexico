@@ -44,9 +44,6 @@ export default async function Page(props: {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold">Miembros</h2>
-        <p className="text-sm text-muted-foreground">
-          Roster competitivo del team
-        </p>
       </div>
       <React.Suspense
         fallback={

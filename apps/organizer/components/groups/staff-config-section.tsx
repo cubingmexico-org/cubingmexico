@@ -90,8 +90,7 @@ export function StaffConfigSection({
       <div>
         <h3 className="font-semibold">Configuración inicial de voluntarios</h3>
         <p className="text-sm text-muted-foreground">
-          ¿Qué roles quieres asignar al generar grupos? Los números se calculan
-          según estaciones e inscritos
+          Los números se calculan según estaciones e inscritos
           {staffPreview.competitors > 0
             ? ` (~${staffPreview.competitors} en el evento más grande, ${staffPreview.stations} estaciones)`
             : ""}

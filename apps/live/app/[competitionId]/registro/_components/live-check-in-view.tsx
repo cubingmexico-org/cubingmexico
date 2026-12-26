@@ -292,8 +292,8 @@ export function LiveCheckInView({
           <h2 className="text-lg font-semibold">Registro</h2>
           <p className="text-sm text-muted-foreground">
             {data.canManage
-              ? "Marca quién llegó. Al marcar ausente, los roles de staff se reasignan solos (prioridad OTS); el resto se puede corregir manualmente."
-              : "Estado de llegada de los competidores. Solo organizadores y delegados pueden cambiarlo."}
+              ? "Al marcar ausente, se reasignan los roles de staff."
+              : "Solo organizadores y delegados pueden cambiar el registro."}
           </p>
         </div>
         <DropdownMenu>
@@ -360,9 +360,7 @@ export function LiveCheckInView({
               Asignaciones sin cubrir ({data.uncovered.length})
             </h3>
             <p className="text-sm text-muted-foreground">
-              Roles de staff de personas ausentes que no se pudieron reasignar
-              solos. Los reemplazos sugeridos priorizan inscripción en sitio
-              (OTS) y no tienen otra asignación en ese horario.
+              Elige un reemplazo para cada rol que no se pudo cubrir.
             </p>
           </div>
           <div className="overflow-x-auto rounded-md border">

@@ -50,21 +50,8 @@ export default function CustomUnauthorized(): React.JSX.Element {
           </CardHeader>
           <CardContent className="text-center space-y-4">
             <p className="text-muted-foreground">
-              Esta página requiere permisos especiales o que inicies sesión con
-              una cuenta autorizada.
+              Inicia sesión con una cuenta autorizada.
             </p>
-
-            <div className="bg-muted/40 border border-border rounded-lg p-4 mt-6 text-left">
-              <h3 className="font-semibold text-foreground mb-2">
-                ¿Por qué estoy viendo esto?
-              </h3>
-              <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                <li>No has iniciado sesión en tu cuenta</li>
-                <li>Tu cuenta no tiene los permisos necesarios</li>
-                <li>Estás intentando acceder a contenido restringido</li>
-                <li>Tu sesión ha expirado</li>
-              </ul>
-            </div>
           </CardContent>
           <CardFooter className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link
