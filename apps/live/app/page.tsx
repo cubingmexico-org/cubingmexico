@@ -4,6 +4,7 @@ import { Radio } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageHeading } from "@workspace/shared/components/page-heading";
 import { LiveHubList } from "./_components/live-hub-list";
+import { LiveRecentRecords } from "./_components/live-recent-records";
 
 export const metadata: Metadata = {
   title: "En vivo | Cubing México",
@@ -44,6 +45,17 @@ export default function LiveHubPage() {
         }
       >
         <LiveHubList />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <div className="mt-10 space-y-4">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+          </div>
+        }
+      >
+        <LiveRecentRecords />
       </Suspense>
     </main>
   );

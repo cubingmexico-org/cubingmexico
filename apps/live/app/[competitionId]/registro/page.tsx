@@ -18,13 +18,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const meta = await fetchLiveCompetitionMeta(competitionId);
     return {
       title: meta
-        ? `Check-in · ${meta.name} | Cubing México`
-        : "Check-in | Cubing México",
+        ? `Registro · ${meta.name} | Cubing México`
+        : "Registro | Cubing México",
       robots: { index: false, follow: false },
     };
   } catch {
     return {
-      title: "Check-in | Cubing México",
+      title: "Registro | Cubing México",
       robots: { index: false, follow: false },
     };
   }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Search, TrendingUp } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, TrendingUp } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -360,10 +360,24 @@ export function LiveCompetitorsView({
                 {initials(selectedPerson?.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 space-y-2">
-              <h2 className="text-lg font-semibold">
-                {selectedPerson?.name ?? "Competidor"}
-              </h2>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  {selectedPerson?.name ?? "Competidor"}
+                </h2>
+                {selectedPerson?.wcaId ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <a
+                      href={`${WEB_APP_URL}/persons/${selectedPerson.wcaId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="size-3.5" />
+                      Ver perfil en Cubing México
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
               {selectedPerson ? (
                 <>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">

@@ -8,6 +8,7 @@ import { buildCheckInSummary, type CheckInSummary } from "./check-in";
 import { canManageCheckIn } from "./check-in-access";
 import { getCheckInStatusMap } from "./check-in-store";
 import { getPersonStateMap, getPersonStateOverrideMap } from "./enrich";
+import { buildGiveawayRoster, type GiveawayPerson } from "./giveaway";
 import { canEditCompetitorStates } from "./state-edit-access";
 import type { LiveCompetitionMeta } from "./types";
 
@@ -19,7 +20,42 @@ export type LiveCheckInPayload = CheckInSummary & {
   allStates: { id: string; name: string }[];
   /** Whether the current user may set states of stateless competitors. */
   canEditStates: boolean;
+  /** Competing roster plus non-competing staff/organizers for giveaways. */
+  giveawayPersons: GiveawayPerson[];
 };
+
+type StateLookup = {
+  stateId: string | null;
+  stateName: string | null;
+};
+
+function enrichPersonState<
+  T extends {
+    wcaUserId: number;
+    wcaId: string | null;
+    stateId?: string | null;
+    stateName?: string | null;
+  },
+>(
+  person: T,
+  stateMap: Map<string, StateLookup>,
+  overrideMap: Map<number, StateLookup>,
+): T {
+  const fromPersons = person.wcaId ? stateMap.get(person.wcaId) : undefined;
+  if (fromPersons?.stateId) {
+    return {
+      ...person,
+      stateId: fromPersons.stateId,
+      stateName: fromPersons.stateName,
+    };
+  }
+  const override = overrideMap.get(person.wcaUserId);
+  return {
+    ...person,
+    stateId: override?.stateId ?? null,
+    stateName: override?.stateName ?? null,
+  };
+}
 
 export async function buildLiveCheckInPayload(
   competitionId: string,
@@ -31,6 +67,16 @@ export async function buildLiveCheckInPayload(
   ]);
 
   const summary = buildCheckInSummary(wcif, statuses);
+  const giveawayRoster = buildGiveawayRoster(wcif, statuses);
+
+  const wcaIds = [
+    ...summary.persons.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
+    ...giveawayRoster.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
+  ];
+  const wcaUserIds = [
+    ...summary.persons.map((p) => p.wcaUserId),
+    ...giveawayRoster.map((p) => p.wcaUserId),
+  ];
 
   const [access, editAccess, stateMap, overrideMap, allStates] =
     await Promise.all([
@@ -39,12 +85,8 @@ export async function buildLiveCheckInPayload(
         allowed: false,
         userId: null,
       })),
-      getPersonStateMap(
-        summary.persons.flatMap((p) => (p.wcaId ? [p.wcaId] : [])),
-      ).catch(() => new Map()),
-      getPersonStateOverrideMap(summary.persons.map((p) => p.wcaUserId)).catch(
-        () => new Map(),
-      ),
+      getPersonStateMap(wcaIds).catch(() => new Map()),
+      getPersonStateOverrideMap(wcaUserIds).catch(() => new Map()),
       db
         .select({ id: state.id, name: state.name })
         .from(state)
@@ -52,26 +94,17 @@ export async function buildLiveCheckInPayload(
         .catch(() => [] as { id: string; name: string }[]),
     ]);
 
-  const persons = summary.persons.map((person) => {
-    const fromPersons = person.wcaId ? stateMap.get(person.wcaId) : undefined;
-    if (fromPersons?.stateId) {
-      return {
-        ...person,
-        stateId: fromPersons.stateId,
-        stateName: fromPersons.stateName,
-      };
-    }
-    const override = overrideMap.get(person.wcaUserId);
-    return {
-      ...person,
-      stateId: override?.stateId ?? null,
-      stateName: override?.stateName ?? null,
-    };
-  });
+  const persons = summary.persons.map((person) =>
+    enrichPersonState(person, stateMap, overrideMap),
+  );
+  const giveawayPersons = giveawayRoster.map((person) =>
+    enrichPersonState(person, stateMap, overrideMap),
+  );
 
   return {
     ...summary,
     persons,
+    giveawayPersons,
     competition: meta,
     canManage: access.allowed,
     allStates,

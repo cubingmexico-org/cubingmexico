@@ -11,10 +11,12 @@ export function LiveCompetitionHeader({
   competition,
   logo,
   officialLiveUrl,
+  canManage = false,
 }: {
   competition: LiveCompetitionMeta;
   logo?: string | null;
   officialLiveUrl: string;
+  canManage?: boolean;
 }) {
   return (
     <div className="space-y-4">
@@ -81,7 +83,10 @@ export function LiveCompetitionHeader({
         </div>
       </div>
 
-      <LiveCompetitionTabs competitionId={competition.id} />
+      <LiveCompetitionTabs
+        competitionId={competition.id}
+        canManage={canManage}
+      />
     </div>
   );
 }

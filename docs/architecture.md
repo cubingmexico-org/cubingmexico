@@ -81,7 +81,7 @@ flowchart LR
 
 **live (Next.js)** ([apps/live](../apps/live), `live.cubingmexico.net`)
 
-- Live competition results for Mexican competitions: hub at `/`, then `/<competitionId>/...` (rounds, schedule, assignments, check-in, podiums, records, stats, competitors, projector). JSON endpoints for the pages live under `/api/live/...`.
+- Live competition results for Mexican competitions: hub at `/`, then `/<competitionId>/...` (rounds, schedule, assignments, registro, sorteo for organizers/delegates, podiums, records, stats, competitors, projector). JSON endpoints for the pages live under `/api/live/...`.
 - Reads WCA Live / ILR results and the public WCIF, enriches them with state data from Postgres (Drizzle), and keeps check-in status and competitor state overrides in its own tables (`competition_check_ins`, `person_state_overrides`).
 - Writes staff reassignments back to the WCA WCIF using the signed-in organizer's `manage_competitions` token.
 - Shares the Better Auth session with web and organizer (same `BETTER_AUTH_SECRET`, `AUTH_COOKIE_DOMAIN=cubingmexico.net`); its own WCA OAuth redirect URI is `https://live.cubingmexico.net/api/auth/callback/wca`.

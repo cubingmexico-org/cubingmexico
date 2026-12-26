@@ -35,7 +35,10 @@ export async function GET(
     const classic = classicWcaLiveResponse(competitionId, meta);
     if (classic) return classic;
 
-    const data = await buildLiveCheckInPayload(competitionId, meta);
+    const payload = await buildLiveCheckInPayload(competitionId, meta);
+    const data = payload.canManage
+      ? payload
+      : { ...payload, giveawayPersons: [] };
 
     // `canManage` depends on the signed-in user, so this must not be shared.
     return NextResponse.json(

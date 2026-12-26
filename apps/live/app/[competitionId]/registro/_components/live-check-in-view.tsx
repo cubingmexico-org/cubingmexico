@@ -7,9 +7,15 @@ import {
   useState,
   useTransition,
 } from "react";
-import { Check, Search, UserX, Undo2 } from "lucide-react";
+import { Check, Download, Search, UserX, Undo2 } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 import { Input } from "@workspace/ui/components/input";
 import {
   Select,
@@ -31,6 +37,12 @@ import { StateFlag } from "@workspace/shared/components/state-flag";
 import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
 import type { CheckInStatus } from "@/lib/check-in";
 import type { LiveCheckInPayload } from "@/lib/build-check-in-payload";
+import {
+  CHECK_IN_STATUS_LABELS,
+  downloadCheckInCsv,
+  filterCheckInExportPersons,
+  type CheckInExportFilter,
+} from "@/lib/check-in-export";
 import { reportError } from "@workspace/shared/report-error";
 import { normalizeSearchText } from "@workspace/shared/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
@@ -42,11 +54,14 @@ import {
 
 type StatusFilter = "all" | CheckInStatus;
 
-const STATUS_LABELS: Record<CheckInStatus, string> = {
-  present: "Presente",
-  absent: "Ausente",
-  pending: "Pendiente",
-};
+const STATUS_LABELS = CHECK_IN_STATUS_LABELS;
+
+const EXPORT_FILTERS: { value: CheckInExportFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "present", label: "Presentes" },
+  { value: "absent", label: "Ausentes" },
+  { value: "pending", label: "Pendientes" },
+];
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Todos" },
@@ -115,7 +130,7 @@ export function LiveCheckInView({
         { cache: "no-store" },
       );
       if (!response.ok) {
-        setError("No se pudo actualizar el check-in.");
+        setError("No se pudo actualizar el registro.");
         return;
       }
       const json = (await response.json()) as {
@@ -127,7 +142,7 @@ export function LiveCheckInView({
         setError(null);
       }
     } catch {
-      setError("No se pudo actualizar el check-in.");
+      setError("No se pudo actualizar el registro.");
     }
   }, [competitionId]);
 
@@ -272,13 +287,45 @@ export function LiveCheckInView({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Check-in</h2>
-        <p className="text-sm text-muted-foreground">
-          {data.canManage
-            ? "Marca quién llegó. Al marcar ausente, los roles de staff se reasignan solos (prioridad OTS); el resto se puede corregir manualmente."
-            : "Estado de llegada de los competidores. Solo organizadores y delegados pueden cambiarlo."}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Registro</h2>
+          <p className="text-sm text-muted-foreground">
+            {data.canManage
+              ? "Marca quién llegó. Al marcar ausente, los roles de staff se reasignan solos (prioridad OTS); el resto se puede corregir manualmente."
+              : "Estado de llegada de los competidores. Solo organizadores y delegados pueden cambiarlo."}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="sm">
+              <Download />
+              Exportar
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {EXPORT_FILTERS.map((item) => {
+              const count = filterCheckInExportPersons(
+                data.persons,
+                item.value,
+              ).length;
+              return (
+                <DropdownMenuItem
+                  key={item.value}
+                  disabled={count === 0}
+                  onSelect={() =>
+                    downloadCheckInCsv(competitionId, data.persons, item.value)
+                  }
+                >
+                  {item.label}
+                  <span className="ml-auto tabular-nums text-muted-foreground">
+                    {count}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {error ? (
@@ -492,7 +539,7 @@ export function LiveCheckInView({
             No hay competidores que coincidan.
           </p>
         ) : (
-          <ul className="divide-y rounded-xl border" aria-label="Check-in">
+          <ul className="divide-y rounded-xl border" aria-label="Registro">
             {filteredPersons.map((person) => (
               <li
                 key={person.wcaUserId}
