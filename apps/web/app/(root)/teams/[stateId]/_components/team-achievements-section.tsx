@@ -27,9 +27,6 @@ export function TeamAchievementsSection({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Logros del Team</h2>
-          <p className="text-sm text-muted-foreground">
-            Medallas y récords nacionales de sus miembros
-          </p>
         </div>
         <Link
           href={`/teams/${stateId}/statistics`}

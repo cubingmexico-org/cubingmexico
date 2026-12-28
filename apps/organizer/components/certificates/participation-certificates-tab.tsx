@@ -5,7 +5,6 @@ import useSWR from "swr";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -223,10 +222,6 @@ export function ParticipationCertificatesTab({
               <Settings className="mr-2 h-5 w-5" />
               Configuración
             </CardTitle>
-            <CardDescription>
-              Selecciona los participantes para los que se generarán los
-              certificados
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="relative">
@@ -436,9 +431,6 @@ export function ParticipationCertificatesTab({
         <Card>
           <CardHeader>
             <CardTitle>Fondo</CardTitle>
-            <CardDescription>
-              Personaliza el fondo del certificado de participación
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <FileUploader

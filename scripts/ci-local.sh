@@ -6,10 +6,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-TEST_DB_URL="${TEST_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/cubing_mexico_test}"
-CI_DB_URL="${CI_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/cubing_mexico_ci}"
 CI_DB_NAME="cubing_mexico_ci"
 TEST_DB_NAME="cubing_mexico_test"
+PG_CONTAINER="cubing_mexico_db"
+PG_PORT=5432
+TEST_DB_URL="${TEST_DATABASE_URL:-}"
+CI_DB_URL="${CI_DATABASE_URL:-}"
 
 AUTH_SECRET="ci-placeholder-secret-ci-placeholder-secret"
 WCA_CLIENT_ID="ci-placeholder"
@@ -27,22 +29,64 @@ require_cmd() {
 }
 
 psql_docker() {
-  docker compose exec -T -e PGPASSWORD=postgres db \
+  docker exec -e PGPASSWORD=postgres "$PG_CONTAINER" \
     psql -U postgres -v ON_ERROR_STOP=1 "$@"
 }
 
-ensure_postgres() {
-  step "Postgres (docker compose)"
-  require_cmd docker
-  pnpm db:up
+set_db_urls() {
+  if [ -z "$TEST_DB_URL" ]; then
+    TEST_DB_URL="postgresql://postgres:postgres@localhost:${PG_PORT}/${TEST_DB_NAME}"
+  fi
+  if [ -z "$CI_DB_URL" ]; then
+    CI_DB_URL="postgresql://postgres:postgres@localhost:${PG_PORT}/${CI_DB_NAME}"
+  fi
+}
+
+wait_for_postgres() {
   for _ in $(seq 1 60); do
-    if docker compose exec -T db pg_isready -U postgres -d cubing_mexico >/dev/null 2>&1; then
+    if docker exec "$PG_CONTAINER" pg_isready -U postgres -d cubing_mexico >/dev/null 2>&1; then
+      set_db_urls
       return 0
     fi
     sleep 1
   done
   echo "Postgres did not become ready in time." >&2
   exit 1
+}
+
+ensure_postgres() {
+  step "Postgres (docker compose)"
+  require_cmd docker
+
+  if docker inspect -f '{{.State.Running}}' cubing_mexico_db 2>/dev/null | grep -qx true; then
+    PG_CONTAINER="cubing_mexico_db"
+    PG_PORT="$(docker port cubing_mexico_db 5432/tcp | awk -F: 'NR==1 { print $NF }')"
+    wait_for_postgres
+    return 0
+  fi
+
+  if pnpm db:up; then
+    PG_CONTAINER="cubing_mexico_db"
+    PG_PORT=5432
+    wait_for_postgres
+    return 0
+  fi
+
+  # Another local Postgres may already own 5432; keep CI on a free port.
+  step "Postgres on 5434 (5432 is in use)"
+  PG_CONTAINER="cubing_mexico_ci_pg"
+  PG_PORT=5434
+  if docker inspect "$PG_CONTAINER" >/dev/null 2>&1; then
+    docker start "$PG_CONTAINER" >/dev/null
+  else
+    docker run -d --name "$PG_CONTAINER" \
+      -e POSTGRES_DB=cubing_mexico \
+      -e POSTGRES_USER=postgres \
+      -e POSTGRES_PASSWORD=postgres \
+      -p 5434:5432 \
+      postgres:16-alpine >/dev/null
+  fi
+  wait_for_postgres
 }
 
 ensure_database() {

@@ -5,16 +5,19 @@ import { buttonVariants } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { CompetitionLogo } from "@workspace/shared/components/competition-logo";
 import type { LiveCompetitionMeta } from "@/lib/types";
+import { LiveCompetitionQrButton } from "./live-competition-qr-button";
 import { LiveCompetitionTabs } from "./live-competition-tabs";
 
 export function LiveCompetitionHeader({
   competition,
   logo,
   officialLiveUrl,
+  canManage = false,
 }: {
   competition: LiveCompetitionMeta;
   logo?: string | null;
   officialLiveUrl: string;
+  canManage?: boolean;
 }) {
   return (
     <div className="space-y-4">
@@ -62,6 +65,12 @@ export function LiveCompetitionHeader({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canManage ? (
+            <LiveCompetitionQrButton
+              competitionId={competition.id}
+              competitionName={competition.name}
+            />
+          ) : null}
           <Link
             href="/"
             prefetch={false}
@@ -81,7 +90,10 @@ export function LiveCompetitionHeader({
         </div>
       </div>
 
-      <LiveCompetitionTabs competitionId={competition.id} />
+      <LiveCompetitionTabs
+        competitionId={competition.id}
+        canManage={canManage}
+      />
     </div>
   );
 }

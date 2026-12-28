@@ -4,6 +4,7 @@ import { Radio } from "lucide-react";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageHeading } from "@workspace/shared/components/page-heading";
 import { LiveHubList } from "./_components/live-hub-list";
+import { LiveRecentRecords } from "./_components/live-recent-records";
 
 export const metadata: Metadata = {
   title: "En vivo | Cubing México",
@@ -20,10 +21,7 @@ export default function LiveHubPage() {
           En vivo
         </PageHeading>
         <p className="max-w-2xl text-muted-foreground">
-          Resultados en tiempo casi real de competencias en México, incluyendo
-          las próximas y las de los últimos 30 días. Los tiempos se capturan en
-          el sistema oficial de la WCA; aquí los mostramos con contexto
-          mexicano.
+          Competencias en México en curso, próximas y de los últimos 30 días.
         </p>
       </div>
 
@@ -44,6 +42,17 @@ export default function LiveHubPage() {
         }
       >
         <LiveHubList />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <div className="mt-10 space-y-4">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+          </div>
+        }
+      >
+        <LiveRecentRecords />
       </Suspense>
     </main>
   );

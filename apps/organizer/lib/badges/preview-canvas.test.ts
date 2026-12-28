@@ -223,4 +223,23 @@ describe("drawElements", () => {
       expect.anything(),
     );
   });
+
+  it("loads the Cubing México mark when the Live QR includes an icon", async () => {
+    const { ctx } = recordingContext();
+    await drawElements(
+      ctx,
+      [
+        element({
+          type: "qrcode",
+          qrDataSource: "cubing-mexico-live",
+          qrIncludeIcon: true,
+          width: 400,
+          height: 400,
+        }),
+      ],
+      badgeData(person({})),
+    );
+
+    expect(loadedImages).toContain("/logo-mono.svg");
+  });
 });

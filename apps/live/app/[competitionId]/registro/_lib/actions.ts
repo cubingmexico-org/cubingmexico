@@ -420,3 +420,33 @@ export async function setCompetitorState(input: {
     return { data: null, error: getErrorMessage(err), warning: null };
   }
 }
+
+const refreshRosterSchema = z.object({
+  competitionId: z.string().min(1).max(64),
+});
+
+/**
+ * Drops the cached public WCIF so the check-in roster can pick up a new
+ * on-the-spot registration. Managers only.
+ */
+export async function refreshLiveCheckInRoster(input: {
+  competitionId: string;
+}): Promise<ActionResult> {
+  try {
+    const data = refreshRosterSchema.parse(input);
+
+    const wcif = await getPublicWcif(data.competitionId);
+    if (!wcif) {
+      return { ok: false, error: "No se pudo cargar la competencia." };
+    }
+    const access = await canManageCheckIn(wcif);
+    if (!access.allowed) {
+      return { ok: false, error: "No tienes permiso." };
+    }
+
+    updateTag(`wca-wcif-public-${data.competitionId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: getErrorMessage(err) };
+  }
+}

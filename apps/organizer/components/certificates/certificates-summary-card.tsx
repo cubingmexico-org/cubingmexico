@@ -5,7 +5,6 @@ import { es } from "date-fns/locale";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -48,9 +47,6 @@ export function CertificatesSummaryCard({
     <Card className="lg:col-span-2">
       <CardHeader>
         <CardTitle>Estado de los Certificados</CardTitle>
-        <CardDescription>
-          Información sobre los certificados generados
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">

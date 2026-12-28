@@ -10,6 +10,12 @@ export type LiveCompetitionMeta = {
   endDate: string | null;
   city: string | null;
   venue: string | null;
+  registrationOpen: string | null;
+  registrationClose: string | null;
+  onTheSpotRegistration: boolean;
+  registrationFull: boolean;
+  cancelledAt: string | null;
+  useWcaRegistration: boolean;
 };
 
 export type LiveRoundState = "open" | "locked" | string;

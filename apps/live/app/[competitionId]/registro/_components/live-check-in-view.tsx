@@ -4,12 +4,26 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from "react";
-import { Check, Search, UserX, Undo2 } from "lucide-react";
+import {
+  Check,
+  Download,
+  ExternalLink,
+  Search,
+  UserX,
+  Undo2,
+} from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 import { Input } from "@workspace/ui/components/input";
 import {
   Select,
@@ -29,24 +43,38 @@ import {
 import { cn } from "@workspace/ui/lib/utils";
 import { StateFlag } from "@workspace/shared/components/state-flag";
 import { assignmentCodeLabel } from "@workspace/shared/wcif-schedule";
+import {
+  onTheSpotRegistrationStatus,
+  wcaOnTheSpotRegistrationUrl,
+} from "@workspace/shared/live-urls";
 import type { CheckInStatus } from "@/lib/check-in";
 import type { LiveCheckInPayload } from "@/lib/build-check-in-payload";
+import {
+  CHECK_IN_STATUS_LABELS,
+  downloadCheckInCsv,
+  filterCheckInExportPersons,
+  type CheckInExportFilter,
+} from "@/lib/check-in-export";
 import { reportError } from "@workspace/shared/report-error";
 import { normalizeSearchText } from "@workspace/shared/search";
 import { useVisiblePoll } from "../../../_components/use-visible-poll";
 import {
   reassignStaffAssignment,
+  refreshLiveCheckInRoster,
   setCheckInStatus,
   setCompetitorState,
 } from "../_lib/actions";
 
 type StatusFilter = "all" | CheckInStatus;
 
-const STATUS_LABELS: Record<CheckInStatus, string> = {
-  present: "Presente",
-  absent: "Ausente",
-  pending: "Pendiente",
-};
+const STATUS_LABELS = CHECK_IN_STATUS_LABELS;
+
+const EXPORT_FILTERS: { value: CheckInExportFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "present", label: "Presentes" },
+  { value: "absent", label: "Ausentes" },
+  { value: "pending", label: "Pendientes" },
+];
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Todos" },
@@ -102,6 +130,9 @@ export function LiveCheckInView({
     null,
   );
   const [isPending, startTransition] = useTransition();
+  const [refreshingRoster, setRefreshingRoster] = useState(false);
+  const refreshSeq = useRef(0);
+  const awaitingWcaForm = useRef(false);
 
   useEffect(() => {
     setData(initial);
@@ -109,29 +140,76 @@ export function LiveCheckInView({
   }, [initial]);
 
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current;
     try {
       const response = await fetch(
         `/api/live/${encodeURIComponent(competitionId)}/check-in`,
         { cache: "no-store" },
       );
+      if (seq !== refreshSeq.current) return false;
       if (!response.ok) {
-        setError("No se pudo actualizar el check-in.");
-        return;
+        setError("No se pudo actualizar el registro.");
+        return false;
       }
       const json = (await response.json()) as {
         success: boolean;
         data?: LiveCheckInPayload;
       };
+      if (seq !== refreshSeq.current) return false;
       if (json.success && json.data) {
         setData(json.data);
         setError(null);
+        return true;
       }
+      return false;
     } catch {
-      setError("No se pudo actualizar el check-in.");
+      if (seq !== refreshSeq.current) return false;
+      setError("No se pudo actualizar el registro.");
+      return false;
     }
   }, [competitionId]);
 
-  useVisiblePoll(refresh);
+  const refreshFromWca = useCallback(async () => {
+    setRefreshingRoster(true);
+    setError(null);
+    try {
+      const result = await refreshLiveCheckInRoster({ competitionId });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const refreshed = await refresh();
+      if (refreshed) {
+        setNotice(
+          "Lista actualizada. Si no aparece el competidor nuevo, la WCA puede tardar unos minutos. Vuelve a actualizar.",
+        );
+      }
+    } catch (err) {
+      reportError(err);
+      setError("No se pudo actualizar el registro.");
+    } finally {
+      setRefreshingRoster(false);
+    }
+  }, [competitionId, refresh]);
+
+  useVisiblePoll(() => {
+    void refresh();
+  });
+
+  useEffect(() => {
+    if (!data.canManage) return;
+
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible" || !awaitingWcaForm.current) {
+        return;
+      }
+      awaitingWcaForm.current = false;
+      void refreshFromWca();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [data.canManage, refreshFromWca]);
 
   const filteredPersons = useMemo(() => {
     const query = normalizeSearchText(searchQuery.trim());
@@ -269,17 +347,98 @@ export function LiveCheckInView({
   };
 
   const { counts } = data;
+  const otsStatus = onTheSpotRegistrationStatus({
+    registrationOpen: data.competition.registrationOpen,
+    registrationClose: data.competition.registrationClose,
+    onTheSpotRegistration: data.competition.onTheSpotRegistration,
+    registrationFull: data.competition.registrationFull,
+    cancelledAt: data.competition.cancelledAt,
+    useWcaRegistration: data.competition.useWcaRegistration,
+    endDate: data.competition.endDate,
+  });
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Check-in</h2>
-        <p className="text-sm text-muted-foreground">
-          {data.canManage
-            ? "Marca quién llegó. Al marcar ausente, los roles de staff se reasignan solos (prioridad OTS); el resto se puede corregir manualmente."
-            : "Estado de llegada de los competidores. Solo organizadores y delegados pueden cambiarlo."}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Registro</h2>
+          <p className="text-sm text-muted-foreground">
+            {data.canManage
+              ? "Al marcar ausente, se reasignan los roles de staff."
+              : "Solo organizadores y delegados pueden cambiar el registro."}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="sm">
+              <Download />
+              Exportar
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {EXPORT_FILTERS.map((item) => {
+              const count = filterCheckInExportPersons(
+                data.persons,
+                item.value,
+              ).length;
+              return (
+                <DropdownMenuItem
+                  key={item.value}
+                  disabled={count === 0}
+                  onSelect={() =>
+                    downloadCheckInCsv(competitionId, data.persons, item.value)
+                  }
+                >
+                  {item.label}
+                  <span className="ml-auto tabular-nums text-muted-foreground">
+                    {count}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      {data.canManage ? (
+        <section className="space-y-3 rounded-xl border px-4 py-3">
+          <div className="flex flex-wrap gap-2">
+            {otsStatus.allowed ? (
+              <Button asChild size="sm">
+                <a
+                  href={wcaOnTheSpotRegistrationUrl(competitionId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    awaitingWcaForm.current = true;
+                  }}
+                >
+                  <ExternalLink className="size-3.5" />
+                  Agregar en el lugar (WCA)
+                </a>
+              </Button>
+            ) : (
+              <Button type="button" size="sm" disabled>
+                <ExternalLink className="size-3.5" />
+                Agregar en el lugar (WCA)
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={refreshingRoster}
+              onClick={() => void refreshFromWca()}
+            >
+              {refreshingRoster ? "Actualizando…" : "Actualizar lista"}
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">{otsStatus.message}</p>
+          <p className="text-sm text-muted-foreground">
+            El competidor se guarda en la WCA. Después actualiza esta lista.
+          </p>
+        </section>
+      ) : null}
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
@@ -313,9 +472,7 @@ export function LiveCheckInView({
               Asignaciones sin cubrir ({data.uncovered.length})
             </h3>
             <p className="text-sm text-muted-foreground">
-              Roles de staff de personas ausentes que no se pudieron reasignar
-              solos. Los reemplazos sugeridos priorizan inscripción en sitio
-              (OTS) y no tienen otra asignación en ese horario.
+              Elige un reemplazo para cada rol que no se pudo cubrir.
             </p>
           </div>
           <div className="overflow-x-auto rounded-md border">
@@ -492,7 +649,7 @@ export function LiveCheckInView({
             No hay competidores que coincidan.
           </p>
         ) : (
-          <ul className="divide-y rounded-xl border" aria-label="Check-in">
+          <ul className="divide-y rounded-xl border" aria-label="Registro">
             {filteredPersons.map((person) => (
               <li
                 key={person.wcaUserId}

@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -24,9 +23,6 @@ function UnofficialPodiums({ groups }: { groups: CcEventResultsGroup[] }) {
     <Card>
       <CardHeader>
         <CardTitle>Podios no oficiales</CardTitle>
-        <CardDescription>
-          Podios de los eventos no oficiales de esta competencia.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {groups.map((group) => (

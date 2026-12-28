@@ -2,7 +2,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardContent,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -37,9 +36,6 @@ export function MembersTableCard({ scope, children }: MembersTableCardProps) {
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1.5">
           <CardTitle>Todos los miembros</CardTitle>
-          <CardDescription>
-            Lista completa de speedcubers mexicanos en el sistema Mollerz
-          </CardDescription>
         </div>
         {scope ? <ScopeSwitch /> : <Skeleton className="h-5 w-52" />}
       </CardHeader>

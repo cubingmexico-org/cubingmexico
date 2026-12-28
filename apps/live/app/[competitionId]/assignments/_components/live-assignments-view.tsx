@@ -128,13 +128,7 @@ export function LiveAssignmentsView({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Asignaciones</h2>
-        <p className="text-sm text-muted-foreground">
-          Vista general de grupos, roles de staff y estaciones de todos los
-          competidores.
-        </p>
-      </div>
+      <h2 className="text-lg font-semibold">Asignaciones</h2>
 
       {error ? (
         <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>

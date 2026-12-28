@@ -105,6 +105,39 @@ describe("buildCheckInSummary", () => {
       pending: 5,
     });
     expect(summary.uncovered).toEqual([]);
+    expect(summary.persons.every((p) => !p.isOrganizerOrDelegate)).toBe(true);
+    expect(summary.persons.every((p) => !p.hasExplicitStaffRole)).toBe(true);
+  });
+
+  it("flags organizer/delegate and explicit staff roles from the WCIF", () => {
+    const withRoles = {
+      ...wcif,
+      persons: [
+        person(1, "Ana", [], { roles: ["staff-judge"] }),
+        person(2, "Beto", [], { roles: ["organizer"] }),
+        person(3, "Carla", [], { roles: ["delegate", "staff-scrambler"] }),
+        person(4, "Diego", [{ activityId: 12, assignmentCode: "staff-judge" }]),
+      ],
+    };
+    const summary = buildCheckInSummary(withRoles, new Map());
+    expect(summary.persons.find((p) => p.name === "Ana")).toMatchObject({
+      hasExplicitStaffRole: true,
+      isOrganizerOrDelegate: false,
+    });
+    expect(summary.persons.find((p) => p.name === "Beto")).toMatchObject({
+      hasExplicitStaffRole: false,
+      isOrganizerOrDelegate: true,
+    });
+    expect(summary.persons.find((p) => p.name === "Carla")).toMatchObject({
+      hasExplicitStaffRole: true,
+      isOrganizerOrDelegate: true,
+    });
+    // Staff assignments alone do not count as an explicit staff role.
+    expect(summary.persons.find((p) => p.name === "Diego")).toMatchObject({
+      hasExplicitStaffRole: false,
+      isOrganizerOrDelegate: false,
+      staffAssignmentCount: 1,
+    });
   });
 
   it("flags staff assignments of absent people and ranks free candidates", () => {

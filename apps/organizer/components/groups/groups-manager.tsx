@@ -159,9 +159,7 @@ export function GroupsManager({
               <AlertDialogHeader>
                 <AlertDialogTitle>¿Publicar grupos en WCA?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Se validará el WCIF (check) y luego se enviará un PATCH con
-                  asignaciones y grupos (child activities). Esta acción modifica
-                  la competencia en el sitio de la WCA.
+                  Esta acción modifica la competencia en el sitio de la WCA.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

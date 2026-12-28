@@ -9,7 +9,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -30,9 +29,6 @@ export function BadgeStatusCard({
     <Card className="md:col-span-2">
       <CardHeader>
         <CardTitle>Estado de los Gafetes</CardTitle>
-        <CardDescription>
-          Información sobre los gafetes generados
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

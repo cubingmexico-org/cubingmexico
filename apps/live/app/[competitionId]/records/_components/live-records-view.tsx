@@ -171,12 +171,7 @@ export function LiveRecordsView({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Récords</h2>
-          <p className="text-sm text-muted-foreground">
-            WR, NAR, NR y SR batidos en esta competencia.
-          </p>
-        </div>
+        <h2 className="text-lg font-semibold">Récords</h2>
         {officialRecords.length > 0 ? (
           <LiveShareButton
             competitionId={competitionId}

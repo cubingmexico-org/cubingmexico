@@ -42,7 +42,11 @@ vi.mock("@workspace/db", () => ({
   },
 }));
 
-import { reassignStaffAssignment, setCheckInStatus } from "./actions";
+import {
+  reassignStaffAssignment,
+  refreshLiveCheckInRoster,
+  setCheckInStatus,
+} from "./actions";
 
 function person(
   id: number,
@@ -301,5 +305,24 @@ describe("reassignStaffAssignment", () => {
       ok: false,
       error: "sin token",
     });
+  });
+});
+
+describe("refreshLiveCheckInRoster", () => {
+  it("rejects users without permission", async () => {
+    canManageCheckIn.mockResolvedValue({ allowed: false, userId: null });
+    const result = await refreshLiveCheckInRoster({
+      competitionId: "Comp2026",
+    });
+    expect(result).toEqual({ ok: false, error: "No tienes permiso." });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("invalidates the public WCIF cache for managers", async () => {
+    const result = await refreshLiveCheckInRoster({
+      competitionId: "Comp2026",
+    });
+    expect(result).toEqual({ ok: true });
+    expect(updateTag).toHaveBeenCalledWith("wca-wcif-public-Comp2026");
   });
 });

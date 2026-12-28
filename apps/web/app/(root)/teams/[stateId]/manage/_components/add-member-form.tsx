@@ -98,8 +98,8 @@ export function AddMemberForm({
                 />
                 <DialogHeader>
                   <DialogTitle>Añadir Miembro al Team</DialogTitle>
-                  <DialogDescription>
-                    Añade un nuevo miembro a tu team
+                  <DialogDescription className="sr-only">
+                    Formulario para añadir un miembro.
                   </DialogDescription>
                 </DialogHeader>
                 {!state.success && (

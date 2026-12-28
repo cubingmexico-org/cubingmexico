@@ -5,6 +5,7 @@ import {
   type OtsPerson,
 } from "@workspace/shared/wcif-schedule";
 import type { LiveAssignmentTimelineRow } from "./assignments";
+import { STATE_EDITOR_ROLES } from "./state-edit-roles";
 import { extractLiveWcifPersons } from "./wcif-persons";
 
 export type CheckInStatus = "present" | "absent" | "pending";
@@ -22,6 +23,10 @@ export type CheckInPerson = {
   status: CheckInStatus;
   /** Staff assignments (judge, scrambler, runner...) this person holds. */
   staffAssignmentCount: number;
+  /** WCIF organizer or delegate role (including trainee/senior/regional/candidate). */
+  isOrganizerOrDelegate: boolean;
+  /** Explicit WCIF `staff-*` role, not merely a staff assignment. */
+  hasExplicitStaffRole: boolean;
 };
 
 export type CheckInCounts = {
@@ -69,6 +74,36 @@ const MAX_CANDIDATES = 15;
 
 export function isStaffAssignmentCode(code: string): boolean {
   return code.startsWith("staff-");
+}
+
+export type PersonRoleFlags = {
+  isOrganizerOrDelegate: boolean;
+  hasExplicitStaffRole: boolean;
+};
+
+/** Role flags from a WCIF `persons.roles` array. */
+export function personRoleFlags(roles: unknown): PersonRoleFlags {
+  const list = Array.isArray(roles)
+    ? roles.filter((role): role is string => typeof role === "string")
+    : [];
+  return {
+    isOrganizerOrDelegate: list.some((role) => STATE_EDITOR_ROLES.has(role)),
+    hasExplicitStaffRole: list.some((role) => role.startsWith("staff-")),
+  };
+}
+
+export function wcifRolesByUserId(wcif: unknown): Map<number, unknown> {
+  const persons = (
+    wcif as {
+      persons?: { wcaUserId?: number | null; roles?: unknown }[];
+    } | null
+  )?.persons;
+  const map = new Map<number, unknown>();
+  if (!Array.isArray(persons)) return map;
+  for (const person of persons) {
+    if (person.wcaUserId != null) map.set(person.wcaUserId, person.roles);
+  }
+  return map;
 }
 
 function parseTime(iso: string): number | null {
@@ -138,6 +173,7 @@ export function buildCheckInSummary(
     );
   }
 
+  const rolesByUserId = wcifRolesByUserId(wcif);
   const persons: CheckInPerson[] = roster.map((person) => ({
     wcaUserId: person.wcaUserId,
     name: person.name,
@@ -148,6 +184,7 @@ export function buildCheckInSummary(
     staffAssignmentCount: (timelines.get(person.wcaUserId) ?? []).filter((r) =>
       isStaffAssignmentCode(r.assignmentCode),
     ).length,
+    ...personRoleFlags(rolesByUserId.get(person.wcaUserId)),
   }));
 
   const uncovered: UncoveredAssignment[] = [];

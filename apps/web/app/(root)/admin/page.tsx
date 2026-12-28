@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -76,9 +75,6 @@ async function AdminOverviewContent() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Export metadata</CardTitle>
-          <CardDescription>
-            Último estado del export WCA en la base de datos
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {metadata.length === 0 ? (

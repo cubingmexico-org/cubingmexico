@@ -337,12 +337,7 @@ export function CanvasSettings({
           <div className="space-y-4">
             <h3 className="font-medium">Opciones del gafete</h3>
             <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="enable-back-side">Habilitar reverso</Label>
-                <p className="text-xs text-muted-foreground">
-                  Permite diseñar ambos lados del gafete
-                </p>
-              </div>
+              <Label htmlFor="enable-back-side">Habilitar reverso</Label>
               <Switch
                 id="enable-back-side"
                 checked={enableBackSide}

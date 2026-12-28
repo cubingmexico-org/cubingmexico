@@ -137,9 +137,6 @@ export async function GroupOverview({
               <CardTitle>Podios</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Medallas oficiales de los miembros del grupo en finales WCA.
-              </p>
               <MedalStrip medals={medals} />
               <KeyStat label="Podios totales" value={medals.total} />
             </CardContent>
@@ -152,11 +149,7 @@ export async function GroupOverview({
               <CardTitle>Logros</CardTitle>
             </CardHeader>
             <CardContent>
-              <AchievementsGrid
-                unlocks={achievements}
-                title=""
-                description="Hitos de podios y récords de los miembros"
-              />
+              <AchievementsGrid unlocks={achievements} title="" />
             </CardContent>
           </Card>
         ) : null}
@@ -168,8 +161,7 @@ export async function GroupOverview({
             </CardHeader>
             <CardContent>
               <p className="mb-4 text-sm text-muted-foreground">
-                Rankings, récords, SOR y Kinch se calculan con los resultados
-                del grupo.
+                SOR y Kinch usan los resultados del grupo.
               </p>
               <div className="flex flex-wrap gap-2">
                 {EXPLORE_LINKS.map((link) => (

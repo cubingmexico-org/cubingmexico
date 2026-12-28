@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Search, TrendingUp } from "lucide-react";
+import { ArrowLeft, ExternalLink, Search, TrendingUp } from "lucide-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -360,10 +360,24 @@ export function LiveCompetitorsView({
                 {initials(selectedPerson?.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 space-y-2">
-              <h2 className="text-lg font-semibold">
-                {selectedPerson?.name ?? "Competidor"}
-              </h2>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  {selectedPerson?.name ?? "Competidor"}
+                </h2>
+                {selectedPerson?.wcaId ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <a
+                      href={`${WEB_APP_URL}/persons/${selectedPerson.wcaId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="size-3.5" />
+                      Ver perfil en Cubing México
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
               {selectedPerson ? (
                 <>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -414,12 +428,7 @@ export function LiveCompetitorsView({
         </div>
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">Competidores</h2>
-            <p className="text-sm text-muted-foreground">
-              Elige un competidor para ver sus resultados en vivo.
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold">Competidores</h2>
 
           {!sessionPending && !sessionWcaId ? (
             <Button
@@ -673,216 +682,214 @@ export function LiveCompetitorsView({
         </section>
       ) : null}
 
-      {isPersonDetail && activeTab !== "results" ? null : !hasSelection &&
-        !isPersonDetail ? (
-        <p className="text-muted-foreground">
-          Selecciona un competidor para ver sus resultados en esta competencia.
-        </p>
-      ) : loading && data.results.length === 0 ? (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Skeleton className="h-5 w-48" />
-            <Skeleton className="h-8 w-24" />
-          </div>
-          {Array.from({ length: 2 }, (_, groupIdx) => (
-            <section key={groupIdx} className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Skeleton className="size-6 rounded-md" />
-                <Skeleton className="h-5 w-28" />
-              </div>
-              <div className="overflow-hidden rounded-xl border">
-                <div className="border-b px-4 py-2.5">
-                  <Skeleton className="h-4 w-full" />
-                </div>
-                <div className="divide-y">
-                  {Array.from({ length: 3 }, (_, rowIdx) => (
-                    <div
-                      key={rowIdx}
-                      className="flex items-center gap-4 px-4 py-3"
-                    >
-                      <Skeleton className="h-4 w-28" />
-                      <Skeleton className="h-4 w-8" />
-                      <Skeleton className="ml-auto h-4 w-14" />
-                      <Skeleton className="h-4 w-14" />
-                      <Skeleton className="h-4 w-14" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : data.results.length === 0 ? (
-        <p className="text-muted-foreground">
-          {selectedPerson
-            ? `${selectedPerson.name} aún no tiene resultados capturados.`
-            : "No hay resultados para esta selección."}
-        </p>
-      ) : (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-semibold">
-              {isPersonDetail
-                ? "Resultados"
-                : selectedPerson
-                  ? `Resultados de ${selectedPerson.name}`
-                  : "Resultados"}
-            </h3>
-            <div className="flex flex-wrap items-center gap-3">
-              {data.prs ? <PrCounter prs={data.prs} /> : null}
-              {selectedPerson ? (
-                <LiveShareButton
-                  competitionId={competitionId}
-                  path={`competitors/${encodeURIComponent(competitorPersonId(selectedPerson))}`}
-                  title={selectedPerson.name}
-                  filename={`${competitionId}-${selectedPerson.wcaId ?? selectedPerson.registrantId}`}
-                  card={buildCompetitorShareCard({
-                    competitionName: data.competition.name,
-                    person: selectedPerson,
-                    results: data.results,
-                    prs: data.prs,
-                  })}
-                />
-              ) : null}
+      {(hasSelection || isPersonDetail) &&
+      !(isPersonDetail && activeTab !== "results") ? (
+        loading && data.results.length === 0 ? (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-8 w-24" />
             </div>
-          </div>
-          {groupResultsByEvent(data.results).map(([eventId, entries]) => {
-            const attemptCount = Math.max(
-              1,
-              ...entries.map((e) => e.attempts.length),
-            );
-            const eventName = entries[0]?.eventName ?? eventId;
-
-            return (
-              <section key={eventId} className="space-y-3">
-                <h3 className="flex items-center gap-2 text-base font-semibold">
-                  <span
-                    className={`cubing-icon event-${eventId} text-xl`}
-                    aria-hidden
-                  />
-                  {eventName}
-                </h3>
-                <div className="overflow-x-auto rounded-xl border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Ronda</TableHead>
-                        <TableHead className="w-14 text-center">#</TableHead>
-                        {Array.from({ length: attemptCount }, (_, i) => (
-                          <TableHead
-                            key={i}
-                            className="text-right tabular-nums"
-                          >
-                            {i + 1}
-                          </TableHead>
-                        ))}
-                        <TableHead className="pr-3 text-right">
-                          Average
-                        </TableHead>
-                        <TableHead className="pr-3 text-right">
-                          Single
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {entries.map((entry) => {
-                        const attemptsByNumber = new Map(
-                          entry.attempts.map((a) => [
-                            a.attempt_number,
-                            a.value,
-                          ]),
-                        );
-                        const place =
-                          entry.result.local_pos ?? entry.result.global_pos;
-                        const { advancement, medal } = livePlaceHighlight(
-                          entry.result,
-                          place,
-                          {
-                            isFinal: entry.isFinal,
-                            hasPendingPlaces: entry.hasPendingPlaces,
-                            isFinished: entry.isFinished,
-                          },
-                        );
-
-                        return (
-                          <TableRow key={entry.result.result_id}>
-                            <TableCell>
-                              <Link
-                                href={`/${competitionId}/rounds/${encodeURIComponent(entry.roundId)}`}
-                                prefetch={false}
-                                className="hover:underline"
-                              >
-                                {liveRoundNumberLabel(entry.roundId)}
-                              </Link>
-                            </TableCell>
-                            <TableCell
-                              className={livePlaceCellClassName({
-                                advancement,
-                                medal,
-                              })}
-                            >
-                              {place ?? "—"}
-                            </TableCell>
-                            {Array.from({ length: attemptCount }, (_, i) => {
-                              const value = attemptsByNumber.get(i + 1);
-                              return (
-                                <TableCell
-                                  key={i}
-                                  className="text-right tabular-nums"
-                                >
-                                  {value == null ? (
-                                    "—"
-                                  ) : (
-                                    <LiveResultValue
-                                      eventId={eventId}
-                                      value={value}
-                                      type="single"
-                                    />
-                                  )}
-                                </TableCell>
-                              );
-                            })}
-                            <TableCell className="whitespace-nowrap pr-3 text-right">
-                              <RecordValue
-                                regional={entry.result.average_record_tag}
-                                state={entry.result.stateAverageRecord}
-                                female={entry.result.femaleAverageRecord}
-                              >
-                                {
-                                  <LiveResultValue
-                                    eventId={eventId}
-                                    value={entry.result.average}
-                                    type="average"
-                                  />
-                                }
-                              </RecordValue>
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap pr-3 text-right">
-                              <RecordValue
-                                regional={entry.result.single_record_tag}
-                                state={entry.result.stateSingleRecord}
-                                female={entry.result.femaleSingleRecord}
-                              >
-                                {
-                                  <LiveResultValue
-                                    eventId={eventId}
-                                    value={entry.result.best}
-                                    type="single"
-                                  />
-                                }
-                              </RecordValue>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+            {Array.from({ length: 2 }, (_, groupIdx) => (
+              <section key={groupIdx} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="size-6 rounded-md" />
+                  <Skeleton className="h-5 w-28" />
+                </div>
+                <div className="overflow-hidden rounded-xl border">
+                  <div className="border-b px-4 py-2.5">
+                    <Skeleton className="h-4 w-full" />
+                  </div>
+                  <div className="divide-y">
+                    {Array.from({ length: 3 }, (_, rowIdx) => (
+                      <div
+                        key={rowIdx}
+                        className="flex items-center gap-4 px-4 py-3"
+                      >
+                        <Skeleton className="h-4 w-28" />
+                        <Skeleton className="h-4 w-8" />
+                        <Skeleton className="ml-auto h-4 w-14" />
+                        <Skeleton className="h-4 w-14" />
+                        <Skeleton className="h-4 w-14" />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </section>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        ) : data.results.length === 0 ? (
+          <p className="text-muted-foreground">
+            {selectedPerson
+              ? `${selectedPerson.name} aún no tiene resultados capturados.`
+              : "No hay resultados para esta selección."}
+          </p>
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-base font-semibold">
+                {isPersonDetail
+                  ? "Resultados"
+                  : selectedPerson
+                    ? `Resultados de ${selectedPerson.name}`
+                    : "Resultados"}
+              </h3>
+              <div className="flex flex-wrap items-center gap-3">
+                {data.prs ? <PrCounter prs={data.prs} /> : null}
+                {selectedPerson ? (
+                  <LiveShareButton
+                    competitionId={competitionId}
+                    path={`competitors/${encodeURIComponent(competitorPersonId(selectedPerson))}`}
+                    title={selectedPerson.name}
+                    filename={`${competitionId}-${selectedPerson.wcaId ?? selectedPerson.registrantId}`}
+                    card={buildCompetitorShareCard({
+                      competitionName: data.competition.name,
+                      person: selectedPerson,
+                      results: data.results,
+                      prs: data.prs,
+                    })}
+                  />
+                ) : null}
+              </div>
+            </div>
+            {groupResultsByEvent(data.results).map(([eventId, entries]) => {
+              const attemptCount = Math.max(
+                1,
+                ...entries.map((e) => e.attempts.length),
+              );
+              const eventName = entries[0]?.eventName ?? eventId;
+
+              return (
+                <section key={eventId} className="space-y-3">
+                  <h3 className="flex items-center gap-2 text-base font-semibold">
+                    <span
+                      className={`cubing-icon event-${eventId} text-xl`}
+                      aria-hidden
+                    />
+                    {eventName}
+                  </h3>
+                  <div className="overflow-x-auto rounded-xl border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ronda</TableHead>
+                          <TableHead className="w-14 text-center">#</TableHead>
+                          {Array.from({ length: attemptCount }, (_, i) => (
+                            <TableHead
+                              key={i}
+                              className="text-right tabular-nums"
+                            >
+                              {i + 1}
+                            </TableHead>
+                          ))}
+                          <TableHead className="pr-3 text-right">
+                            Average
+                          </TableHead>
+                          <TableHead className="pr-3 text-right">
+                            Single
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {entries.map((entry) => {
+                          const attemptsByNumber = new Map(
+                            entry.attempts.map((a) => [
+                              a.attempt_number,
+                              a.value,
+                            ]),
+                          );
+                          const place =
+                            entry.result.local_pos ?? entry.result.global_pos;
+                          const { advancement, medal } = livePlaceHighlight(
+                            entry.result,
+                            place,
+                            {
+                              isFinal: entry.isFinal,
+                              hasPendingPlaces: entry.hasPendingPlaces,
+                              isFinished: entry.isFinished,
+                            },
+                          );
+
+                          return (
+                            <TableRow key={entry.result.result_id}>
+                              <TableCell>
+                                <Link
+                                  href={`/${competitionId}/rounds/${encodeURIComponent(entry.roundId)}`}
+                                  prefetch={false}
+                                  className="hover:underline"
+                                >
+                                  {liveRoundNumberLabel(entry.roundId)}
+                                </Link>
+                              </TableCell>
+                              <TableCell
+                                className={livePlaceCellClassName({
+                                  advancement,
+                                  medal,
+                                })}
+                              >
+                                {place ?? "—"}
+                              </TableCell>
+                              {Array.from({ length: attemptCount }, (_, i) => {
+                                const value = attemptsByNumber.get(i + 1);
+                                return (
+                                  <TableCell
+                                    key={i}
+                                    className="text-right tabular-nums"
+                                  >
+                                    {value == null ? (
+                                      "—"
+                                    ) : (
+                                      <LiveResultValue
+                                        eventId={eventId}
+                                        value={value}
+                                        type="single"
+                                      />
+                                    )}
+                                  </TableCell>
+                                );
+                              })}
+                              <TableCell className="whitespace-nowrap pr-3 text-right">
+                                <RecordValue
+                                  regional={entry.result.average_record_tag}
+                                  state={entry.result.stateAverageRecord}
+                                  female={entry.result.femaleAverageRecord}
+                                >
+                                  {
+                                    <LiveResultValue
+                                      eventId={eventId}
+                                      value={entry.result.average}
+                                      type="average"
+                                    />
+                                  }
+                                </RecordValue>
+                              </TableCell>
+                              <TableCell className="whitespace-nowrap pr-3 text-right">
+                                <RecordValue
+                                  regional={entry.result.single_record_tag}
+                                  state={entry.result.stateSingleRecord}
+                                  female={entry.result.femaleSingleRecord}
+                                >
+                                  {
+                                    <LiveResultValue
+                                      eventId={eventId}
+                                      value={entry.result.best}
+                                      type="single"
+                                    />
+                                  }
+                                </RecordValue>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )
+      ) : null}
     </div>
   );
 }

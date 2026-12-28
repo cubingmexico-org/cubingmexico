@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -41,9 +40,6 @@ async function OpsJobRuns() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Ejecuciones recientes</CardTitle>
-        <CardDescription>
-          Progreso de “Actualizar todo”, guardado en `job_runs`
-        </CardDescription>
       </CardHeader>
       <CardContent>
         {runs.length === 0 ? (
@@ -117,7 +113,6 @@ async function OpsExportMetadata() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Estado del export</CardTitle>
-        <CardDescription>Valores actuales en `export_metadata`</CardDescription>
       </CardHeader>
       <CardContent>
         {metadata.length === 0 ? (

@@ -6,7 +6,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -72,9 +71,6 @@ export function PersonSelectionCard({
           <Settings className="mr-2 h-5 w-5" />
           Configuración
         </CardTitle>
-        <CardDescription>
-          Selecciona los participantes para los que se generarán los gafetes
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Input

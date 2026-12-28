@@ -92,7 +92,19 @@ describe("GET /api/live/[competitionId]/check-in", () => {
       name: "Ana",
       registrantId: 1,
       status: "present",
+      isOrganizerOrDelegate: false,
+      hasExplicitStaffRole: false,
     });
+    expect(json.data.giveawayPersons).toHaveLength(1);
+  });
+
+  it("omits the giveaway roster when the viewer cannot manage", async () => {
+    canManageCheckIn.mockResolvedValue({ allowed: false, userId: null });
+    const response = await GET(new Request("http://x") as never, context());
+    const json = await response.json();
+    expect(json.data.canManage).toBe(false);
+    expect(json.data.giveawayPersons).toEqual([]);
+    expect(json.data.persons).toHaveLength(1);
   });
 
   it("returns 404 when the competition is unknown", async () => {

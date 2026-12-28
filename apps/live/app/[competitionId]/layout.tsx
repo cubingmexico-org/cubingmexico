@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { canManageCheckIn } from "@/lib/check-in-access";
+import { getPublicWcif } from "@/lib/public-wcif";
 import { fetchLiveCompetitionMeta } from "@/lib/wca";
 import { isRateLimitError } from "@/lib/wca-errors";
 import { LiveRateLimited } from "./_components/live-rate-limited";
@@ -28,10 +30,12 @@ export default async function LiveCompetitionLayout({
 
   let meta;
   let logo: string | null = null;
+  let wcif: unknown | null = null;
   try {
-    [meta, logo] = await Promise.all([
+    [meta, logo, wcif] = await Promise.all([
       fetchLiveCompetitionMeta(competitionId),
       getLiveCompetitionLogo(competitionId).catch(() => null),
+      getPublicWcif(competitionId).catch(() => null),
     ]);
   } catch (error) {
     if (isRateLimitError(error)) {
@@ -49,6 +53,7 @@ export default async function LiveCompetitionLayout({
   }
 
   const officialUrl = officialLiveUrl(competitionId, meta.scoretakingSoftware);
+  const { allowed: canManage } = await canManageCheckIn(wcif);
 
   if (usesClassicWcaLive(meta.scoretakingSoftware)) {
     return (
@@ -64,6 +69,7 @@ export default async function LiveCompetitionLayout({
         competition={meta}
         logo={logo}
         officialLiveUrl={officialUrl}
+        canManage={canManage}
       />
       <LivePollingProvider enabled={!isCompetitionFinished(meta.endDate)}>
         {children}

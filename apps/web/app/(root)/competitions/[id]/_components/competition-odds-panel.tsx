@@ -135,8 +135,8 @@ export function CompetitionOddsPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Simulación Monte Carlo (5,000 rondas) basada en el historial de los
-          competidores seleccionados en {label}.
+          Probabilidades según el historial de los competidores seleccionados en{" "}
+          {label}.
         </p>
         <OddsDateRangeFilter />
       </div>

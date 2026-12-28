@@ -1,4 +1,4 @@
-const STATE_EDITOR_ROLES = new Set([
+export const STATE_EDITOR_ROLES = new Set([
   "organizer",
   "delegate",
   "trainee-delegate",

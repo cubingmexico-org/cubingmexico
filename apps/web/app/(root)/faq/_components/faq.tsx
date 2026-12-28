@@ -17,13 +17,9 @@ export function FAQ() {
   return (
     <main className="grow container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2 text-center">
+        <h1 className="text-3xl font-bold mb-8 text-center">
           Preguntas Frecuentes
         </h1>
-        <p className="text-center text-muted-foreground mb-8">
-          Encuentra respuestas a las preguntas más comunes sobre speedcubing y
-          competencias en México
-        </p>
 
         <FaqSearch
           questions={Object.values(faqData).flat()}

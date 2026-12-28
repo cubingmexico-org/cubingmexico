@@ -114,8 +114,7 @@ export function DesignLibraryDialog({
         <DialogHeader>
           <DialogTitle>Plantillas</DialogTitle>
           <DialogDescription>
-            Clona una plantilla compartida a esta competencia y ábrela en el
-            editor.
+            Elige una plantilla para usar en esta competencia.
           </DialogDescription>
         </DialogHeader>
 

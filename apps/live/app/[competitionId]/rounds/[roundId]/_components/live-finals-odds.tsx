@@ -115,10 +115,6 @@ export function LiveFinalsOdds({
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold">Probabilidades en vivo</h2>
-            <p className="text-xs text-muted-foreground">
-              Simulación Monte Carlo (4,000 rondas) combinando historial
-              reciente e intentos ya registrados en esta ronda.
-            </p>
           </div>
           <Button
             type="button"

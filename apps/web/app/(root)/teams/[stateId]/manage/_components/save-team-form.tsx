@@ -5,7 +5,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -104,9 +103,6 @@ export function SaveTeamForm({
         <Card>
           <CardHeader>
             <CardTitle>Información del Team</CardTitle>
-            <CardDescription>
-              Actualiza la información básica de tu Team
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div
@@ -197,9 +193,6 @@ export function SaveTeamForm({
         <Card>
           <CardHeader>
             <CardTitle>Enlaces Sociales</CardTitle>
-            <CardDescription>
-              Actualiza la información de contacto y redes sociales del Team
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div
